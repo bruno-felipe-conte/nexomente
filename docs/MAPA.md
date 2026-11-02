@@ -196,6 +196,12 @@
 - **Usa**: `ui-store`, `hook: useNotaEditor`, `db-store`
 - **Afeta**: Conexão direta e sem atrito entre o Editor de Notas e a Forja de Flashcards com IA.
 
+### NÓ: Editor de Notas - Abertura Direta do Copiloto & Menu Flutuante
+- **Arquivo**: `app/src/pages/Notas.jsx:260` e `app/src/components/editor/EditorContextMenus.jsx:45`
+- **Fluxo**: Clique em `💬 Copiloto` na barra superior da nota ou seleção de texto seguida de clique em `Copiloto` no menu flutuante (`BubbleMenu`) → despacha evento `toggle-copilot` com payload `{ open: true, note, selectedSnippet }` → Copiloto Neural abre instantaneamente anexando a nota ou trecho selecionado como contexto de estudo adaptativo.
+- **Usa**: `TipTap Editor`, `EditorContextMenus.jsx`, `Notas.jsx`, `AICopilotDrawer.jsx`
+- **Afeta**: Transição bidirecional fluida entre anotações ativas e estudo com IA.
+
 ### NÓ: Central de Flashcards - Avaliação Anki SRS, Intervalos Preditivos & Empty State
 - **Arquivo**: `app/src/components/flashcards/FlashcardViewer.jsx:131`
 - **Fluxo**: Usuário clica no card ou pressiona `Space`/`Enter` → `setMostrandoFrente(!mostrandoFrente)` (animação Flip 3D com renderização Cloze Deletion `{{c1::...}}`). Na face frontal, botões e atalhos 1-4 são bloqueados com prompt `[Espaço] Revelar Resposta`. Após o flip, surgem os 4 botões de classificação com intervalos preditivos FSRS (`previewIntervalo(card, q)`: `<10m`, `1d`, `4d`, `9d`). Ao concluir a fila diária (`paraRevisao.length === 0`), exibe `EmptyState.jsx` comemorativo ("Baralho em dia! 🎉").
@@ -240,9 +246,9 @@
 
 ### NÓ: Copiloto Neural - Conversação Bidirecional por Áudio (STT + TTS) & Tutor Socrático
 - **Arquivo**: `app/src/components/ai/AICopilotDrawer.jsx:195`
-- **Fluxo**: Alternador de modo no cabeçalho `[ Assistente | 🎓 Tutor Socrático ]` persistido em `localStorage('nexomente_copilot_mode')` → no modo Socrático injeta `socraticPrompts.js` (`SOCRATIC_SYSTEM_PROMPT` com 5 fases LearnHarness: Sondagem, Árvore Mínima, Passo Único, Checagem Obrigatória e Reparo Imediato) via `aiProvider.chat()` → no modo Assistente despacha para `aiProvider.askAI()` → clique no ícone de Microfone captura fala em tempo real com `useVosk.startListening()` → resposta gerada é formatada e sintetizada em áudio de alta fidelidade pelo motor neural (`neuralTTS.js`) com preservação estrita de todos os estados de áudio e barge-in imediato.
-- **Usa**: `ai-provider`, `ui-store`, Vosk Browser (modelo de fala local WASM), `neuralTTS`, canal IPC `audio:synthesizeSpeech`
-- **Afeta**: Entrada de voz, diálogo socrático adaptativo e reprodução sonora acessível em qualquer tela via gaveta Copiloto (`Ctrl+J`).
+- **Fluxo**: Alternador de modo no cabeçalho `[ Assistente | 🎓 Tutor Socrático ]` persistido em `localStorage('nexomente_copilot_mode')` → no modo Socrático injeta `socraticPrompts.js` (`SOCRATIC_SYSTEM_PROMPT` com 5 fases LearnHarness: Sondagem, Árvore Mínima, Passo Único, Checagem Obrigatória e Reparo Imediato) via `aiProvider.chat()` → no modo Assistente despacha para `aiProvider.askAI()` → clique no ícone de Microfone captura fala em tempo real com `useVosk.startListening()` → resposta gerada é formatada e sintetizada em áudio de alta fidelidade pelo motor neural (`neuralTTS.js`) com preservação estrita de todos os estados de áudio e barge-in imediato → suporte a anexação de notas por menção `@` e clipe 📎, com balanceamento adaptativo de tokens (nuvem integral vs. local compacto), botão rápido `🗺️ Mapa & Prática` para geração de diagramas Mermaid + exercícios, e ações de retorno `📝 Nova Nota` e `📌 Anexar à Nota Ativa`.
+- **Usa**: `ai-provider`, `ui-store`, Vosk Browser (modelo de fala local WASM), `neuralTTS`, `hook: useNotes`, `hook: useFlashcards`, canal IPC `audio:synthesizeSpeech`
+- **Afeta**: Entrada de voz, diálogo socrático adaptativo, vinculação bidirecional com notas do Vault e reprodução sonora acessível em qualquer tela via gaveta Copiloto (`Ctrl+J`).
 
 ### NÓ: Grafo de Conhecimento - Visualizador Duplo (Cósmico 2D Canvas & Cytoscape Clássico)
 - **Arquivo**: `app/src/pages/Graph.jsx:210`

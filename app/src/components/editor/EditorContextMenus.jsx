@@ -2,7 +2,7 @@ import React from 'react';
 import { BubbleMenu, FloatingMenu } from '@tiptap/react';
 import {
   Bold, Italic, Underline, Highlighter,
-  Heading1, Heading2, List, ListOrdered, Code, Quote, Sparkles
+  Heading1, Heading2, List, ListOrdered, Code, Quote, Sparkles, Bot
 } from 'lucide-react';
 
 export default function EditorContextMenus({ editor, onAIAction }) {
@@ -46,9 +46,31 @@ export default function EditorContextMenus({ editor, onAIAction }) {
         <ContextButton
           onClick={() => onAIAction?.('summarize')}
           className="text-accent-light hover:bg-accent-main/20"
+          title="Resumir seleção com IA"
         >
           <Sparkles size={14} />
-          <span className="text-[10px] font-bold uppercase ml-1">AI</span>
+          <span className="text-[10px] font-bold uppercase ml-1">Resumo</span>
+        </ContextButton>
+
+        <ContextButton
+          onClick={() => {
+            const { from, to } = editor.state.selection;
+            const selectedText = editor.state.doc.textBetween(from, to, ' ');
+            if (onAIAction) {
+              onAIAction('copilot', selectedText);
+            } else {
+              window.dispatchEvent(
+                new CustomEvent('toggle-copilot', {
+                  detail: { open: true, selectedSnippet: selectedText }
+                })
+              );
+            }
+          }}
+          className="text-indigo-400 hover:bg-indigo-500/20"
+          title="Discutir seleção no Copiloto"
+        >
+          <Bot size={14} />
+          <span className="text-[10px] font-bold uppercase ml-1">Copiloto</span>
         </ContextButton>
       </BubbleMenu>
 

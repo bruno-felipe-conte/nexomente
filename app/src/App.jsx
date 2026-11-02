@@ -99,8 +99,12 @@ function App() {
         setCurrentPage(e.detail);
       }
     };
-    const handleToggleCopilot = () => {
-      setIsCopilotOpen((v) => !v);
+    const handleToggleCopilot = (e) => {
+      if (e?.detail?.open !== undefined) {
+        setIsCopilotOpen(Boolean(e.detail.open));
+      } else {
+        setIsCopilotOpen((v) => !v);
+      }
     };
     window.addEventListener("navigate", handleNavigate);
     window.addEventListener("toggle-copilot", handleToggleCopilot);

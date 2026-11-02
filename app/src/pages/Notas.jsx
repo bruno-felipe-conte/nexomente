@@ -58,6 +58,24 @@ export default function NotasPage() {
     salvarImediato,
   } = useNotaEditor({ notaSelecionada, editando, update, addTag, setNotaSelecionada });
 
+  const handleAbrirCopiloto = useCallback((snippet = '') => {
+    if (!notaSelecionada) return;
+    const contentText = editor ? editor.getText() : (notaSelecionada.conteudo || '').replace(/<[^>]*>/g, '');
+    window.dispatchEvent(
+      new CustomEvent('toggle-copilot', {
+        detail: {
+          open: true,
+          note: {
+            id: notaSelecionada.id,
+            titulo: notaSelecionada.titulo || 'Nota sem título',
+            conteudo: contentText,
+          },
+          selectedSnippet: snippet || '',
+        },
+      })
+    );
+  }, [notaSelecionada, editor]);
+
   const notasFiltradas = useMemo(() => {
     let base = busca ? search(busca) : (notas || []);
     if (categoriaAtiva && categoriaAtiva !== 'pasta_raiz') {
@@ -256,6 +274,16 @@ export default function NotasPage() {
                   <span className="hidden md:inline">Forjar Cards</span>
                 </button>
 
+                {/* Abrir Copiloto com a nota ativa vinculada */}
+                <button
+                  onClick={() => handleAbrirCopiloto()}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-semibold border border-indigo-500/30 transition-all cursor-pointer shadow-xs"
+                  title="Discutir esta nota com o Copiloto"
+                >
+                  <Sparkles size={12} className="text-indigo-400" />
+                  <span className="hidden md:inline">Copiloto</span>
+                </button>
+
                 <div className="h-4 w-px bg-nx-border mx-1" />
 
                 {/* Info / Metadados */}
@@ -334,7 +362,13 @@ export default function NotasPage() {
 
                 {/* Corpo do editor TipTap */}
                 <div className="flex-1 min-h-[420px]">
-                  <EditorContextMenus editor={editor} onAIAction={(action) => action === 'summarize' && handleResumoOpen()} />
+                  <EditorContextMenus
+                    editor={editor}
+                    onAIAction={(action, snippet) => {
+                      if (action === 'summarize') handleResumoOpen();
+                      if (action === 'copilot') handleAbrirCopiloto(snippet);
+                    }}
+                  />
                   <EditorContent editor={editor} className="max-w-none focus:outline-none min-h-[420px] text-nx-text" />
                 </div>
               </div>

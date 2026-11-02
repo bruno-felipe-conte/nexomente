@@ -348,7 +348,7 @@
       "nome": "Copiloto Neural - Conversação Bidirecional por Áudio (STT + TTS) & Tutor Socrático",
       "arquivo": "app/src/components/ai/AICopilotDrawer.jsx",
       "linha": 195,
-      "fluxo": "Alternador de modo no cabeçalho [Assistente | Tutor Socrático] persistido em localStorage('nexomente_copilot_mode') -> no modo socrático injeta socraticPrompts (SOCRATIC_SYSTEM_PROMPT com 5 fases LearnHarness) via aiProvider.chat() -> no modo assistente despacha para aiProvider.askAI() -> áudio bidirecional STT Vosk e síntese neural TTS preservados",
+      "fluxo": "Alternador de modo no cabeçalho [Assistente | Tutor Socrático] persistido em localStorage('nexomente_copilot_mode') -> no modo socrático injeta socraticPrompts (SOCRATIC_SYSTEM_PROMPT com 5 fases LearnHarness) via aiProvider.chat() -> no modo assistente despacha para aiProvider.askAI() -> áudio bidirecional STT Vosk e síntese neural TTS preservados -> anexo de notas por menção @ e clipe, balanceamento adaptativo de tokens, ação rápida Mapa & Prática e ações de retorno para criar ou anexar notas",
       "usa": ["ai-provider", "ui-store"],
       "afeta": ["AICopilotDrawer"]
     },

@@ -76,6 +76,32 @@ export function isCleanPedagogicalResponse(text) {
 }
 
 /**
+ * Constrói o prompt especializado para gerar o Mapa Mental/Fluxograma (Mermaid)
+ * e Desafios Práticos a partir do contexto de notas ou do histórico de dúvidas.
+ * @param {string} topic
+ * @param {string} contextSnippet
+ * @returns {string}
+ */
+export function getGenerateMapAndPracticePrompt(topic = '', contextSnippet = '') {
+  return `Com base nas notas, no contexto anexado e na nossa conversa${topic ? ` sobre "${topic}"` : ''}, gere uma estrutura completa de estudo visual e prático contendo:
+
+1. FLUXOGRAMA DEDUTIVO DE RACIOCÍNIO (MERMAID):
+   - Um diagrama de raciocínio dedutivo em bloco \`\`\`mermaid (flowchart TD).
+   - O diagrama deve representar as premissas, a conexão lógica entre os conceitos e o fluxo de resolução de dúvidas.
+   - Aplique 'classDef current fill:#6366f1,stroke:#a5b4fc,stroke-width:2px; class N current' para destacar o conceito central ou ponto de síntese.
+
+2. SÍNTESE CONCEITUAL:
+   - Uma explicação concisa e direta dos pontos-chave do raciocínio e esclarecimentos fundamentais.
+
+3. DESAFIOS E TESTES PRÁTICOS (3 a 5 exercícios):
+   - Questões desafiadoras para testar a aplicação prática do raciocínio.
+   - Cada questão deve ter sua resolução dedutiva guiada logo abaixo.
+
+${contextSnippet ? `[Contexto das Notas / Estudo]:\n${contextSnippet}\n` : ''}
+Formate de maneira limpa, elegante e visualmente compreensível.`;
+}
+
+/**
  * Constrói o prompt do sistema customizado com o contexto atual de notas / vault.
  * @param {string} contextSnippet
  * @returns {string}

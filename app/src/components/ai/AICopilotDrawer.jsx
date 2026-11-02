@@ -26,6 +26,12 @@ import {
   GraduationCap,
   Play,
   Square,
+  Paperclip,
+  FileText,
+  FilePlus,
+  ArrowDownToLine,
+  Map,
+  Check,
 } from 'lucide-react';
 import { useNotes } from '../../hooks/useNotes';
 import { useUIStore } from '../../store/useUIStore';
@@ -34,7 +40,7 @@ import { useVosk } from '../../hooks/useVosk';
 import { normalizarTranscricaoCopiloto } from '../../lib/audio/audioDecoder';
 import { neuralTTS, NEURAL_VOICES, VOICE_ALIAS_MAP } from '../../lib/audio/neuralTTS';
 import * as aiProvider from '../../lib/ai/aiProvider';
-import { SOCRATIC_SYSTEM_PROMPT } from '../../lib/ai/socraticPrompts';
+import { SOCRATIC_SYSTEM_PROMPT, getGenerateMapAndPracticePrompt } from '../../lib/ai/socraticPrompts';
 import CopilotMessageContent from './CopilotMessageContent';
 import toast from 'react-hot-toast';
 
@@ -165,21 +171,97 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   const inputRef = useRef(null);
   const handleSendRef = useRef(null);
 
-  const { notas } = useNotes();
+  const { notas, create: createNote, update: updateNote } = useNotes();
   const { activeTab, pendingNoteAction } = useUIStore();
 
-  // Contexto dinâmico da tela ativa
-  const getContextSnippet = useCallback(() => {
-    if (activeTab === 'notes' && pendingNoteAction?.noteId) {
-      const nota = notas.find((n) => n.id === pendingNoteAction.noteId);
-      if (nota) {
-        return `Nota Ativa: "${nota.titulo}". Conteúdo: ${(nota.conteudo || '')
-          .replace(/<[^>]*>/g, '')
-          .slice(0, 300)}`;
+  // Estados de Anexo de Notas e Contexto Inteligente
+  const [attachedNotes, setAttachedNotes] = useState([]);
+  const [selectedSnippet, setSelectedSnippet] = useState('');
+  const [showClipMenu, setShowClipMenu] = useState(false);
+  const [clipSearch, setClipSearch] = useState('');
+  const [mentionQuery, setMentionQuery] = useState(null);
+
+  const addAttachedNote = useCallback((nota) => {
+    if (!nota || !nota.id) return;
+    setAttachedNotes((prev) => {
+      if (prev.some((n) => n.id === nota.id)) return prev;
+      const cleanContent = (nota.conteudo || '').replace(/<[^>]*>/g, '').trim();
+      return [...prev, { id: nota.id, titulo: nota.titulo || 'Nota sem título', conteudo: cleanContent }];
+    });
+    toast.success(`Nota "${nota.titulo || 'Nota'}" vinculada ao Copiloto!`, { icon: '📎' });
+  }, []);
+
+  const removeAttachedNote = useCallback((id) => {
+    setAttachedNotes((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
+  // Escuta evento global toggle-copilot para vincular nota ou trecho selecionado
+  useEffect(() => {
+    const handleCopilotEvent = (e) => {
+      const detail = e?.detail;
+      if (!detail) return;
+      if (detail.note) {
+        addAttachedNote(detail.note);
+      }
+      if (detail.selectedSnippet) {
+        setSelectedSnippet(detail.selectedSnippet);
+        setInput((prev) => prev ? prev : `Explique e analise este trecho da nota: "${detail.selectedSnippet.slice(0, 120)}..."`);
+      }
+      if (detail.initialPrompt) {
+        setInput(detail.initialPrompt);
+      }
+    };
+
+    window.addEventListener('toggle-copilot', handleCopilotEvent);
+    return () => window.removeEventListener('toggle-copilot', handleCopilotEvent);
+  }, [addAttachedNote]);
+
+  // Contexto dinâmico enriquecido e adaptativo (Nuvem Integral vs. Local Compacto)
+  const isOnline = activeProvider === 'http';
+
+  const buildEnrichedContext = useCallback(() => {
+    const lines = [];
+
+    // 1. Notas anexadas explicitamente
+    if (attachedNotes.length > 0) {
+      lines.push('=== NOTAS VINCULADAS COMO CONTEXTO ===');
+      attachedNotes.forEach((nota, idx) => {
+        const cleanContent = (nota.conteudo || '').replace(/<[^>]*>/g, '').trim();
+        if (isOnline) {
+          // Nuvem: envia o conteúdo completo
+          lines.push(`[Nota ${idx + 1}: "${nota.titulo}"]\n${cleanContent}\n`);
+        } else {
+          // Local (Gemma 4): janela protegida (~800 chars por nota)
+          const excerpt = cleanContent.length > 800 ? `${cleanContent.slice(0, 800)}... [continua]` : cleanContent;
+          lines.push(`[Nota ${idx + 1}: "${nota.titulo}" (Extrato Compacto)]\n${excerpt}\n`);
+        }
+      });
+    }
+
+    // 2. Trecho selecionado no editor
+    if (selectedSnippet) {
+      lines.push(`=== TRECHO SELECIONADO NA NOTA ATIVA ===\n"${selectedSnippet}"\n`);
+    }
+
+    // 3. Fallback: nota ativa da tela se nada estiver anexado manualmente
+    if (attachedNotes.length === 0 && !selectedSnippet) {
+      if (activeTab === 'notes' && pendingNoteAction?.noteId) {
+        const nota = notas.find((n) => n.id === pendingNoteAction.noteId);
+        if (nota) {
+          const clean = (nota.conteudo || '').replace(/<[^>]*>/g, '').trim();
+          const limit = isOnline ? 2500 : 500;
+          lines.push(`[Nota Ativa Aberta: "${nota.titulo}"]\n${clean.slice(0, limit)}`);
+        }
+      } else {
+        lines.push(`Tela ativa: ${activeTab}. Total de notas no Vault: ${notas.length}.`);
       }
     }
-    return `Tela ativa: ${activeTab}. Total de notas no Vault: ${notas.length}.`;
-  }, [activeTab, pendingNoteAction, notas]);
+
+    return lines.join('\n');
+  }, [isOnline, attachedNotes, selectedSnippet, activeTab, pendingNoteAction, notas]);
+
+  // Contexto legado simplificado para compatibilidade
+  const getContextSnippet = buildEnrichedContext;
 
   // Síntese de Voz Neural em Português de Alta Fidelidade
   const speakText = useCallback(
@@ -444,8 +526,98 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading, partialVoice]);
 
+  // Gerar Mapa Mental / Fluxograma Dedutivo e Desafios Práticos
+  const handleGerarMapaEPratica = useCallback(() => {
+    const topic =
+      attachedNotes.map((n) => n.titulo).join(', ') ||
+      selectedSnippet ||
+      'o tema de estudo em discussão';
+    const prompt = getGenerateMapAndPracticePrompt(topic, buildEnrichedContext());
+    executeSend(prompt);
+  }, [attachedNotes, selectedSnippet, buildEnrichedContext, executeSend]);
+
+  // Ação de retorno: Criar Nova Nota com a síntese do chat
+  const handleCriarNovaNota = useCallback(
+    (text) => {
+      const now = new Date().toLocaleDateString('pt-BR');
+      const lines = text.split('\n').filter((l) => l.trim().length > 0);
+      const firstLine = (lines[0] || '').replace(/[#*`_]/g, '').trim();
+      const titulo = firstLine.slice(0, 45) || `Estudo Copiloto (${now})`;
+
+      const id = createNote({
+        titulo,
+        conteudo: text,
+        tags: ['copiloto', copilotMode === 'socratic' ? 'socratico' : 'estudo'],
+      });
+
+      if (id) {
+        toast.success(`Nota "${titulo}" criada com sucesso no seu Vault!`, { icon: '📝' });
+      }
+    },
+    [createNote, copilotMode]
+  );
+
+  // Ação de retorno: Anexar ao final da nota ativa
+  const handleInserirNaNotaAtiva = useCallback(
+    (text) => {
+      const target =
+        attachedNotes[0] ||
+        (pendingNoteAction?.noteId ? notas.find((n) => n.id === pendingNoteAction.noteId) : null);
+
+      if (!target) {
+        toast('Nenhuma nota aberta ou anexada. Use "Criar Nova Nota".', { icon: 'ℹ️' });
+        return;
+      }
+      const currentNoteData = notas.find((n) => n.id === target.id) || target;
+      const currentContent = currentNoteData.conteudo || '';
+      const divider = '\n\n---\n### 🧠 Síntese do Copiloto:\n\n';
+      const novoConteudo = currentContent ? `${currentContent}${divider}${text}` : text;
+      updateNote(target.id, { conteudo: novoConteudo });
+      toast.success(`Conteúdo inserido na nota "${target.titulo}"!`, { icon: '📌' });
+    },
+    [attachedNotes, pendingNoteAction, notas, updateNote]
+  );
+
+  // Detecção de Menção com @ no input
+  const handleInputChange = (e) => {
+    const val = e.target.value;
+    setInput(val);
+
+    const match = val.match(/@([a-zA-Z0-9À-ÿ\s]*)$/);
+    if (match) {
+      setMentionQuery(match[1]);
+    } else {
+      setMentionQuery(null);
+    }
+  };
+
+  const handleSelectMentionNote = (nota) => {
+    addAttachedNote(nota);
+    setInput((prev) => prev.replace(/@([a-zA-Z0-9À-ÿ\s]*)$/, '').trimStart());
+    setMentionQuery(null);
+    inputRef.current?.focus();
+  };
+
+  const filteredMentionNotes = useMemo(() => {
+    if (mentionQuery === null) return [];
+    const q = mentionQuery.toLowerCase().trim();
+    return (notas || [])
+      .filter((n) => !attachedNotes.some((an) => an.id === n.id))
+      .filter((n) => !q || (n.titulo || '').toLowerCase().includes(q) || (n.conteudo || '').toLowerCase().includes(q))
+      .slice(0, 5);
+  }, [mentionQuery, notas, attachedNotes]);
+
+  const filteredClipNotes = useMemo(() => {
+    const q = clipSearch.toLowerCase().trim();
+    return (notas || [])
+      .filter((n) => !q || (n.titulo || '').toLowerCase().includes(q) || (n.conteudo || '').toLowerCase().includes(q))
+      .slice(0, 10);
+  }, [clipSearch, notas]);
+
   const handleFormSubmit = (e) => {
     e?.preventDefault();
+    setMentionQuery(null);
+    setShowClipMenu(false);
     executeSend();
   };
 
@@ -559,6 +731,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                   type="button"
                   onClick={() => {
                     stopSpeaking();
+                    setAttachedNotes([]);
+                    setSelectedSnippet('');
                     setMessages([
                       {
                         id: `init-${Date.now()}`,
@@ -571,7 +745,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                       },
                     ]);
                   }}
-                  title="Limpar histórico"
+                  title="Limpar histórico e contexto"
                   className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
                 >
                   <Trash2 size={15} />
@@ -798,42 +972,64 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                             )}
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => speakText(m.text, m.id)}
-                            title={isSpeakingThis ? 'Parar leitura' : 'Ouvir resposta em voz alta'}
-                            className={`px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
-                              isSpeakingThis
-                                ? 'bg-nx-primary/25 text-nx-primary font-bold shadow-sm'
-                                : 'text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 opacity-80 group-hover:opacity-100'
-                            }`}
-                          >
-                            {isSpeakingThis ? (
-                              <>
-                                <span className="flex items-end gap-0.5 h-3 px-0.5" aria-hidden="true">
-                                  <span className="w-0.5 h-2 bg-nx-primary animate-pulse rounded-full" />
-                                  <span
-                                    className="w-0.5 h-3 bg-nx-primary animate-bounce rounded-full"
-                                    style={{ animationDelay: '100ms' }}
-                                  />
-                                  <span
-                                    className="w-0.5 h-1.5 bg-nx-primary animate-pulse rounded-full"
-                                    style={{ animationDelay: '200ms' }}
-                                  />
-                                  <span
-                                    className="w-0.5 h-2.5 bg-nx-primary animate-bounce rounded-full"
-                                    style={{ animationDelay: '150ms' }}
-                                  />
-                                </span>
-                                <span>Parar</span>
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 size={11} />
-                                <span>Ouvir</span>
-                              </>
-                            )}
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleCriarNovaNota(m.text)}
+                              title="Criar nova nota no Vault com esta síntese"
+                              className="px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 transition-colors cursor-pointer opacity-80 group-hover:opacity-100"
+                            >
+                              <FilePlus size={11} className="text-nx-secondary" />
+                              <span className="hidden sm:inline">Nova Nota</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleInserirNaNotaAtiva(m.text)}
+                              title="Anexar esta resposta ao final da nota ativa"
+                              className="px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 transition-colors cursor-pointer opacity-80 group-hover:opacity-100"
+                            >
+                              <ArrowDownToLine size={11} className="text-nx-primary" />
+                              <span className="hidden sm:inline">Anexar</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => speakText(m.text, m.id)}
+                              title={isSpeakingThis ? 'Parar leitura' : 'Ouvir resposta em voz alta'}
+                              className={`px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                isSpeakingThis
+                                  ? 'bg-nx-primary/25 text-nx-primary font-bold shadow-sm'
+                                  : 'text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 opacity-80 group-hover:opacity-100'
+                              }`}
+                            >
+                              {isSpeakingThis ? (
+                                <>
+                                  <span className="flex items-end gap-0.5 h-3 px-0.5" aria-hidden="true">
+                                    <span className="w-0.5 h-2 bg-nx-primary animate-pulse rounded-full" />
+                                    <span
+                                      className="w-0.5 h-3 bg-nx-primary animate-bounce rounded-full"
+                                      style={{ animationDelay: '100ms' }}
+                                    />
+                                    <span
+                                      className="w-0.5 h-1.5 bg-nx-primary animate-pulse rounded-full"
+                                      style={{ animationDelay: '200ms' }}
+                                    />
+                                    <span
+                                      className="w-0.5 h-2.5 bg-nx-primary animate-bounce rounded-full"
+                                      style={{ animationDelay: '150ms' }}
+                                    />
+                                  </span>
+                                  <span>Parar</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Volume2 size={11} />
+                                  <span>Ouvir</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -873,48 +1069,229 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
               <div ref={bottomRef} />
             </div>
 
-            {/* Input e Envio com Microfone Integrado */}
-            <form
-              onSubmit={handleFormSubmit}
-              className="p-3 border-t border-nx-border bg-nx-surface/40 flex items-center gap-2"
-            >
-              {/* Botão de Microfone de Entrada de Voz */}
-              <button
-                type="button"
-                onClick={toggleVoice}
-                title={isListening ? 'Pausar escuta de voz' : 'Falar com o Copiloto por áudio'}
-                className={`relative h-[38px] w-[38px] rounded-[10px] flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                  isListening
-                    ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)] scale-105'
-                    : 'bg-nx-depth border border-nx-border text-nx-dim hover:text-nx-primary hover:border-nx-primary/50'
-                }`}
-              >
-                {isListening ? <MicOff size={16} /> : <Mic size={16} />}
-              </button>
+            {/* Barra de Contexto Vinculado e Ações Rápidas */}
+            {(attachedNotes.length > 0 || selectedSnippet || !isOnline) && (
+              <div className="px-3 pt-2 pb-1 border-t border-nx-border/50 bg-nx-surface/30 flex items-center justify-between gap-2 overflow-x-auto scrollbar-none text-[11px]">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {/* Chips de Notas Anexadas */}
+                  {attachedNotes.map((nota) => (
+                    <span
+                      key={nota.id}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-nx-depth border border-nx-border text-nx-bright text-[11px] font-medium"
+                    >
+                      <FileText size={11} className="text-nx-secondary shrink-0" />
+                      <span className="max-w-[130px] truncate" title={nota.titulo}>
+                        {nota.titulo}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeAttachedNote(nota.id)}
+                        className="text-nx-dim hover:text-red-400 cursor-pointer ml-0.5"
+                        title="Remover nota do contexto"
+                      >
+                        <X size={10} />
+                      </button>
+                    </span>
+                  ))}
 
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={
-                  isListening
-                    ? 'Ouvindo sua voz... fale ou digite...'
-                    : copilotMode === 'socratic'
-                    ? 'Responda à checagem socrática ou proponha um tema...'
-                    : 'Pergunte ao Copiloto (ou use Ctrl+J)...'
-                }
-                className="flex-1 h-[38px] px-3 bg-nx-depth border border-nx-border rounded-[10px] text-xs text-nx-bright placeholder-nx-subtle focus:outline-none focus:border-nx-primary transition-colors"
-              />
+                  {/* Chip de Snippet Selecionado */}
+                  {selectedSnippet && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-950/40 border border-indigo-500/30 text-indigo-300 text-[11px] font-medium">
+                      <Sparkles size={11} className="text-indigo-400 shrink-0" />
+                      <span className="max-w-[120px] truncate" title={selectedSnippet}>
+                        Trecho Selecionado
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSnippet('')}
+                        className="text-indigo-400 hover:text-red-400 cursor-pointer ml-0.5"
+                        title="Remover trecho"
+                      >
+                        <X size={10} />
+                      </button>
+                    </span>
+                  )}
 
-              <button
-                type="submit"
-                disabled={loading || !input.trim()}
-                className="h-[38px] px-3.5 bg-nx-primary hover:bg-nx-primary/90 disabled:opacity-40 text-white rounded-[10px] text-xs font-bold flex items-center justify-center transition-all cursor-pointer shrink-0"
+                  {/* Indicador de Contexto Local Compacto vs Nuvem */}
+                  {!isOnline && (
+                    <span
+                      className="text-[10px] text-nx-dim font-mono px-1.5 py-0.5 rounded bg-nx-overlay/60 border border-nx-border/50"
+                      title="Para preservar velocidade do motor local, o contexto é automaticamente resumido em extratos essenciais."
+                    >
+                      Contexto Compacto (IA Local)
+                    </span>
+                  )}
+                </div>
+
+                {/* Ação Rápida: Gerar Mapa Mental & Desafios Práticos */}
+                <button
+                  type="button"
+                  onClick={handleGerarMapaEPratica}
+                  disabled={loading}
+                  className="shrink-0 px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
+                  title="Gerar Fluxograma Dedutivo (Mermaid) + Síntese + Desafios Práticos a partir do contexto"
+                >
+                  <Map size={11} />
+                  <span>🗺️ Mapa & Prática</span>
+                </button>
+              </div>
+            )}
+
+            {/* Input e Envio com Microfone Integrado e Popovers */}
+            <div className="relative">
+              {/* Popover de Menção @ */}
+              {mentionQuery !== null && filteredMentionNotes.length > 0 && (
+                <div className="absolute bottom-full left-3 right-3 mb-1.5 p-1.5 rounded-xl bg-nx-surface/95 border border-nx-border shadow-2xl backdrop-blur-md z-40 space-y-1">
+                  <div className="text-[10px] font-bold text-nx-dim px-2 py-0.5 flex items-center gap-1 uppercase tracking-wider">
+                    <FileText size={10} className="text-nx-primary" />
+                    <span>Vincular Nota ao Contexto (@)</span>
+                  </div>
+                  {filteredMentionNotes.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => handleSelectMentionNote(n)}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-nx-overlay flex items-center justify-between text-xs text-nx-bright transition-colors cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText size={12} className="text-nx-secondary shrink-0" />
+                        <span className="font-semibold truncate">{n.titulo}</span>
+                      </div>
+                      <span className="text-[10px] text-nx-dim shrink-0 group-hover:text-nx-primary">
+                        + Vincular
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Popover do Clipe de Anexos */}
+              {showClipMenu && (
+                <div className="absolute bottom-full left-3 right-3 mb-1.5 p-2 rounded-xl bg-nx-surface/95 border border-nx-border shadow-2xl backdrop-blur-md z-40 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-nx-bright px-1">
+                    <span className="flex items-center gap-1.5">
+                      <Paperclip size={13} className="text-nx-primary" />
+                      Vincular Notas do Vault
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowClipMenu(false)}
+                      className="text-nx-dim hover:text-nx-bright cursor-pointer"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={clipSearch}
+                    onChange={(e) => setClipSearch(e.target.value)}
+                    placeholder="Pesquisar nota por título ou conteúdo..."
+                    autoFocus
+                    className="w-full h-7 px-2.5 bg-nx-depth border border-nx-border rounded-lg text-xs text-nx-bright placeholder-nx-subtle focus:outline-none focus:border-nx-primary"
+                  />
+
+                  <div className="max-h-40 overflow-y-auto space-y-0.5 scrollbar-thin">
+                    {filteredClipNotes.length === 0 ? (
+                      <div className="p-3 text-center text-xs text-nx-dim">Nenhuma nota encontrada</div>
+                    ) : (
+                      filteredClipNotes.map((n) => {
+                        const isAttached = attachedNotes.some((an) => an.id === n.id);
+                        return (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              if (isAttached) {
+                                removeAttachedNote(n.id);
+                              } else {
+                                addAttachedNote(n);
+                              }
+                            }}
+                            className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                              isAttached
+                                ? 'bg-nx-primary/15 text-nx-primary font-semibold'
+                                : 'hover:bg-nx-overlay text-nx-bright'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 truncate">
+                              <FileText size={12} className={isAttached ? 'text-nx-primary' : 'text-nx-dim'} />
+                              <span className="truncate">{n.titulo}</span>
+                            </div>
+                            {isAttached ? (
+                              <Check size={12} className="text-nx-primary shrink-0" />
+                            ) : (
+                              <span className="text-[10px] text-nx-dim shrink-0 hover:text-nx-primary">+ Anexar</span>
+                            )}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <form
+                onSubmit={handleFormSubmit}
+                className="p-3 border-t border-nx-border bg-nx-surface/40 flex items-center gap-1.5"
               >
-                {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-              </button>
-            </form>
+                {/* Botão de Anexo (Clipe) */}
+                <button
+                  type="button"
+                  onClick={() => setShowClipMenu(!showClipMenu)}
+                  title="Vincular notas do Vault como contexto (ou digite @)"
+                  className={`relative h-[38px] w-[38px] rounded-[10px] flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                    showClipMenu || attachedNotes.length > 0
+                      ? 'bg-nx-primary/20 text-nx-primary border border-nx-primary/40'
+                      : 'bg-nx-depth border border-nx-border text-nx-dim hover:text-nx-primary hover:border-nx-primary/50'
+                  }`}
+                >
+                  <Paperclip size={16} />
+                  {attachedNotes.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-nx-primary text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                      {attachedNotes.length}
+                    </span>
+                  )}
+                </button>
+
+                {/* Botão de Microfone de Entrada de Voz */}
+                <button
+                  type="button"
+                  onClick={toggleVoice}
+                  title={isListening ? 'Pausar escuta de voz' : 'Falar com o Copiloto por áudio'}
+                  className={`relative h-[38px] w-[38px] rounded-[10px] flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                    isListening
+                      ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)] scale-105'
+                      : 'bg-nx-depth border border-nx-border text-nx-dim hover:text-nx-primary hover:border-nx-primary/50'
+                  }`}
+                >
+                  {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                </button>
+
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={handleInputChange}
+                  placeholder={
+                    isListening
+                      ? 'Ouvindo sua voz... fale ou digite...'
+                      : copilotMode === 'socratic'
+                      ? 'Responda ou digite @ para vincular notas...'
+                      : 'Pergunte ou digite @ para vincular notas (Ctrl+J)...'
+                  }
+                  className="flex-1 h-[38px] px-3 bg-nx-depth border border-nx-border rounded-[10px] text-xs text-nx-bright placeholder-nx-subtle focus:outline-none focus:border-nx-primary transition-colors"
+                />
+
+                <button
+                  type="submit"
+                  disabled={loading || !input.trim()}
+                  className="h-[38px] px-3.5 bg-nx-primary hover:bg-nx-primary/90 disabled:opacity-40 text-white rounded-[10px] text-xs font-bold flex items-center justify-center transition-all cursor-pointer shrink-0"
+                >
+                  {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                </button>
+              </form>
+            </div>
           </motion.div>
         </>
       )}
