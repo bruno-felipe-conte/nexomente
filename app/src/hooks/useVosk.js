@@ -338,6 +338,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
     isListening,
     isReady,
     status,
+    isLoadingModel: status === 'loading',
     audioLevel,
     prosodyMetrics,
     startListening,

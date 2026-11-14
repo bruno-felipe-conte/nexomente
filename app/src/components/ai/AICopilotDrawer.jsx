@@ -479,6 +479,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   // Reconhecimento de Voz Offline via Vosk Browser (Singleton WASM)
   const {
     isListening,
+    isReady,
+    status,
     audioLevel,
     startListening,
     stopListening,
@@ -510,12 +512,16 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   });
 
   const toggleVoice = () => {
+    if (status === 'loading' && !isReady) return;
     if (isListening) {
       stopListening();
       setPartialVoice('');
       toast('Microfone do Copiloto pausado', { icon: '⏸️' });
     } else {
       stopSpeaking(); // Prevenção de eco caso Copiloto esteja falando
+      if (!isReady) {
+        toast('Preparando motor de voz local...', { icon: '⏳' });
+      }
       startListening();
       toast('Escutando... Fale sua pergunta para o Copiloto', { icon: '🎙️' });
     }
@@ -1300,14 +1306,29 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                 <button
                   type="button"
                   onClick={toggleVoice}
-                  title={isListening ? 'Pausar escuta de voz' : 'Falar com o Copiloto por áudio'}
+                  disabled={status === 'loading' && !isReady}
+                  title={
+                    status === 'loading' && !isReady
+                      ? 'Preparando motor de voz...'
+                      : isListening
+                      ? 'Pausar escuta de voz'
+                      : 'Falar com o Copiloto por áudio'
+                  }
                   className={`relative h-[38px] w-[38px] rounded-[10px] flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                    isListening
+                    status === 'loading' && !isReady
+                      ? 'bg-nx-depth border border-nx-border text-nx-dim cursor-wait opacity-80'
+                      : isListening
                       ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)] scale-105'
                       : 'bg-nx-depth border border-nx-border text-nx-dim hover:text-nx-primary hover:border-nx-primary/50'
                   }`}
                 >
-                  {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                  {status === 'loading' && !isReady ? (
+                    <Loader2 size={16} className="animate-spin text-nx-primary" />
+                  ) : isListening ? (
+                    <MicOff size={16} />
+                  ) : (
+                    <Mic size={16} />
+                  )}
                 </button>
 
                 <input

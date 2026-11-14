@@ -1,39 +1,13 @@
-# Threat Model (STRIDE) — Ciclo 4: Streaming de Tokens da IA
+# Threat Model — Ciclo 5: Code Splitting e Lazy Loading do Vosk
 
-## 1. Fronteiras de Confiança e Escopo
+Análise de ameaças STRIDE para o carregamento sob demanda do modelo de voz offline WASM.
 
-```mermaid
-flowchart LR
-    subgraph UI ["Interface do Usuário"]
-        Drawer["AICopilotDrawer.jsx"]
-    end
+## Matriz STRIDE
 
-    subgraph Router ["Roteador de IA"]
-        Provider["aiProvider.js (Higienização de Chunks)"]
-    end
-
-    subgraph Engine ["Motores de Inferência"]
-        LocalEngine["Electron IPC / Vite Dev Server (node-llama-cpp)"]
-        RemoteEngine["HTTP Provider (Ollama / LM Studio / OpenAI)"]
-    end
-
-    Drawer -->|"Envia Mensagem + Registra Callback"| Provider
-    Provider -->|"Transmite Chunks Sanitizados"| Drawer
-    Provider -->|"IPC Stream / SSE"| LocalEngine
-    Provider -->|"HTTP Chunked SSE"| RemoteEngine
-```
-
-## 2. Análise STRIDE
-
-| Ameaça (STRIDE) | Vetor / Cenário | Impacto | Mitigação Proposta |
-| :--- | :--- | :--- | :--- |
-| **Spoofing** | Injeção de canal IPC forjado para interceptação de tokens | Médio | Identificadores de canal de streaming gerados dinamicamente com IDs únicos (`stream-${Date.now()}-${uuid}`) com guarda no processo principal do Electron. |
-| **Tampering** | Injeção de caracteres corrompidos ou maliciosos em chunks intermediários | Médio | Filtro de sanitização (`enforceCharLimit` / remoção de caracteres corrompidos fora do alfabeto ocidental) aplicado no buffer final e verificação de integridade de tags KaTeX e Markdown. |
-| **Repudiation** | Desconexão do stream no meio da transmissão sem registro de encerramento | Baixo | Sinalização explícita de `streamEnded: true` no protocolo com fallback para timeout caso o stream trave. |
-| **Information Disclosure** | Vazamento de tokens ou chave de API em logs de streaming | Médio | Chunks de tokens e cabeçalhos de autenticação não são logados no console em produção. |
-| **Denial of Service** | Ataque de flooding por geração infinita de tokens (loop degenerado da LLM) | Alto | Preservada a guarda existente em `electron/ipc/aiHandlers.js:360-370` que detecta repetição degenerada de sílabas/palavras e cancela imediatamente via `AbortController`. Limite estrito de tokens (`max_tokens`) mantido. |
-| **Elevation of Privilege** | Execução de comandos arbitrários via chunks de texto no Drawer | Alto | O texto renderizado passa por sanitização estrita e renderizadores seguros (KaTeX e React DOM puro, sem `dangerouslySetInnerHTML` não-sanitizado). |
-
-## 3. Checklist OWASP ASVS Aplicável
-- **V5.1.2**: Sanitização contínua de streams textuais recebidos de fontes locais e remotas.
-- **V11.1.1**: Rate limiting preservado no IPC e proteção contra DoS por sobrecarga de renderização.
+| Ameaça | Categoria | Risco | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Download corrompido ou parcial de `model.zip` (31 MB)** | Tampering / DoS | Médio | Tratamento de erro resiliente em `useVosk.js`: se o download falhar, o status volta para `idle`/`error`, notificando o usuário com toast descritivo sem travar a interface e permitindo retentativa. |
+| **Múltiplos cliques no microfone disparando downloads simultâneos** | Denial of Service (DoS) | Médio | Bloqueio do botão com estado `status === 'loading'`, reutilização de `sharedVoskPromise` singleton para impedir chamadas duplicadas a `import('vosk-browser')` e `createModel`. |
+| **Injeção de caminho ou modelo não confiável** | Tampering | Baixo | O caminho do modelo acústico é estritamente fixo (`/models/vosk/model.zip`) servido da pasta estática pública local do app, sem aceitar URLs externas dinâmicas de terceiros. |
+| **Vazamento de streams de microfone ou AudioContext órfão** | Information Disclosure / DoS | Médio | Cleanup rigoroso em `terminateAudio()` no desmonte do componente e antes de recriar a cadeia de áudio. |
+| **Permissão de microfone negada pelo usuário durante o loading** | Denial of Service | Baixo | Captura de `NotAllowedError` e `NotFoundError` com exibição de mensagem clara de autorização de mídia. |

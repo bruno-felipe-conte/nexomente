@@ -9,6 +9,7 @@ import {
   Settings,
   Plus,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { usePoemas } from '../hooks/useMaterias';
@@ -161,6 +162,8 @@ export default function PoemasPage() {
   // Motor Oficial: Vosk Offline WASM com Cadeia DSP Vocal 16kHz e Gramática Contextual
   const {
     isListening,
+    isReady,
+    status,
     audioLevel,
     prosodyMetrics,
     startListening: startVosk,
@@ -172,14 +175,18 @@ export default function PoemasPage() {
     onPartialResult: (text) => processarTranscricao(text, false),
     onError: (msg) => toast.error(msg),
     grammar: gramaticaPoema,
+    autoLoad: false,
   });
 
   const toggleListening = () => {
-    if (!poemaAtivo) return;
+    if (!poemaAtivo || (status === 'loading' && !isReady)) return;
     if (isListening) {
       stopVosk();
       toast('Microfone pausado', { icon: '⏸️' });
     } else {
+      if (!isReady) {
+        toast('Preparando motor de voz local...', { icon: '⏳' });
+      }
       startVosk();
       toast('Microfone ativo: recite os versos em voz alta', { icon: '🎙️' });
     }
@@ -468,20 +475,37 @@ export default function PoemasPage() {
                 <button
                   type="button"
                   onClick={toggleListening}
+                  disabled={status === 'loading' && !isReady}
                   className={`px-3.5 py-1.5 rounded-full border flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
-                    isListening
+                    status === 'loading' && !isReady
+                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-500 cursor-wait opacity-80'
+                      : isListening
                       ? 'bg-[var(--nx-secondary)]/15 border-[var(--nx-secondary)]/40 text-[var(--nx-secondary)]'
                       : 'bg-nx-depth border-nx-border text-nx-dim hover:text-nx-bright'
                   }`}
-                  title={isListening ? 'Clique para pausar o microfone' : 'Clique para ativar o microfone'}
+                  title={
+                    status === 'loading' && !isReady
+                      ? 'Preparando motor de voz...'
+                      : isListening
+                      ? 'Clique para pausar o microfone'
+                      : 'Clique para ativar o microfone'
+                  }
                 >
                   <span
                     className={`w-2.5 h-2.5 rounded-full ${
-                      isListening ? 'bg-[var(--nx-secondary)] animate-ping' : 'bg-nx-dim'
+                      status === 'loading' && !isReady
+                        ? 'bg-amber-500 animate-spin'
+                        : isListening
+                        ? 'bg-[var(--nx-secondary)] animate-ping'
+                        : 'bg-nx-dim'
                     }`}
                   />
                   <span className="text-[11.5px] font-bold">
-                    {isListening ? 'Escutando Voz' : 'Iniciar Microfone'}
+                    {status === 'loading' && !isReady
+                      ? 'Preparando Voz...'
+                      : isListening
+                      ? 'Escutando Voz'
+                      : 'Iniciar Microfone'}
                   </span>
                 </button>
               </div>
@@ -679,14 +703,29 @@ export default function PoemasPage() {
                 <button
                   type="button"
                   onClick={toggleListening}
+                  disabled={status === 'loading' && !isReady}
                   className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer ${
-                    isListening
+                    status === 'loading' && !isReady
+                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-500 cursor-wait opacity-80'
+                      : isListening
                       ? 'bg-[var(--nx-error)]/15 border-[var(--nx-error)]/40 text-[var(--nx-error)]'
                       : 'bg-[var(--nx-secondary)]/15 border-[var(--nx-secondary)]/40 text-[var(--nx-secondary)]'
                   }`}
                 >
-                  {isListening ? <MicOff size={15} /> : <Mic size={15} />}
-                  <span>{isListening ? 'Pausar Escuta' : 'Iniciar Escuta'}</span>
+                  {status === 'loading' && !isReady ? (
+                    <RefreshCw size={15} className="animate-spin text-amber-500" />
+                  ) : isListening ? (
+                    <MicOff size={15} />
+                  ) : (
+                    <Mic size={15} />
+                  )}
+                  <span>
+                    {status === 'loading' && !isReady
+                      ? 'Preparando Voz...'
+                      : isListening
+                      ? 'Pausar Escuta'
+                      : 'Iniciar Escuta'}
+                  </span>
                 </button>
 
                 <div className="flex items-center gap-2.5">

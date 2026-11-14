@@ -92,13 +92,16 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
     onPartialResult: (text) => processarTranscricao(text, false),
     onError: (msg) => toast.error(msg),
     grammar: gramaticaVerso,
-    autoLoad: true,
+    autoLoad: false,
   });
 
   const toggleListening = async () => {
     if (isListening) {
       stopListening();
     } else {
+      if (!isReady) {
+        toast('Preparando motor de voz local...', { icon: '⏳' });
+      }
       try {
         await startListening();
       } catch (err) {
@@ -389,7 +392,7 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                   ) : status === 'loading' && !isReady ? (
                     <span className="text-xs font-mono text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3.5 py-1.5 rounded-full flex items-center gap-2 animate-pulse">
                       <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-                      ⏳ Carregando Motor Vosk Offline...
+                      ⏳ Preparando Modelo de Voz Offline...
                     </span>
                   ) : isListening ? (
                     <span className="text-xs font-mono tracking-wide text-[var(--nx-secondary)] bg-[var(--nx-secondary-bg)] border border-[var(--nx-secondary)]/30 px-3.5 py-1.5 rounded-full flex items-center gap-2 shadow-sm">
