@@ -301,11 +301,35 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
 
       stopSpeaking();
       const userMsg = { id: `u-${Date.now()}`, role: 'user', text: texto };
-      setMessages((prev) => [...prev, userMsg]);
+      const assistantMsgId = `a-${Date.now()}`;
+      let streamedAccumulator = '';
+
+      setMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: assistantMsgId,
+          role: 'assistant',
+          text: '',
+          isStreaming: true,
+        },
+      ]);
       setInput('');
       setPartialVoice('');
       setLoading(true);
       const t0 = performance.now();
+
+      const onToken = (chunk) => {
+        if (!chunk) return;
+        streamedAccumulator += chunk;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId
+              ? { ...m, text: streamedAccumulator }
+              : m
+          )
+        );
+      };
 
       try {
         const context = getContextSnippet();
@@ -328,7 +352,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
             }));
 
           const chatMessages = [systemMsg, ...priorHistory, { role: 'user', content: texto }];
-          rawResult = await aiProvider.chat(chatMessages, { withMetrics: true });
+          rawResult = await aiProvider.chat(chatMessages, { withMetrics: true, onToken });
           if (rawResult && (rawResult.response || rawResult.content || rawResult.success)) {
             resposta = rawResult.response || rawResult.content || '';
             durationMs = rawResult.durationMs;
@@ -336,7 +360,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
             throw new Error(rawResult?.error || 'Erro na resposta do Tutor Socrático');
           }
         } else if (aiProvider?.askAI) {
-          rawResult = await aiProvider.askAI(texto, context, { withMetrics: true });
+          rawResult = await aiProvider.askAI(texto, context, { withMetrics: true, onToken });
           if (rawResult && typeof rawResult === 'object') {
             resposta = rawResult.text;
             durationMs = rawResult.durationMs;
@@ -365,7 +389,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
 
         const enforceLimit = aiProvider?.enforceCharLimit || ((s) => s.slice(0, MAX_CHARS));
         const assistantText = enforceLimit(
-          resposta || 'Análise concluída com sucesso pelo motor local.',
+          resposta || streamedAccumulator || 'Análise concluída com sucesso pelo motor local.',
           MAX_CHARS
         );
 
@@ -407,19 +431,20 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
           }
         }
 
-        const assistantMsgId = `a-${Date.now()}`;
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: assistantMsgId,
-            role: 'assistant',
-            text: assistantText,
-            responseTimeMs: durationMs,
-            isFallback,
-            modelUsed: resolvedModel,
-          },
-        ]);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId
+              ? {
+                  ...m,
+                  text: assistantText,
+                  isStreaming: false,
+                  responseTimeMs: durationMs,
+                  isFallback,
+                  modelUsed: resolvedModel,
+                }
+              : m
+          )
+        );
 
         // Reprodução por voz automática caso ativada
         if (ttsEnabled) {
@@ -428,15 +453,18 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
       } catch {
         toast.error('Erro na inferência do Copiloto');
         const durationMs = Math.round(performance.now() - t0);
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a-err-${Date.now()}`,
-            role: 'assistant',
-            text: 'O motor neural local está aquecendo. Tente novamente em instantes.',
-            responseTimeMs: durationMs,
-          },
-        ]);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId
+              ? {
+                  ...m,
+                  text: 'O motor neural local está aquecendo. Tente novamente em instantes.',
+                  isStreaming: false,
+                  responseTimeMs: durationMs,
+                }
+              : m
+          )
+        );
       } finally {
         setLoading(false);
       }
@@ -950,9 +978,12 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                       }`}
                     >
                       <CopilotMessageContent content={m.text} isUser={isUser} />
+                      {m.isStreaming && (
+                        <span className="inline-block w-1.5 h-3 bg-nx-primary animate-pulse ml-1 align-middle rounded-sm" />
+                      )}
 
                       {/* Rodapé da mensagem: Contador de tempo de resposta + Caracteres + Botão de voz */}
-                      {!isUser && (
+                      {!isUser && !m.isStreaming && (
                         <div className="pt-2 mt-1.5 border-t border-nx-border/50 flex items-center justify-between gap-3">
                           <div className="flex items-center gap-1.5 text-[10px] font-mono text-nx-dim flex-wrap">
                             <Clock size={10} className="text-nx-primary" />
@@ -1048,7 +1079,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                 );
               })}
 
-              {loading && (
+              {loading && !messages.some((m) => m.isStreaming) && (
                 <div className="flex items-center justify-between gap-2 text-xs text-nx-dim px-3 py-2 rounded-xl bg-nx-surface/70 border border-nx-border">
                   <div className="flex items-center gap-2">
                     <Loader2 size={14} className="animate-spin text-nx-primary" />

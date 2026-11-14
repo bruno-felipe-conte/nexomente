@@ -1,35 +1,39 @@
-# Threat Model (STRIDE) — Ciclo 3: Otimizações de Performance
+# Threat Model (STRIDE) — Ciclo 4: Streaming de Tokens da IA
 
 ## 1. Fronteiras de Confiança e Escopo
-As alterações de performance deste ciclo atuam nas seguintes fronteiras:
-- **Fronteira 1: Entrada do Usuário → Input de Busca (Debounce)**
-- **Fronteira 2: Motor de Persistência SQLite WASM (Índices & Queries)**
-- **Fronteira 3: Bootstrapping do Navegador / Fontes / Scripts Externos**
 
 ```mermaid
 flowchart LR
-    subgraph Browser ["Navegador / Cliente"]
-        User(["Usuário"]) -->|"Digitação com Debounce"| SearchInput["Input de Busca"]
-        SearchInput -->|"Query Parametrizada"| WASMEngine["SQLite WASM Engine"]
-        WASMEngine -->|"Índices & Snapshots"| IDB["IndexedDB"]
+    subgraph UI ["Interface do Usuário"]
+        Drawer["AICopilotDrawer.jsx"]
     end
-    subgraph Network ["Rede Externa"]
-        CDN["CDN Externa (Removida)"] -.->|"Eliminação de Vetor"| Browser
+
+    subgraph Router ["Roteador de IA"]
+        Provider["aiProvider.js (Higienização de Chunks)"]
     end
+
+    subgraph Engine ["Motores de Inferência"]
+        LocalEngine["Electron IPC / Vite Dev Server (node-llama-cpp)"]
+        RemoteEngine["HTTP Provider (Ollama / LM Studio / OpenAI)"]
+    end
+
+    Drawer -->|"Envia Mensagem + Registra Callback"| Provider
+    Provider -->|"Transmite Chunks Sanitizados"| Drawer
+    Provider -->|"IPC Stream / SSE"| LocalEngine
+    Provider -->|"HTTP Chunked SSE"| RemoteEngine
 ```
 
 ## 2. Análise STRIDE
 
 | Ameaça (STRIDE) | Vetor / Cenário | Impacto | Mitigação Proposta |
 | :--- | :--- | :--- | :--- |
-| **Spoofing** | Falsificação de dados de inicialização | Médio | Carregamento de scripts e binários estritamente locais do pacote do app; eliminação de CDNs de terceiros no `<head>`. |
-| **Tampering** | Injeção SQL na busca rápida de notas | Crítico | Todas as consultas do repositório (`notasRepo.js`) utilizam parâmetros vinculados (`?`, `[`%${query}%`, `%${query}%`]`) e nunca interpolação de strings. |
-| **Repudiation** | Perda de transações ou corrupção de índices | Baixo | Índices são criados com `IF NOT EXISTS` na inicialização do schema e reconstruídos automaticamente pela engine WASM em memória. |
-| **Information Disclosure** | Exposição de metadados em listagens | Baixo | A seleção explícita de colunas restringe os campos trafegados para apenas o necessário na visualização. |
-| **Denial of Service** | DoS de renderização por digitação rápida sem debounce | Médio | Implementação de debounce de 250ms com cancelamento de buscas anteriores via microtasks / timers controlados. |
-| **Elevation of Privilege** | Execução remota de script malicioso via CDN comprometida | Alto | Remoção do `<script src="https://unpkg.com...">` do HTML, encerrando o vetor de supply chain attack. |
+| **Spoofing** | Injeção de canal IPC forjado para interceptação de tokens | Médio | Identificadores de canal de streaming gerados dinamicamente com IDs únicos (`stream-${Date.now()}-${uuid}`) com guarda no processo principal do Electron. |
+| **Tampering** | Injeção de caracteres corrompidos ou maliciosos em chunks intermediários | Médio | Filtro de sanitização (`enforceCharLimit` / remoção de caracteres corrompidos fora do alfabeto ocidental) aplicado no buffer final e verificação de integridade de tags KaTeX e Markdown. |
+| **Repudiation** | Desconexão do stream no meio da transmissão sem registro de encerramento | Baixo | Sinalização explícita de `streamEnded: true` no protocolo com fallback para timeout caso o stream trave. |
+| **Information Disclosure** | Vazamento de tokens ou chave de API em logs de streaming | Médio | Chunks de tokens e cabeçalhos de autenticação não são logados no console em produção. |
+| **Denial of Service** | Ataque de flooding por geração infinita de tokens (loop degenerado da LLM) | Alto | Preservada a guarda existente em `electron/ipc/aiHandlers.js:360-370` que detecta repetição degenerada de sílabas/palavras e cancela imediatamente via `AbortController`. Limite estrito de tokens (`max_tokens`) mantido. |
+| **Elevation of Privilege** | Execução de comandos arbitrários via chunks de texto no Drawer | Alto | O texto renderizado passa por sanitização estrita e renderizadores seguros (KaTeX e React DOM puro, sem `dangerouslySetInnerHTML` não-sanitizado). |
 
 ## 3. Checklist OWASP ASVS Aplicável
-- **V5.1.1 (Validação de Entrada)**: Sanitização e tratamento estrito de tipos em buscas.
-- **V5.3.4 (Consultas Parametrizadas)**: Todas as instruções SQLite utilizam prepared statements (`db.exec(query, params)`).
-- **V14.2.1 (Dependências de Terceiros)**: Eliminação de dependência de runtime em CDNs externas não confiáveis para operações offline.
+- **V5.1.2**: Sanitização contínua de streams textuais recebidos de fontes locais e remotas.
+- **V11.1.1**: Rate limiting preservado no IPC e proteção contra DoS por sobrecarga de renderização.

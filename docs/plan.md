@@ -1,130 +1,105 @@
-# Plano Técnico de Engenharia (PDCA) — Ciclo 3: Performance & Offline-First
+# Plano Técnico de Engenharia (PDCA) — Ciclo 4: Streaming de Tokens do Copiloto IA
 
-## 1. Arquitetura do Sistema e Fluxo de Otimização
+## 1. Arquitetura do Streaming
 
 ```mermaid
-flowchart TD
-    subgraph UI ["Camada de Apresentação (React)"]
-        VaultView["Notas.jsx (Vault)"]
-        SearchBar["NotaLista.jsx (Input com Debounce 250ms)"]
-        SuspenseLoader["App.jsx (PageSkeleton Estruturado)"]
+sequenceDiagram
+    autonumber
+    actor User as Usuário
+    participant Drawer as AICopilotDrawer.jsx
+    participant AIProvider as aiProvider.js
+    participant Service as embeddedService / httpProvider
+    participant Backend as Electron IPC / Vite / Ollama
+
+    User->>Drawer: Digita pergunta e envia
+    Drawer->>Drawer: Cria mensagem { id: "a-123", text: "", isStreaming: true }
+    Drawer->>AIProvider: chat(messages, { onToken: (chunk) => append(chunk) })
+    AIProvider->>Service: chat(messages, options)
+    
+    loop Streaming de Tokens
+        Backend-->>Service: Chunk de texto ("Olá", " como", " posso...")
+        Service-->>AIProvider: onToken(chunk)
+        AIProvider-->>Drawer: onToken(chunk)
+        Drawer->>Drawer: Atualiza mensagem a-123 ("Olá como posso...")
     end
 
-    subgraph Hooks ["Camada de Orquestração Reativa"]
-        useNotesHook["useNotes.js"]
-        useDBStoreHook["useDBStore.js"]
-    end
-
-    subgraph Repos ["Camada de Repositórios & Engine Local"]
-        notasRepo["notasRepo.js (getAllSummaries & search otimizado)"]
-        flashcardsRepo["flashcardsRepo.js (getParaRevisao com índice)"]
-        wasmEngine["wasmEngine.js (Índices SQLite)"]
-    end
-
-    subgraph Storage ["Camada de Armazenamento"]
-        SQLiteMemory[("SQLite WASM em Memória")]
-        IDBStorage[("IndexedDB Snapshot")]
-    end
-
-    SearchBar -->|"Valor após Debounce"| VaultView
-    VaultView -->|"Busca Filtrada"| useNotesHook
-    useNotesHook -->|"Chama Método Resumido"| notasRepo
-    notasRepo -->|"Query Acelerada por Índice"| wasmEngine
-    wasmEngine --> SQLiteMemory
-    wasmEngine -.->|"Persistência em Background"| IDBStorage
-    SuspenseLoader -.->|"Exibido durante carga de chunk"| UI
+    Backend-->>Service: Conclusão do Stream
+    Service-->>AIProvider: Resposta Completa + Métricas (durationMs)
+    AIProvider-->>Drawer: { success: true, text, durationMs }
+    Drawer->>Drawer: Finaliza isStreaming: false, dispara TTS e Auto-Forja FSRS
 ```
 
 ---
 
-## 2. Modelo de Dados & Novos Índices SQLite
+## 2. Contratos de API e Protocolo de Streaming
 
-### 2.1 Índices Estruturais a Adicionar em `createTables(db)` (`wasmEngine.js`)
+### 2.1 Contrato da Função `chat` e `askAI` em `aiProvider.js`
+A função `chat` e o helper `askAI` continuam retornando uma `Promise<{ success, response, text, durationMs }>`, mas aceitam o callback opcional `onToken`:
 
-```sql
--- 1. Otimização da listagem de notas ordenadas por data de atualização (elimina TEMP B-TREE)
-CREATE INDEX IF NOT EXISTS idx_notas_status_atualizado 
-ON notas (status, atualizado_em DESC);
-
--- 2. Otimização da filtragem de notas por pasta/categoria (elimina SCAN TABLE)
-CREATE INDEX IF NOT EXISTS idx_notas_pasta_id 
-ON notas (pasta_id);
-
--- 3. Otimização da consulta de flashcards vencidos para revisão diária FSRS
-CREATE INDEX IF NOT EXISTS idx_flashcards_next_review 
-ON flashcards (next_review);
-```
-
-### 2.2 Estrutura de Retorno Resumido para Listagem (`getAllSummaries`)
-Para evitar transferir megabytes do campo `conteudo` desnecessariamente na sidebar:
-
-```javascript
-// Retorno leve apenas com metadados de renderização da lista
-{
-  id: string,
-  pasta_id: string,
-  tipo: string,
-  titulo: string,
-  tags: string[],
-  criado_em: string,
-  atualizado_em: string,
-  status: string,
-  preview: string // Primeiros 120 caracteres gerados na borda ou extraídos sem transferir texto bruto
+```typescript
+interface ChatOptions {
+  temperature?: number;
+  max_tokens?: number;
+  onToken?: (chunk: string) => void;
+  withMetrics?: boolean;
+  // ...demais opções existentes
 }
 ```
 
----
+### 2.2 Protocolo de Streaming no Provedor HTTP (`httpProvider.js`)
+Quando `options.onToken` estiver presente:
+1. Envia `stream: true` no payload do `/chat/completions`.
+2. Lê a resposta via `res.body.getReader()`.
+3. Processa linhas iniciadas por `data: ` (Server-Sent Events).
+4. Extrai `chunk = json.choices[0]?.delta?.content || ''`.
+5. Aciona `options.onToken(chunk)`.
+6. Ao receber `data: [DONE]`, retorna o texto completo acumulado.
 
-## 3. Design & Estados de Interface (Skeletons)
-
-### 3.1 Substituição do Loader Simples por `PageSkeleton`
-- **Antes**: Um spinner circular `<div className="w-10 h-10 border-2 border-nx-primary animate-spin" />` centralizado em tela preta.
-- **Depois**: Um skeleton SVG/CSS estrutural baseado nos tokens do NexoMente (`bg-nx-surface`, `border-nx-border`, pulsando suavemente via `animate-pulse`), reproduzindo:
-  - Sidebar lateral (largura 64px recolhida).
-  - Coluna de lista (largura 280px com 5 placeholders de cards).
-  - Workspace central (placeholder de título e linhas de parágrafos).
-
----
-
-## 4. Orçamentos de Desempenho (Performance Budgets)
-
-| Indicador / Operação | Antes | Meta Orçamentária |
-| :--- | :---: | :---: |
-| **Digitação na Busca (Tempo de Bloqueio da Thread Principal)** | > 50 ms por tecla (SQL síncrono a cada caractere) | **< 5 ms** (debounce 250ms) |
-| **Execução de `getAll` com 1.000 notas** | ~120 ms (carrega textos completos e faz JSON.parse) | **< 20 ms** (colunas enxutas + índice) |
-| **Requisições de Rede no Boot Offline** | 1 (unpkg.com) + Google Fonts | **0 requisições de CDN para código executável** |
-| **Cumulative Layout Shift (CLS)** | 0.08 (transição abrupta de spinner para UI cheia) | **< 0.02** com skeletons proporcionais |
+### 2.3 Protocolo de Streaming no Provedor Embutido (`embeddedService.js` / Vite)
+1. **Ambiente Electron**:
+   - Gera um canal temporário `const channel = "ai:stream:" + Date.now() + Math.random().toString(36).slice(2)`.
+   - Adiciona `options.streamChannel = channel`.
+   - Registra ouvinte: `window.electronAPI.on(channel, (_, { chunk }) => onToken(chunk))`.
+   - Remove o ouvinte no término da chamada IPC.
+2. **Ambiente Web / Vite Dev Server**:
+   - `vite.config.js` no endpoint `/api/embedded/chat` configura `res.setHeader('Content-Type', 'text/event-stream')` e `res.setHeader('Transfer-Encoding', 'chunked')`.
+   - `runEmbeddedInference` aciona `options.onChunk = (chunk) => res.write("data: " + JSON.stringify({ chunk }) + "\n\n")`.
+   - O frontend consome via `ReadableStream` idêntico ao `httpProvider`.
 
 ---
 
-## 5. Decomposição em Tarefas Atômicas (Task List)
+## 3. Decomposição em Tarefas Atômicas (Task List)
 
-### Tarefa 1: Criação de Índices Estruturais no SQLite WASM (Item 17)
-- **O que fazer**: Adicionar `idx_notas_status_atualizado`, `idx_notas_pasta_id` e `idx_flashcards_next_review` em `wasmEngine.js`.
-- **Arquivos**: `app/src/lib/db/wasmEngine.js`.
-- **Critério de Aceite**: Banco inicializa sem erros e os 3 índices constam no `sqlite_master`.
-- **Verificação**: `npm run mapa:check` + testes Vitest.
+### Tarefa 1: Streaming no Provedor HTTP (`httpProvider.js`)
+- **O que fazer**: Implementar suporte a `stream: true` com decodificador de Server-Sent Events (`res.body.getReader()`) quando `options.onToken` estiver definido.
+- **Arquivos**: `app/src/lib/ai/httpProvider.js`.
+- **Critério de Aceite**: `chat()` emite fragmentos via `onToken` e retorna o resultado acumulado no final. Preserva fallback síncrono quando `onToken` não é informado.
+- **Verificação**: Testes unitários com mock SSE.
 
-### Tarefa 2: Implementação de Debounce na Busca de Notas (Item 04)
-- **O que fazer**: Criar hook reutilizável `useDebounce` ou aplicar debounce controlado no estado de busca de `Notas.jsx` e `NotaLista.jsx`.
-- **Arquivos**: `app/src/pages/Notas.jsx`, `app/src/components/editor/NotaLista.jsx`, `app/src/hooks/useDebounce.js`.
-- **Critério de Aceite**: Digitação rápida agrupa consultas; busca executa 250ms após a última tecla.
-- **Verificação**: Testes unitários do hook + teste E2E de digitação.
+### Tarefa 2: Streaming no Provedor Embutido & Vite Dev Server (`embeddedService.js` & `vite.config.js`)
+- **O que fazer**: Implementar suporte ao canal de streaming IPC no Electron e resposta em chunks no middleware `/api/embedded/chat` do Vite.
+- **Arquivos**: `app/src/lib/ai/embeddedService.js`, `vite.config.js`.
+- **Critério de Aceite**: Invocação de inferência local emite tokens progressivamente tanto no Electron quanto no Vite.
+- **Verificação**: Teste de conexão local.
 
-### Tarefa 3: Otimização de Colunas na Listagem de Notas (Item 24)
-- **O que fazer**: Adicionar método `getAllSummaries` em `notasRepo.js` com query selecionando apenas colunas necessárias para a lista, preservando `getAll` para compatibilidade total.
-- **Arquivos**: `app/src/lib/db/repositories/notasRepo.js`, `app/src/hooks/useNotes.js`.
-- **Critério de Aceite**: Listagem de notas usa sumário leve sem quebrar abertura de nota completa.
-- **Verificação**: `npm run mapa:check` + `npx vitest run`.
+### Tarefa 3: Integração no Roteador Central (`aiProvider.js`)
+- **O que fazer**: Propagar `options.onToken` nas funções `chat()` e `askAI()`, garantindo que o fallback automático (de HTTP para Embedded) preserve o streaming de ponta a ponta.
+- **Arquivos**: `app/src/lib/ai/aiProvider.js`.
+- **Critério de Aceite**: Chamadas a `aiChat(messages, { onToken })` entregam tokens em tempo real independente do provedor ativo.
+- **Verificação**: `npm run mapa:check` + testes unitários.
 
-### Tarefa 4: Saneamento do `index.html` e Desacoplamento de CDN Externa (Item 21 & 29)
-- **O que fazer**: Assegurar carregamento local de `sql.js` via Vite sem depender de `<script src="https://unpkg.com...">` e remover tags de fontes duplicadas.
-- **Arquivos**: `index.html`, `app/src/lib/db/wasmEngine.js`.
-- **Critério de Aceite**: O app inicializa em modo offline sem emitir requisições de script para a unpkg.
-- **Verificação**: Build estático `npx vite build` + verificação de rede.
+### Tarefa 4: Renderização Reativa no Copiloto (`AICopilotDrawer.jsx`)
+- **O que fazer**: Atualizar `executeSend` no drawer para:
+  1. Criar a mensagem do assistente vazia imediatamente.
+  2. Adicionar chunks recebidos em tempo real.
+  3. Deslocar o scroll suavemente conforme o texto cresce.
+  4. Executar auto-forja FSRS e TTS somente após a conclusão do stream.
+- **Arquivos**: `app/src/components/ai/AICopilotDrawer.jsx`.
+- **Critério de Aceite**: Digitação visual fluida sem bloqueio de interface, TTFT < 400ms.
+- **Verificação**: Simulação interativa no navegador.
 
-### Tarefa 5: Skeleton Estrutural para o PageLoader (Item 01)
-- **O que fazer**: Criar componente `PageSkeleton.jsx` com os tokens editoriais e substituir o spinner circular isolado em `App.jsx`.
-- **Arquivos**: `app/src/components/ui/PageSkeleton.jsx`, `app/src/App.jsx`.
-- **Critério de Aceite**: Transição de páginas via Suspense exibe layout estruturado com `animate-pulse`.
-- **Verificação**: Testes smoke + verificação visual.
+### Tarefa 5: Verificação, Testes & Mapa de Conexões
+- **O que fazer**: Atualizar `docs/MAPA.md` e `docs/mapa.json` se novos canais ou assinaturas foram tocados; executar a suíte completa de testes e build de produção.
+- **Arquivos**: `docs/MAPA.md`, `docs/mapa.json`.
+- **Critério de Aceite**: `npm run mapa:check` 100%, ESLint sem erros, Vitest verde e `npx vite build` concluído.
+- **Verificação**: `npx vite build && npm run mapa:check && npx vitest run`.

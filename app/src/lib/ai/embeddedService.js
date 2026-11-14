@@ -40,10 +40,15 @@ function extractErrorCode(res) {
 
 export async function chat(messages, options = {}) {
   const modelPath = options.modelPath || getModelPath();
+  const shouldStream = typeof options.onToken === 'function';
+  const streamChannel = shouldStream
+    ? `ai:stream:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`
+    : null;
 
   const payload = {
     modelPath,
     messages,
+    stream: shouldStream,
     options: {
       temperature: options.temperature ?? 0.35,
       top_p: options.top_p ?? 0.90,
@@ -54,12 +59,23 @@ export async function chat(messages, options = {}) {
       maxChars: options.maxChars || 1500,
       reasoning: Boolean(options.reasoning),
       jsonSchema: options.jsonSchema || undefined,
+      stream: shouldStream,
+      streamChannel: streamChannel || undefined,
     }
   };
+
+  let cleanupListener = null;
 
   try {
     let res;
     if (window.electronAPI?.embeddedChat) {
+      if (shouldStream && streamChannel && typeof window.electronAPI.on === 'function') {
+        cleanupListener = window.electronAPI.on(streamChannel, (_evt, data) => {
+          if (data?.chunk && options.onToken) {
+            options.onToken(data.chunk);
+          }
+        });
+      }
       res = await window.electronAPI.embeddedChat(payload);
     } else {
       const httpRes = await fetch("/api/embedded/chat", {
@@ -67,7 +83,41 @@ export async function chat(messages, options = {}) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      res = await httpRes.json();
+
+      if (shouldStream && httpRes.body && httpRes.headers.get("content-type")?.includes("text/event-stream")) {
+        const reader = httpRes.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        let finalResult = null;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || !trimmed.startsWith("data: ")) continue;
+            try {
+              const data = JSON.parse(trimmed.slice(6));
+              if (data.chunk && options.onToken) {
+                options.onToken(data.chunk);
+              }
+              if (data.done && data.result) {
+                finalResult = data.result;
+              }
+            } catch {
+              // Ignora parse parcial
+            }
+          }
+        }
+        res = finalResult || { success: true, response: "" };
+      } else {
+        res = await httpRes.json();
+      }
     }
 
     if (!res || !res.success) {
@@ -93,6 +143,10 @@ export async function chat(messages, options = {}) {
       code: "ERR-IPC-500",
       error: `Erro de conexão com o motor interno: ${error.message}`
     };
+  } finally {
+    if (typeof cleanupListener === "function") {
+      cleanupListener();
+    }
   }
 }
 

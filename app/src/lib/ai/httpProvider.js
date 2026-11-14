@@ -97,6 +97,7 @@ export const httpProvider = {
     const rawModel = options.model || localStorage.getItem('nexomente_ai_http_model') || 'local-model';
     const model = rawModel.replace(/^models\//, '');
     const headers = this._buildHeaders(options.apiKey, baseUrl);
+    const shouldStream = typeof options.onToken === 'function';
 
     try {
       const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -111,6 +112,7 @@ export const httpProvider = {
           repeat_penalty: options.repeat_penalty ?? 1.10,
           max_tokens: options.max_tokens ?? 800,
           num_predict: options.num_predict ?? 800,
+          stream: shouldStream,
         }),
         signal: AbortSignal.timeout(options.timeout || 30000),
       });
@@ -130,6 +132,60 @@ export const httpProvider = {
           error: errorDetail,
           statusCode: res.status,
           isProviderError: true,
+        };
+      }
+
+      if (shouldStream && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let accumulatedReply = '';
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith(':')) continue;
+            if (trimmed === 'data: [DONE]') continue;
+            if (trimmed.startsWith('data: ')) {
+              try {
+                const parsed = JSON.parse(trimmed.slice(6));
+                const delta = parsed.choices?.[0]?.delta?.content || '';
+                if (delta) {
+                  accumulatedReply += delta;
+                  options.onToken(delta);
+                }
+              } catch {
+                // Ignora JSON parcial
+              }
+            }
+          }
+        }
+
+        if (buffer.trim().startsWith('data: ') && buffer.trim() !== 'data: [DONE]') {
+          try {
+            const parsed = JSON.parse(buffer.trim().slice(6));
+            const delta = parsed.choices?.[0]?.delta?.content || '';
+            if (delta) {
+              accumulatedReply += delta;
+              options.onToken(delta);
+            }
+          } catch {
+            // Ignora
+          }
+        }
+
+        return {
+          success: true,
+          response: accumulatedReply,
+          content: accumulatedReply,
+          modelName: model,
         };
       }
 

@@ -44,6 +44,24 @@ function embeddedAiDevPlugin() {
             try {
               const payload = JSON.parse(body || '{}');
               const { runEmbeddedInference } = await import('./electron/ipc/aiHandlers.js');
+              const shouldStream = Boolean(payload.stream || payload.options?.stream);
+
+              if (shouldStream) {
+                res.writeHead(200, {
+                  'Content-Type': 'text/event-stream',
+                  'Cache-Control': 'no-cache',
+                  'Connection': 'keep-alive',
+                });
+                payload.options = payload.options || {};
+                payload.options.onChunk = (chunk) => {
+                  res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
+                };
+                const result = await runEmbeddedInference(payload);
+                res.write(`data: ${JSON.stringify({ done: true, result })}\n\n`);
+                res.end();
+                return;
+              }
+
               const result = await runEmbeddedInference(payload);
               res.setHeader('Content-Type', 'application/json');
               res.end(JSON.stringify(result));
