@@ -16,6 +16,7 @@ import {
 import { useNotes } from '../hooks/useNotes';
 import { useFlashcards } from '../hooks/useFlashcards';
 import { useNotaEditor } from '../hooks/useNotaEditor';
+import { useDebounce } from '../hooks/useDebounce';
 import NotaLista from '../components/editor/NotaLista';
 import EditorToolbar from '../components/editor/EditorToolbar';
 import NoteMetadata from '../components/editor/NoteMetadata';
@@ -36,6 +37,7 @@ export default function NotasPage() {
   const [notaSelecionada, setNotaSelecionada] = useState(null);
   const [editando, setEditando] = useState(true);
   const [busca, setBusca] = useState('');
+  const buscaDebounced = useDebounce(busca, 250);
   const [focoMode, setFocoMode] = useState(false);
   const [mostrandoMeta, setMostrandoMeta] = useState(false);
   const [showImporter, setShowImporter] = useState(false);
@@ -77,7 +79,7 @@ export default function NotasPage() {
   }, [notaSelecionada, editor]);
 
   const notasFiltradas = useMemo(() => {
-    let base = busca ? search(busca) : (notas || []);
+    let base = buscaDebounced ? search(buscaDebounced) : (notas || []);
     if (categoriaAtiva && categoriaAtiva !== 'pasta_raiz') {
       if (categoriaAtiva === 'inbox') {
         base = base.filter(n => !n.pasta_id || n.pasta_id === 'inbox' || n.tipo === 'inbox');
@@ -86,7 +88,7 @@ export default function NotasPage() {
       }
     }
     return base;
-  }, [notas, busca, search, categoriaAtiva]);
+  }, [notas, buscaDebounced, search, categoriaAtiva]);
 
   const criarNota = useCallback((tipoCustom, tituloCustom) => {
     const cat = (typeof tipoCustom === 'string' && tipoCustom) ? tipoCustom : categoriaAtiva;

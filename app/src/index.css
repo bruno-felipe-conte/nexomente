@@ -1,3 +1,4 @@
+/* impeccable-disable-next-line overused-font: Brand font chosen in design tokens */
 @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
@@ -636,7 +637,7 @@ html[data-theme="roasted"] {
   flex: 1 1 auto;
 }
 .ProseMirror blockquote {
-  border-left: 3px solid var(--nx-primary);
+  border-inline-start: 2px solid var(--nx-primary);
   background: var(--nx-primary-bg);
   padding: 0.65rem 1.1rem;
   margin: 0.85rem 0;

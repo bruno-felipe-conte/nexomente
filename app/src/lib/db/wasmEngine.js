@@ -51,7 +51,7 @@ export async function initDB() {
 
     const isNode = typeof process !== 'undefined' && Boolean(process.versions?.node);
     const SQL = await initSql(isNode ? {} : {
-      locateFile: () => `https://unpkg.com/sql.js@1.12.0/dist/sql-wasm.wasm`
+      locateFile: (file) => (typeof window !== 'undefined' ? `/${file}` : `https://unpkg.com/sql.js@1.12.0/dist/${file}`)
     });
 
     // [E1] Inversão de precedência: checar snapshot do IndexedDB primeiro
@@ -257,6 +257,21 @@ export function createTables(db) {
   db.run(`
     CREATE INDEX IF NOT EXISTS idx_tags_queue_nota_id 
     ON tags_queue (nota_id)
+  `);
+
+  db.run(`
+    CREATE INDEX IF NOT EXISTS idx_notas_status_atualizado 
+    ON notas (status, atualizado_em DESC)
+  `);
+
+  db.run(`
+    CREATE INDEX IF NOT EXISTS idx_notas_pasta_id 
+    ON notas (pasta_id)
+  `);
+
+  db.run(`
+    CREATE INDEX IF NOT EXISTS idx_flashcards_next_review 
+    ON flashcards (next_review)
   `);
 
   const pastas = db.exec("SELECT COUNT(*) as count FROM pastas")[0]?.values[0][0] || 0;

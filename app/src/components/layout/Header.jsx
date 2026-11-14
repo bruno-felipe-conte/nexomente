@@ -17,7 +17,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PropTypes from 'prop-types';
 import { useUIStore } from '../../store/useUIStore';
-import { useTamagotchiStore, getLevelProgress } from '../../store/useTamagotchiStore';
+import { useTamagotchiStore } from '../../store/useTamagotchiStore';
 import { useStudyTimerStore, MODOS_ESTUDO } from '../../store/useStudyTimerStore';
 import { useNotes } from '../../hooks/useNotes';
 import { useFlashcards } from '../../hooks/useFlashcards';
@@ -58,8 +58,6 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
 
   const displayName = (userName && userName !== 'Visitante') ? userName : (player?.name || 'Bruno');
   const userInitial = displayName ? displayName.charAt(0).toUpperCase() : 'B';
-  const xpInfo = getLevelProgress(player.xp);
-  const progressPct = typeof xpInfo === 'number' ? xpInfo : (xpInfo.progress ?? 0);
   const cardsPendentes = getParaRevisao();
 
   const getGreetingText = () => {

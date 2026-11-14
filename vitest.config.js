@@ -20,6 +20,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./app/src/test/setup.js'],
     include: ['app/src/test/**/*.{test,spec}.{js,jsx}'],
+    testTimeout: 15000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

@@ -7,7 +7,7 @@ import * as aiProvider from '../lib/ai/aiProvider';
 import { SOCRATIC_SYSTEM_PROMPT } from '../lib/ai/socraticPrompts';
 
 // Mock dependencies of AICopilotDrawer
-vi.mock('../../hooks/useNotes', () => ({
+vi.mock('../hooks/useNotes', () => ({
   useNotes: () => ({
     notas: [
       { id: 'nota-1', titulo: 'Bioquímica Básica', conteudo: 'Glicólise e ciclo de Krebs' },
@@ -15,14 +15,21 @@ vi.mock('../../hooks/useNotes', () => ({
   }),
 }));
 
-vi.mock('../../store/useUIStore', () => ({
+vi.mock('../hooks/useFlashcards', () => ({
+  useFlashcards: () => ({
+    create: vi.fn(),
+    cards: [],
+  }),
+}));
+
+vi.mock('../store/useUIStore', () => ({
   useUIStore: () => ({
     activeTab: 'notes',
     pendingNoteAction: { noteId: 'nota-1' },
   }),
 }));
 
-vi.mock('../../hooks/useVosk', () => ({
+vi.mock('../hooks/useVosk', () => ({
   useVosk: ({ onResult, onPartialResult, onError }) => ({
     isListening: false,
     audioLevel: 0,
@@ -32,12 +39,17 @@ vi.mock('../../hooks/useVosk', () => ({
   }),
 }));
 
-vi.mock('../../lib/audio/neuralTTS', () => ({
+vi.mock('../lib/audio/neuralTTS', () => ({
   neuralTTS: {
     subscribe: vi.fn(() => () => {}),
     speak: vi.fn(),
     stop: vi.fn(),
   },
+  VOICE_ALIAS_MAP: {
+    'pt-BR-ThalitaNeural': 'pt-BR-ThalitaMultilingualNeural',
+    'pt-BR-FranciscaNeural': 'pt-BR-FranciscaNeural',
+  },
+  getVoiceById: vi.fn((id) => ({ id: id || 'pt-BR-FranciscaNeural' })),
   NEURAL_VOICES: [
     { id: 'pt-BR-FranciscaNeural', name: 'Francisca Neural', gender: 'Feminino', recommended: true },
     { id: 'pt-BR-AntonioNeural', name: 'Antonio Neural', gender: 'Masculino' },
@@ -80,7 +92,7 @@ describe('Empirical Challenger: AICopilotDrawer Mode Switching & Audio Integrity
       expect(localStorage.getItem('nexomente_copilot_mode')).toBeNull();
       // Should show assistant header text
       expect(screen.getByText('Copiloto Neural')).toBeDefined();
-      expect(screen.getByText('Gemma 4')).toBeDefined();
+      expect(screen.getByText(/Gemma 4/)).toBeDefined();
       expect(screen.getByText(/RAG Local • Conversação por Voz/i)).toBeDefined();
 
       // Initial message is assistant welcome
@@ -95,11 +107,11 @@ describe('Empirical Challenger: AICopilotDrawer Mode Switching & Audio Integrity
 
       expect(localStorage.getItem('nexomente_copilot_mode')).toBe('socratic');
       expect(screen.getByText('Tutor Socrático')).toBeDefined();
-      expect(screen.getByText('LearnHarness')).toBeDefined();
+      expect(screen.getByText(/LearnHarness/)).toBeDefined();
       expect(screen.getByText(/Dedução Passo a Passo • FSRS/i)).toBeDefined();
 
       // Input placeholder should be Socratic
-      const input = screen.getByPlaceholderText(/Responda à checagem socrática ou proponha um tema/i);
+      const input = screen.getByPlaceholderText(/Responda ou digite @/i);
       expect(input).toBeDefined();
     });
 
@@ -116,7 +128,7 @@ describe('Empirical Challenger: AICopilotDrawer Mode Switching & Audio Integrity
 
       expect(localStorage.getItem('nexomente_copilot_mode')).toBe('assistant');
       expect(screen.getByText('Copiloto Neural')).toBeDefined();
-      expect(screen.getByText('Gemma 4')).toBeDefined();
+      expect(screen.getByText(/Gemma 4/)).toBeDefined();
     });
 
     it('initializes directly in socratic mode with Socratic welcome when stored', () => {
@@ -124,7 +136,7 @@ describe('Empirical Challenger: AICopilotDrawer Mode Switching & Audio Integrity
       render(<AICopilotDrawer {...defaultProps} />);
 
       expect(screen.getByText(/Sou seu Tutor Socrático/i)).toBeDefined();
-      expect(screen.getByText('LearnHarness')).toBeDefined();
+      expect(screen.getByText(/LearnHarness/)).toBeDefined();
     });
 
     it('handles unexpected or corrupted localStorage value gracefully', () => {
@@ -234,7 +246,7 @@ describe('Empirical Challenger: AICopilotDrawer Mode Switching & Audio Integrity
       fireEvent.click(screen.getByRole('button', { name: /🎓 Tutor Socrático/i }));
 
       // Type and submit a message
-      const input = screen.getByPlaceholderText(/Responda à checagem socrática ou proponha um tema/i);
+      const input = screen.getByPlaceholderText(/Responda ou digite @/i);
       fireEvent.change(input, { target: { value: 'A mitocôndria produz ATP.' } });
 
       const form = input.closest('form');
@@ -261,7 +273,7 @@ describe('Empirical Challenger: AICopilotDrawer Mode Switching & Audio Integrity
       render(<AICopilotDrawer {...defaultProps} />);
 
       // Type and submit in Assistant mode
-      const input = screen.getByPlaceholderText(/Pergunte ao Copiloto/i);
+      const input = screen.getByPlaceholderText(/Pergunte ou digite @/i);
       fireEvent.change(input, { target: { value: 'O que é glicólise?' } });
 
       const form = input.closest('form');
@@ -279,7 +291,7 @@ describe('Empirical Challenger: AICopilotDrawer Mode Switching & Audio Integrity
       render(<AICopilotDrawer {...defaultProps} />);
       fireEvent.click(screen.getByRole('button', { name: /🎓 Tutor Socrático/i }));
 
-      const input = screen.getByPlaceholderText(/Responda à checagem socrática ou proponha um tema/i);
+      const input = screen.getByPlaceholderText(/Responda ou digite @/i);
       fireEvent.change(input, { target: { value: 'Pergunta teste com erro' } });
 
       const form = input.closest('form');

@@ -261,8 +261,8 @@ Qual a molécula transportadora que recebe os 2 carbonos do piruvato antes de en
     // -------------------------------------------------------------------------
     // 3. Preferência de voz persiste no localStorage enquanto estuda offline
     // -------------------------------------------------------------------------
-    localStorage.setItem('nexomente_copilot_voice', 'pt-BR-NicolauNeural');
-    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-NicolauNeural');
+    localStorage.setItem('nexomente_copilot_voice', 'pt-BR-AntonioNeural');
+    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-AntonioNeural');
 
     // -------------------------------------------------------------------------
     // 4. Reconexão da Internet: Disparo do Dreno em Lote
@@ -287,6 +287,6 @@ Qual a molécula transportadora que recebe os 2 carbonos do piruvato antes de en
     expect(queueRepo.countPending()).toBe(0);
     expect(notesDB.get('nota-termo-1').tags).toEqual(['termodinamica', 'fisica', 'energia']);
     expect(notesDB.get('nota-termo-2').tags).toEqual(['termodinamica', 'fisica', 'energia']);
-    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-NicolauNeural');
+    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-AntonioNeural');
   });
 });

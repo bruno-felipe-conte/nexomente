@@ -93,10 +93,10 @@ export function formatLatexToSpeech(latex) {
   }
 
   // 7. Potências: x^2, x^3, a^{n}
-  text = text.replace(/([a-zA-Z0-9\(\)]+)\^2(?![0-9])/g, '$1 ao quadrado');
-  text = text.replace(/([a-zA-Z0-9\(\)]+)\^3(?![0-9])/g, '$1 ao cubo');
-  text = text.replace(/([a-zA-Z0-9\(\)]+)\^\{([^}]+)\}/g, '$1 elevado a $2');
-  text = text.replace(/([a-zA-Z0-9\(\)]+)\^([a-zA-Z0-9]+)/g, '$1 elevado a $2');
+  text = text.replace(/([a-zA-Z0-9()]+)\^2(?![0-9])/g, '$1 ao quadrado');
+  text = text.replace(/([a-zA-Z0-9()]+)\^3(?![0-9])/g, '$1 ao cubo');
+  text = text.replace(/([a-zA-Z0-9()]+)\^\{([^}]+)\}/g, '$1 elevado a $2');
+  text = text.replace(/([a-zA-Z0-9()]+)\^([a-zA-Z0-9]+)/g, '$1 elevado a $2');
 
   // 8. Subscritos: x_1, x_i, a_{min}
   text = text.replace(/([a-zA-Z]+)_\{([^}]+)\}/g, '$1 $2');

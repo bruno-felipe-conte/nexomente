@@ -97,14 +97,16 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   const [partialVoice, setPartialVoice] = useState('');
   const [speakingMessageId, setSpeakingMessageId] = useState(null);
   const [activeProvider, setActiveProviderState] = useState(() => aiProvider.getActiveProvider());
-  const [activeModel, setActiveModel] = useState(() => aiProvider.getModel());
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
-  useEffect(() => {
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setActiveProviderState(aiProvider.getActiveProvider());
-      setActiveModel(aiProvider.getModel());
+    } else {
+      setPartialVoice('');
     }
-  }, [isOpen]);
+  }
 
   const modelBadgeLabel = useMemo(() => {
     if (activeProvider === 'http') {
@@ -122,7 +124,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
       return httpModel || 'Nuvem (HTTP)';
     }
     return copilotMode === 'socratic' ? 'LearnHarness (Local)' : 'Gemma 4 (Local)';
-  }, [activeProvider, activeModel, copilotMode, isOpen]);
+  }, [activeProvider, copilotMode]);
 
   const messagesRef = useRef(messages);
   useEffect(() => {
@@ -281,15 +283,15 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
 
   // Cronômetro em tempo real durante a geração da resposta
   useEffect(() => {
-    if (!loading) {
-      setElapsedMs(0);
-      return;
-    }
+    if (!loading) return;
     const start = performance.now();
     const interval = setInterval(() => {
       setElapsedMs(Math.round(performance.now() - start));
     }, 100);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      setElapsedMs(0);
+    };
   }, [loading]);
 
   const executeSend = useCallback(
@@ -391,8 +393,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                   });
                   createdCount++;
                 }
-              } catch (err) {
-                console.warn('Erro ao auto-forjar flashcard FSRS:', err);
+              } catch {
+                /* ignore flashcard auto-forge error */
               }
             }
           }
@@ -439,10 +441,12 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
         setLoading(false);
       }
     },
-    [input, loading, getContextSnippet, notas, activeTab, pendingNoteAction, ttsEnabled, speakText, stopSpeaking, copilotMode, messages, createFlashcard]
+    [input, loading, getContextSnippet, notas, activeTab, pendingNoteAction, ttsEnabled, speakText, stopSpeaking, copilotMode, messages, createFlashcard, activeProvider, modelBadgeLabel]
   );
 
-  handleSendRef.current = executeSend;
+  useEffect(() => {
+    handleSendRef.current = executeSend;
+  });
 
   // Reconhecimento de Voz Offline via Vosk Browser (Singleton WASM)
   const {
@@ -514,13 +518,20 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 150);
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          onClose?.();
+        }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
     } else {
       // Limpeza de áudio ao fechar gaveta
       terminateAudio();
       stopSpeaking();
-      setPartialVoice('');
     }
-  }, [isOpen, terminateAudio, stopSpeaking]);
+    return undefined;
+  }, [isOpen, onClose, terminateAudio, stopSpeaking]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1008,7 +1019,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                                   <span className="flex items-end gap-0.5 h-3 px-0.5" aria-hidden="true">
                                     <span className="w-0.5 h-2 bg-nx-primary animate-pulse rounded-full" />
                                     <span
-                                      className="w-0.5 h-3 bg-nx-primary animate-bounce rounded-full"
+                                      className="w-0.5 h-3 bg-nx-primary animate-pulse rounded-full"
                                       style={{ animationDelay: '100ms' }}
                                     />
                                     <span
@@ -1016,7 +1027,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                                       style={{ animationDelay: '200ms' }}
                                     />
                                     <span
-                                      className="w-0.5 h-2.5 bg-nx-primary animate-bounce rounded-full"
+                                      className="w-0.5 h-2.5 bg-nx-primary animate-pulse rounded-full"
                                       style={{ animationDelay: '150ms' }}
                                     />
                                   </span>

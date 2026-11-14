@@ -258,13 +258,29 @@ export default function Graph() {
   }, []);
 
   const extrairTags = useCallback((nota) => {
-    if (!nota?.tags) return [];
-    if (Array.isArray(nota.tags)) return nota.tags;
-    try {
-      return JSON.parse(nota.tags || '[]');
-    } catch {
-      return [];
+    let parsed = [];
+    if (Array.isArray(nota?.tags)) {
+      parsed = nota.tags;
+    } else if (nota?.tags) {
+      try {
+        const res = JSON.parse(nota.tags || '[]');
+        if (Array.isArray(res)) parsed = res;
+      } catch {
+        parsed = [];
+      }
     }
+
+    const bodyText = typeof nota?.conteudo === 'string' ? nota.conteudo : '';
+    const inlineMatches = [];
+    if (bodyText) {
+      const regex = /(?:^|\s)#([a-zA-Z\u00C0-\u017F][a-zA-Z0-9_\-\u00C0-\u017F]{1,29})\b/g;
+      let m;
+      while ((m = regex.exec(bodyText)) !== null) {
+        inlineMatches.push(m[1].toLowerCase());
+      }
+    }
+
+    return Array.from(new Set([...parsed, ...inlineMatches].filter(Boolean)));
   }, []);
 
   // Memoização estrita dos nós e arestas compartilhados por ambos os motores

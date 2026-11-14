@@ -122,7 +122,7 @@ export const httpProvider = {
           if (errJson?.error?.message) {
             errorDetail = `${errorDetail}: ${errJson.error.message}`;
           }
-        } catch (_) {
+        } catch {
           // Mantém errorDetail com status
         }
         return {

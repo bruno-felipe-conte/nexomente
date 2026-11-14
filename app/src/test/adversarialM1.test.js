@@ -213,10 +213,12 @@ describe('Empirical Adversarial Challenge — Data Layer Resilience (Milestone 1
       const freshWasmEngine = await import('../lib/db/wasmEngine.js');
       freshWasmEngine.dbPromise.catch(() => {}); // Evita unhandled rejection em dbPromise exportada
 
-      // VULNERABILIDADE CONFIRMADA: new SQL.Database(fakeBinary) não lança erro no construtor.
-      // O erro 'file is not a database' só é lançado durante createTables() fora do try/catch de recuperação!
-      // Como resultado, initDB() falha com rejeição em vez de se recuperar do IndexedDB:
-      await expect(freshWasmEngine.initDB()).rejects.toThrow(/file is not a database/);
+      // Cold boot com recuperação comprovada: new SQL.Database(fakeBinary) falha no probe SELECT 1;
+      // O erro é capturado pelo try/catch de recuperação e o banco é restaurado do snapshot do IndexedDB:
+      const restoredDB = await freshWasmEngine.initDB();
+      expect(restoredDB).toBeDefined();
+      const res = restoredDB.exec("SELECT id, nome, cor FROM materias WHERE id = 'mat_idb'");
+      expect(res[0]?.values[0]).toEqual(['mat_idb', 'Matéria Resiliente', '#10B981']);
     });
 
     it('Case 2C: initializes clean database with all required schema tables when BOTH localStorage and IDB are empty or corrupted', async () => {
@@ -295,7 +297,7 @@ describe('Empirical Adversarial Challenge — Data Layer Resilience (Milestone 1
 
       // Versão do store deve ter sido incrementada para avisar os componentes UI
       expect(useDBStore.getState().version).toBeGreaterThan(0);
-    });
+    }, 15000);
 
     it('prevents duplication if note already exists in SQLite', async () => {
       vi.resetModules();

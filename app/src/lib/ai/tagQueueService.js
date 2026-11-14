@@ -99,14 +99,18 @@ export function parseTagsFromResponse(responseContent) {
   try {
     const parsed = JSON.parse(responseContent);
     if (Array.isArray(parsed.tags)) return parsed.tags;
-  } catch {}
+  } catch {
+    /* ignore parse errors */
+  }
 
   const jsonMatch = responseContent.match(/\{[\s\S]*?"tags"\s*:\s*\[([\s\S]*?)\]\s*\}/);
   if (jsonMatch) {
     try {
       const parsed = JSON.parse(jsonMatch[0]);
       if (Array.isArray(parsed.tags)) return parsed.tags;
-    } catch {}
+    } catch {
+      /* ignore parse errors */
+    }
   }
 
   const quotes = [...responseContent.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
@@ -177,7 +181,9 @@ export async function enqueueNote(notaId, content = {}) {
   if (!TagsQueue || !Notas) {
     try {
       if (typeof dbPromise !== 'undefined') await dbPromise;
-    } catch {}
+    } catch {
+      /* ignore dbPromise */
+    }
     TagsQueue = useDBStore.getState().TagsQueue;
     Notas = useDBStore.getState().Notas;
   }

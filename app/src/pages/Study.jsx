@@ -116,7 +116,7 @@ export default function Study() {
 
           {/* Dica Contextual */}
           {!materiaAtiva && modo !== 'descanso' && !rodando && (
-            <div className="flex items-center gap-2 text-warning animate-bounce">
+            <div className="flex items-center gap-2 text-warning animate-pulse">
                <AlertCircle size={14} />
                <span className="text-xs font-bold uppercase tracking-widest">Selecione uma matéria abaixo</span>
             </div>

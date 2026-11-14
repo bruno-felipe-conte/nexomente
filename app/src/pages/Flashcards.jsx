@@ -50,6 +50,7 @@ export default function FlashcardsPage() {
     if (pedido) sessionStorage.removeItem('nexomente_flashcards_tab');
     return pedido === 'forja' ? 'forja' : 'revisao';
   });
+  const [textoInput, setTextoInput] = useState(() => sessionStorage.getItem('nexomente_forja_texto') || '');
   useEffect(() => {
     const checkTab = () => {
       const pedido = sessionStorage.getItem('nexomente_flashcards_tab');
@@ -78,21 +79,10 @@ export default function FlashcardsPage() {
   }, []);
   const paraRevisao = getParaRevisao();
   const [cardAtual, setCardAtual] = useState(() => (paraRevisao.length > 0 ? paraRevisao[0] : null));
+  const cardAtivo = (cardAtual && cards.some((c) => c.id === cardAtual.id)) ? cardAtual : (paraRevisao[0] || null);
   const [mostrandoFrente, setMostrandoFrente] = useState(true);
   const [idxRevisao, setIdxRevisao] = useState(0);
   const [revisadosSessao, setRevisadosSessao] = useState(0);
-
-  // Sincroniza cardAtual quando novos cards são criados ou a fila muda
-  useEffect(() => {
-    if (modo !== 'revisao') return;
-    if (!cardAtual && paraRevisao.length > 0) {
-      setCardAtual(paraRevisao[0]);
-      setIdxRevisao(0);
-      setMostrandoFrente(true);
-    } else if (cardAtual && !cards.some((c) => c.id === cardAtual.id)) {
-      setCardAtual(paraRevisao[0] || null);
-    }
-  }, [cards, paraRevisao, cardAtual, modo]);
 
   const [showCriar, setShowCriar] = useState(false);
   const [novaFrente, setNovaFrente] = useState('');
@@ -123,7 +113,6 @@ export default function FlashcardsPage() {
   } = useGerador();
 
   const [forjaStep, setForjaStep] = useState(1);
-  const [textoInput, setTextoInput] = useState(() => sessionStorage.getItem('nexomente_forja_texto') || '');
   const [configIA, setConfigIA] = useState({
     quantidade: 5,
     tipo: 'multipla-escolha',
@@ -247,7 +236,8 @@ export default function FlashcardsPage() {
   }, [cards]);
 
   const avancar = () => {
-    const proximo = paraRevisao[idxRevisao + 1];
+    const restante = getParaRevisao();
+    const proximo = restante.find((c) => c.id !== cardAtivo?.id) || restante[0] || null;
     if (proximo) {
       setCardAtual(proximo);
       setIdxRevisao((i) => i + 1);
@@ -258,10 +248,10 @@ export default function FlashcardsPage() {
   };
 
   const handleRevisar = (qualidade) => {
-    if (!cardAtual) return;
-    setUndoCard({ ...cards.find((c) => c.id === cardAtual.id), _q: qualidade });
+    if (!cardAtivo) return;
+    setUndoCard({ ...cards.find((c) => c.id === cardAtivo.id), _q: qualidade });
     setUndoCountdown(5);
-    revisar(cardAtual.id, qualidade);
+    revisar(cardAtivo.id, qualidade);
     setRevisadosSessao((r) => r + 1);
     avancar();
   };
@@ -329,10 +319,10 @@ export default function FlashcardsPage() {
     let sBom;
     let sourceLabel = 'Média do baralho';
 
-    if (cardAtual) {
-      sAtual = Number(cardAtual.intervalo) > 0 ? Number(cardAtual.intervalo) : 1;
-      const simBom = ankiSRS(cardAtual, 3);
-      const ef = Number(cardAtual.ease_factor ?? cardAtual.ef ?? 2.5);
+    if (cardAtivo) {
+      sAtual = Number(cardAtivo.intervalo) > 0 ? Number(cardAtivo.intervalo) : 1;
+      const simBom = ankiSRS(cardAtivo, 3);
+      const ef = Number(cardAtivo.ease_factor ?? cardAtivo.ef ?? 2.5);
       sBom = Number(simBom.intervalo) > sAtual
         ? Number(simBom.intervalo)
         : Number(Math.max(sAtual + 1, sAtual * ef).toFixed(1));
@@ -382,7 +372,7 @@ export default function FlashcardsPage() {
       pointBom: { x: xFromT(sBom), y: targetY },
       sourceLabel,
     };
-  }, [cards, cardAtual, desiredRetention]);
+  }, [cards, cardAtivo, desiredRetention]);
 
   return (
     <div className="flex h-full bg-nx-void text-nx-bright">
@@ -527,7 +517,7 @@ export default function FlashcardsPage() {
             >
               <RotateCcw size={12} />
               <span>
-                {t('flashcards.undo')} ({undoCountdown}s)
+                {t('flashcards.undo', 'Desfazer')} ({undoCountdown}s)
               </span>
             </button>
           </motion.div>
@@ -616,7 +606,7 @@ export default function FlashcardsPage() {
             {/* Coluna Esquerda (7 cols): Flashcard Viewer Editorial + Botões */}
             <div className="xl:col-span-7 nx-sheet rounded-2xl p-6">
               <FlashcardViewer
-                cardAtual={cardAtual}
+                cardAtual={cardAtivo}
                 paraRevisao={paraRevisao}
                 idxRevisao={idxRevisao}
                 mostrandoFrente={mostrandoFrente}

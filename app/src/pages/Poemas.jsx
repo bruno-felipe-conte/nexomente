@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
   Mic,
   MicOff,
@@ -67,13 +67,14 @@ export default function PoemasPage() {
       .filter(Boolean);
   }, [poemaAtivo]);
 
-  useLayoutEffect(() => {
-    if (versos.length > 0 && indiceLinhaAtiva >= versos.length) {
-      setIndiceLinhaAtiva(0);
-    }
-  }, [versos.length, indiceLinhaAtiva]);
+  const [prevPoemaId, setPrevPoemaId] = useState(() => poemaAtivo?.id);
+  if (poemaAtivo?.id !== prevPoemaId) {
+    setPrevPoemaId(poemaAtivo?.id);
+    setIndiceLinhaAtiva(0);
+  }
 
-  const versoAtualTexto = versos[indiceLinhaAtiva] || versos[0] || '';
+  const indiceEfetivo = (versos.length > 0 && indiceLinhaAtiva >= versos.length) ? 0 : indiceLinhaAtiva;
+  const versoAtualTexto = versos[indiceEfetivo] || versos[0] || '';
   const palavrasVersoAtual = useMemo(() => {
     return versoAtualTexto.split(/\s+/).filter(Boolean);
   }, [versoAtualTexto]);
@@ -228,8 +229,8 @@ export default function PoemasPage() {
     setPartialTranscript('');
     nextVoskVerse();
 
-    if (indiceLinhaAtiva < versos.length - 1) {
-      setIndiceLinhaAtiva((i) => i + 1);
+    if (indiceEfetivo < versos.length - 1) {
+      setIndiceLinhaAtiva(indiceEfetivo + 1);
       try {
         addBonusXp?.(15, 'Estrofe recitada no Estúdio');
       } catch {
@@ -459,7 +460,7 @@ export default function PoemasPage() {
                   </h2>
                   <p className="text-xs text-nx-dim mt-1">
                     {poemaAtivo.autor || 'Autor desconhecido'} •{' '}
-                    {poemaAtivo.epoca || 'Verso Livre'} • Estrofe {indiceLinhaAtiva + 1} de {versos.length}
+                    {poemaAtivo.epoca || 'Verso Livre'} • Estrofe {indiceEfetivo + 1} de {versos.length}
                   </p>
                 </div>
 
@@ -490,8 +491,8 @@ export default function PoemasPage() {
               {/* Lista de Versos com Destaque na Linha Ativa */}
               <div className="space-y-2.5 mb-6 max-h-[260px] overflow-y-auto pr-1">
                 {versos.slice(0, 8).map((linha, idx) => {
-                  const concluida = idx < indiceLinhaAtiva;
-                  const ativa = idx === indiceLinhaAtiva;
+                  const concluida = idx < indiceEfetivo;
+                  const ativa = idx === indiceEfetivo;
 
                   if (ativa) {
                     return (
@@ -836,14 +837,14 @@ export default function PoemasPage() {
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-md bg-[var(--nx-accent)]/15 border border-[var(--nx-accent)]/35 text-[var(--nx-accent)] text-xs font-mono font-bold">
-                  VERSO {indiceLinhaAtiva + 1}/{versos.length}
+                  VERSO {indiceEfetivo + 1}/{versos.length}
                 </span>
               </div>
 
               <div className="space-y-2 flex-1 overflow-y-auto max-h-[280px] pr-1">
                 {versos.map((v, i) => {
-                  const ativo = i === indiceLinhaAtiva;
-                  const concluido = i < indiceLinhaAtiva;
+                  const ativo = i === indiceEfetivo;
+                  const concluido = i < indiceEfetivo;
                   return (
                     <button
                       key={i}

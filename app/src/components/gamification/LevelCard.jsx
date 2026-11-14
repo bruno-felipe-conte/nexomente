@@ -12,7 +12,7 @@ export default function LevelCard({ xp }) {
   const progress = getLevelProgress(xp);
 
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br ${currentLevelData.level > 20 ? 'from-purple-600 to-indigo-900' : 'from-green-500 to-emerald-600'} p-6 rounded-2xl shadow-xl text-white`}>
+    <div className={`relative overflow-hidden bg-gradient-to-br ${currentLevelData.level > 20 ? 'from-amber-600/30 via-nx-surface to-surface-elevated border border-amber-500/40' : 'from-emerald-600/30 via-nx-surface to-surface-elevated border border-emerald-500/40'} p-6 rounded-2xl shadow-xl text-nx-bright`}>
       {/* Background Decor */}
       <div className="absolute top-0 right-0 p-2 opacity-10 rotate-12">
          <Trophy size={120} />

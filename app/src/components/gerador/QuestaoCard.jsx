@@ -96,7 +96,7 @@ const QuestaoCard = memo(function QuestaoCard({ questao: q, onEditar, onCriarFla
                 )}
               </div>
               {q.opcoes && q.opcoes.find(o => o.correta)?.justificativa_correta && (
-                <div className="mt-4 p-3 bg-bg-tertiary border-l-4 border-primary rounded-r-xl">
+                <div className="mt-4 p-3 bg-bg-tertiary/70 border border-primary/20 rounded-xl">
                   <p className="text-[10px] font-black uppercase text-primary mb-1">Justificativa</p>
                   <p className="text-xs text-text-secondary italic">{q.opcoes.find(o => o.correta).justificativa_correta}</p>
                 </div>

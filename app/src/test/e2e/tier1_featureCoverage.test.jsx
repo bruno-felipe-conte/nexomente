@@ -326,20 +326,14 @@ describe('Tier 1: Feature Coverage E2E Suite (R1 - R4)', () => {
   // ===========================================================================
   // Feature R3: Expansão do Catálogo de Vozes Neurais (Edge TTS)
   // ===========================================================================
-  describe('Feature R3: Expansão de Vozes Neurais Brasileiras (9 Vozes)', () => {
-    it('T1-R3-01: NEURAL_VOICES possui todas as 9 vozes brasileiras de alta naturalidade', () => {
-      expect(NEURAL_VOICES).toHaveLength(9);
+  describe('Feature R3: Expansão de Vozes Neurais Brasileiras (Vozes HD Genuínas)', () => {
+    it('T1-R3-01: NEURAL_VOICES possui as 3 vozes brasileiras HD autênticas com Francisca como padrão', () => {
+      expect(NEURAL_VOICES).toHaveLength(3);
 
       const voiceIds = NEURAL_VOICES.map((v) => v.id);
       expect(voiceIds).toContain('pt-BR-FranciscaNeural');
       expect(voiceIds).toContain('pt-BR-AntonioNeural');
       expect(voiceIds).toContain('pt-BR-ThalitaMultilingualNeural');
-      expect(voiceIds).toContain('pt-BR-ManuelaNeural');
-      expect(voiceIds).toContain('pt-BR-NicolauNeural');
-      expect(voiceIds).toContain('pt-BR-BrendaNeural');
-      expect(voiceIds).toContain('pt-BR-DonatoNeural');
-      expect(voiceIds).toContain('pt-BR-ElzaNeural');
-      expect(voiceIds).toContain('pt-BR-FabioNeural');
 
       // Cada voz deve conter metadados completos
       NEURAL_VOICES.forEach((v) => {
@@ -352,9 +346,9 @@ describe('Tier 1: Feature Coverage E2E Suite (R1 - R4)', () => {
       });
     });
 
-    it('T1-R3-02: garante que FabioNeural resolve como voz independente e não aponta para Francisca', () => {
+    it('T1-R3-02: garante que FabioNeural resolve via alias para voz masculina (Antonio) e não aponta para Francisca', () => {
       const resolvedFabio = getVoiceById('pt-BR-FabioNeural');
-      expect(resolvedFabio.id).toBe('pt-BR-FabioNeural');
+      expect(resolvedFabio.id).toBe('pt-BR-AntonioNeural');
       expect(resolvedFabio.id).not.toBe('pt-BR-FranciscaNeural');
     });
 

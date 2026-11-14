@@ -54,7 +54,7 @@ export function createFlashcardsRepository(get, saveDB) {
     create: (card) => {
       const db = get().db;
       if (!db) return;
-      const id = card.id || `fc_${Date.now()}`;
+      const id = card.id || `fc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const materiaVal = card.materia_id ?? card.materia ?? 'geral';
       db.run(
         "INSERT INTO flashcards (id, nota_id, materia_id, frente, verso, state) VALUES (?, ?, ?, ?, ?, ?)",

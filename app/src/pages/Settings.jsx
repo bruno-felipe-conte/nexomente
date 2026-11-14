@@ -14,7 +14,7 @@ import { useUIStore } from '../store/useUIStore';
 import { purgeAllStorage, saveSnapshotToIndexedDB, loadSnapshotFromIndexedDB } from '../infra/db/DatabaseAdapter';
 import { getDB, useDBStore } from '../store/useDBStore';
 import { httpProvider } from '../lib/ai/httpProvider';
-import { getActiveProvider, setActiveProvider } from '../lib/ai/aiProvider';
+import { setActiveProvider } from '../lib/ai/aiProvider';
 import toast from 'react-hot-toast';
 
 const PRESET_OPTIONS = [

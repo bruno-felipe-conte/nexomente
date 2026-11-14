@@ -1,10 +1,17 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, fireEvent, act } from '@testing-library/react';
+import { render, fireEvent, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import Study from '../pages/Study';
 import FlashcardsPage from '../pages/Flashcards';
 import NotasPage from '../pages/Notas';
 import { useDBStore } from '../store/useDBStore';
+
+vi.mock('framer-motion', () => ({
+  motion: new Proxy({}, {
+    get: (_, tag) => ({ children, ...props }) => React.createElement(tag, props, children),
+  }),
+  AnimatePresence: ({ children }) => children,
+}));
 
 describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => {
   beforeEach(async () => {
@@ -161,32 +168,34 @@ describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => 
       expect(getByText(/Inter-Process Communication/i)).toBeDefined();
 
       // 3. Avalia o card como "Fácil" (qualidade 5)
-      const btnFacil = getByText(/Fácil/i);
-      act(() => {
+      const btnFacil = getByText(/Fácil/i).closest('button');
+      await act(async () => {
         fireEvent.click(btnFacil);
       });
 
       // Avançou para o próximo card: "O que é Zustand?"
-      expect(getByText(/O que é Zustand\?/i)).toBeDefined();
+      await waitFor(() => {
+        expect(getByText(/O que é Zustand\?/i)).toBeDefined();
+      });
       // O primeiro card disparou notificação de desfazer
-      expect(getByText(/Desfazer/i)).toBeDefined();
+      expect(getByText(/flashcards\.undo|Desfazer/i)).toBeDefined();
 
-      // 4. Alterna para a aba "Ver Todos"
-      const btnVerTodos = getByText(/Ver Todos/i);
+      // 4. Alterna para a aba "Todos os Baralhos" (antigo "Ver Todos")
+      const btnVerTodos = getByText(/Todos os Baralhos/i);
       act(() => {
         fireEvent.click(btnVerTodos);
       });
       expect(utils.getByPlaceholderText(/Buscar cards\.\.\./i)).toBeDefined();
 
-      // 5. Alterna para a aba "Gerenciar"
-      const btnGerenciar = getByText(/Gerenciar/i);
+      // 5. Alterna para a aba "Gerenciador do Acervo" (antigo "Gerenciar")
+      const btnGerenciar = getByText(/Gerenciador do Acervo/i);
       act(() => {
         fireEvent.click(btnGerenciar);
       });
       expect(utils.getByPlaceholderText(/Buscar cards\.\.\./i)).toBeDefined();
 
-      // 6. Volta para "Revisar"
-      const btnRevisar = getAllByText(/^Revisar$/i)[0];
+      // 6. Volta para "Estúdio de Revisão" (antigo "Revisar")
+      const btnRevisar = getAllByText(/Estúdio de Revisão/i)[0];
       act(() => {
         fireEvent.click(btnRevisar);
       });

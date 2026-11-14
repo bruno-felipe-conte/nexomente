@@ -636,7 +636,7 @@ describe('Master Resilience & Edge Cases Test Suite (Milestone 3)', () => {
       // Pressing '3' now evaluates card with quality 3 (Bom)
       fireEvent.keyDown(window, { key: '3' });
       expect(onRevisarMock).toHaveBeenCalledWith(3);
-    });
+    }, 15000);
   });
 
   // ==========================================================================

@@ -5,7 +5,7 @@
  * - Modo Auto-Hide / Mini-Rail: w-16 no estado recolhido com ícones centralizados; expande suavemente para w-64 no hover (onMouseEnter / onMouseLeave).
  * - Exibição contextual: rótulos, status do motor neural e Kora revelados com transição fluida ao expandir.
  */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import {
   LayoutGrid, Mic, Layers, GitBranch, FileText, Settings,
@@ -35,9 +35,27 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onClo
   const xpInfo = getLevelProgress(player?.xp || 0);
   const progressPct = typeof xpInfo === 'number' ? xpInfo : (xpInfo.progress ?? 0);
 
-  // A barra é considerada expandida se estiver com hover/pin (desktop) OU se estiver aberta como drawer no mobile
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    if (!mq || typeof mq.addEventListener !== 'function') return undefined;
+    const update = (e) => {
+      setIsDesktop(e.matches);
+      if (!e.matches && isOpen && onCloseMobile) {
+        onCloseMobile();
+      }
+    };
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [isOpen, onCloseMobile]);
+
+  // A barra é considerada expandida no desktop apenas por hover/pin; no mobile quando aberta como drawer
   const isExpandedDesktop = isHovered || isPinned;
-  const isExpanded = isOpen || isExpandedDesktop;
+  const isExpanded = isDesktop ? isExpandedDesktop : isOpen;
 
   const PRIMARY_MODULES = [
     { id: 'dashboard',  label: t('nav.dashboard'),  icon: LayoutGrid, badge: null },
@@ -50,6 +68,9 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onClo
 
   const handleNavigate = (pageId) => {
     onNavigate(pageId);
+    if (!isPinned) {
+      setIsHovered(false);
+    }
     if (typeof window !== 'undefined' && window.innerWidth < 1024 && onCloseMobile) {
       onCloseMobile();
     }
@@ -224,7 +245,7 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onClo
         </div>
 
         {/* 3. RODAPÉ ESTÁVEL (Slot Fixo de 48px + Clip-Reveal sem desmontagem) */}
-        <div className="px-2 pb-3 pt-2 space-y-2 shrink-0 border-t border-nx-border/60 bg-nx-depth overflow-hidden">
+        <div className="px-2 pb-20 lg:pb-3 pt-2 space-y-2 shrink-0 border-t border-nx-border/60 bg-nx-depth overflow-hidden">
           {/* Status do Motor Neural Offline */}
           <div
             className="w-full h-8 rounded-[9px] bg-nx-surface/80 border border-nx-border flex items-center text-[10.5px] font-mono overflow-hidden transition-colors"

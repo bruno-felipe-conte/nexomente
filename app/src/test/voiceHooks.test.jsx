@@ -31,6 +31,30 @@ vi.mock('../hooks/useVosk', () => ({
   },
 }));
 
+vi.mock('../hooks/useMaterias', () => ({
+  usePoemas: () => ({
+    poemas: [
+      {
+        id: 'poema-tabacaria',
+        titulo: 'Tabacaria',
+        autor: 'Fernando Pessoa (Álvaro de Campos)',
+        versos: ['Não sou nada.', 'Nunca serei nada.', 'Não posso querer ser nada.'],
+        corpo: 'Não sou nada.\nNunca serei nada.\nNão posso querer ser nada.',
+      },
+    ],
+    getById: vi.fn((id) => ({
+      id,
+      titulo: 'Tabacaria',
+      autor: 'Fernando Pessoa (Álvaro de Campos)',
+      versos: ['Não sou nada.', 'Nunca serei nada.', 'Não posso querer ser nada.'],
+      corpo: 'Não sou nada.\nNunca serei nada.\nNão posso querer ser nada.',
+    })),
+    registrarRecitacao: vi.fn(),
+    proximoPoema: vi.fn(),
+    poemaAnterior: vi.fn(),
+  }),
+}));
+
 describe('Voz — Testes de Interface e Hooks de Áudio', () => {
   it('useWhisper mantém contrato de status e objeto de progresso de download', () => {
     const onResultMock = vi.fn();

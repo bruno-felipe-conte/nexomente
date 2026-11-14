@@ -22,6 +22,10 @@ electron/models/
 
 # Tooling & Cache
 .agents/
+.agent/
+.claude/
+.codex/
+.cursor/
 .codegraph/
 _bmad/
 .gemini/

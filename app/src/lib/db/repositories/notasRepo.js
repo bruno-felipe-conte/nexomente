@@ -39,6 +39,37 @@ export function createNotasRepository(get, saveDB) {
       return result[0].values.map(mapNotaRow);
     },
 
+    getAllSummaries: () => {
+      const db = get().db;
+      if (!db) return [];
+      const result = db.exec(`
+        SELECT id, pasta_id, tipo, titulo, SUBSTR(conteudo, 1, 120) as preview, tags, criado_em, atualizado_em, status, autor, pagina_atual, total_paginas, avaliacao, prioridade, data_lembrete, materia, resumo_ia
+        FROM notas 
+        WHERE status NOT IN ('deletado', 'lixeira') 
+        ORDER BY atualizado_em DESC
+      `);
+      if (!result[0]) return [];
+      return result[0].values.map(row => ({
+        id: row[0],
+        pasta_id: row[1],
+        tipo: row[2],
+        titulo: row[3],
+        conteudo: row[4] || '',
+        tags: JSON.parse(row[5] || '[]'),
+        criado_em: row[6],
+        atualizado_em: row[7],
+        status: row[8] || 'ativo',
+        autor: row[9] || '',
+        pagina_atual: row[10] ?? 0,
+        total_paginas: row[11] ?? 0,
+        avaliacao: row[12] ?? 0,
+        prioridade: row[13] || null,
+        data_lembrete: row[14] || null,
+        materia: row[15] || null,
+        resumo_ia: row[16] || '',
+      }));
+    },
+
     getById: (id) => {
       const db = get().db;
       if (!db) return null;

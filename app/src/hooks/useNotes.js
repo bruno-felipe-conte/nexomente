@@ -17,7 +17,9 @@ export function useNotes() {
 
   const isDBReady = Boolean(Notas && !dbLoading && db && typeof Notas.getAll === 'function');
   // version garante reatividade automática do hook em inserções, updates e deleções no DB WASM
-  const notas = isDBReady ? (Notas.getAll() || []) : localNotas;
+  const notas = isDBReady
+    ? (typeof Notas.getAllSummaries === 'function' ? Notas.getAllSummaries() : Notas.getAll()) || []
+    : localNotas;
   const loading = isDBReady ? dbLoading : false;
 
   const persistLocal = useCallback((updater) => {
@@ -119,6 +121,7 @@ export function useNotes() {
     remove,
     getById,
     search,
+    getAllSummaries: Notas?.getAllSummaries,
     addTag,
     removeTag,
     count: notas.length

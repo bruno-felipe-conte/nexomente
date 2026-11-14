@@ -39,31 +39,32 @@ export default function GeradorForjaTab({
           animate={{ opacity: 1, y: 0 }}
           className="h-full flex flex-col space-y-6"
         >
-          <div className="flex-1 flex flex-col min-h-0 bg-[#1A1A1A] border border-[#333] rounded-[1.5rem] overflow-hidden group focus-within:border-color-gerador/30 transition-all shadow-2xl">
+          <div className="flex-1 flex flex-col min-h-0 bg-nx-surface border border-nx-border rounded-[1.5rem] overflow-hidden group focus-within:border-nx-primary/50 transition-all shadow-sm">
             <textarea
               value={textoInput}
               onChange={(e) => setTextoInput(e.target.value)}
               placeholder="Deposite aqui seu material de estudo para que a inteligência forje questões personalizadas..."
-              className="flex-1 w-full p-10 bg-transparent resize-none text-text-hi focus:outline-none text-lg leading-relaxed scrollbar-thin scrollbar-thumb-surface-border scrollbar-track-transparent placeholder:text-text-lo/20"
+              className="flex-1 w-full p-8 sm:p-10 bg-transparent resize-none text-nx-bright focus:outline-none text-base sm:text-lg leading-relaxed scrollbar-thin placeholder:text-nx-dim/60"
             />
 
             {/* Toolbar de Utilidades */}
-            <div className="px-8 py-4 bg-[#0D0D0D] border-t border-[#333] flex items-center justify-between">
-              <div className="flex items-center gap-6">
+            <div className="px-6 sm:px-8 py-4 bg-nx-depth border-t border-nx-border flex items-center justify-between">
+              <div className="flex items-center gap-4 sm:gap-6">
                 <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-text-lo hover:text-color-gerador transition-colors"
+                  className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nx-bright hover:text-nx-primary transition-colors cursor-pointer"
                 >
                   <Upload size={14} /> Importar Arquivo
                 </button>
-                <div className="h-3 w-[1px] bg-surface-border" />
-                <span className="text-[9px] text-text-lo/40 font-bold uppercase tracking-[0.2em]">.txt, .md, .pdf</span>
+                <div className="h-3 w-[1px] bg-nx-border" />
+                <span className="text-[10px] text-nx-dim font-semibold uppercase tracking-[0.16em]">.txt, .md, .pdf</span>
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 px-3 py-1 bg-surface-base/50 rounded-lg border border-surface-border">
-                  <span className="text-[10px] font-black tabular-nums text-text-hi">{textoInput.length.toLocaleString()}</span>
-                  <span className="text-[9px] font-bold text-text-lo/60 uppercase tracking-tight">Caracteres</span>
+                <div className="flex items-center gap-2 px-3 py-1 bg-nx-surface rounded-lg border border-nx-border">
+                  <span className="text-[11px] font-bold tabular-nums text-nx-bright">{textoInput.length.toLocaleString()}</span>
+                  <span className="text-[10px] font-semibold text-nx-dim uppercase tracking-tight">Caracteres</span>
                 </div>
               </div>
             </div>
@@ -71,9 +72,10 @@ export default function GeradorForjaTab({
 
           <div className="flex justify-end pb-4">
             <button
+              type="button"
               onClick={() => setStep(2)}
               disabled={!textoInput.trim()}
-              className="group flex items-center gap-3 px-12 py-5 bg-color-gerador text-surface-base rounded-2xl font-black uppercase tracking-[0.2em] text-xs hover:scale-[1.02] hover:shadow-xl hover:shadow-color-gerador/20 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none"
+              className="group flex items-center gap-3 px-8 sm:px-12 py-4 bg-nx-primary text-white rounded-2xl font-bold uppercase tracking-[0.15em] text-xs hover:opacity-95 shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               Configurar Forja
               <Wand2 size={16} />

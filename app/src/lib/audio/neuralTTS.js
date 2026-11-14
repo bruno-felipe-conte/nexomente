@@ -106,7 +106,7 @@ class NeuralTTSManager {
         this.currentAudio.currentTime = 0;
         this.currentAudio.removeAttribute('src');
         this.currentAudio.load();
-      } catch (e) {
+      } catch {
         // Ignora erros ao parar áudio descartado
       }
       this.currentAudio = null;
@@ -115,7 +115,7 @@ class NeuralTTSManager {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
-      } catch (e) {
+      } catch {
         // Ignora erros na Web Speech API
       }
     }

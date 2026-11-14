@@ -125,7 +125,7 @@ export default function Dashboard() {
   });
   const [showDojo, setShowDojo] = useState(false);
 
-  const poemasValidos = poemas || [];
+  const poemasValidos = useMemo(() => poemas || [], [poemas]);
   const safeIndex = poemasValidos.length > 0 ? currentPoemIndex % poemasValidos.length : 0;
   const poemaVigente = poemasValidos[safeIndex] || null;
 
@@ -280,7 +280,7 @@ export default function Dashboard() {
       weeklyBars: bars,
       maxWeeklyVal: roundedMax,
     };
-  }, [cards, sessoes, poemasValidos, notas]);
+  }, [cards, sessoes, poemasValidos, notas, t]);
 
   const sinapsesReais = useMemo(() => {
     if (!notas || notas.length === 0) return 0;

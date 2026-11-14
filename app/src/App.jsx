@@ -7,6 +7,7 @@
  * Todo o roteamento é baseado em estado (`currentPage`) e ouvintes de eventos customizados (`navigate`).
  */
 import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
+import PropTypes from "prop-types";
 import { Toaster } from "react-hot-toast";
 import Sidebar from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
@@ -26,6 +27,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const Poemas = lazy(() => import("./pages/Poemas"));
 
 import AICopilotDrawer from "./components/ai/AICopilotDrawer";
+import PageSkeleton from "./components/ui/PageSkeleton";
 
 // Páginas reais navegáveis (Alt+←/→)
 const PAGES = ["dashboard", "notes", "flashcards", "poemas", "graph", "settings"];
@@ -39,13 +41,13 @@ const LEGACY_ROUTES = {
 };
 
 // Fallback enquanto o chunk carrega
-function PageLoader() {
-  return (
-    <div className="flex h-full w-full items-center justify-center bg-nx-void">
-      <div className="w-10 h-10 border-2 border-nx-primary border-t-transparent rounded-full animate-spin shadow-glow-primary" />
-    </div>
-  );
+function PageLoader({ variant = "workspace" }) {
+  return <PageSkeleton variant={variant} />;
 }
+
+PageLoader.propTypes = {
+  variant: PropTypes.string,
+};
 
 function App() {
   const {
@@ -214,7 +216,7 @@ function App() {
       </a>
 
       <Toaster
-        position="bottom-right"
+        position="top-center"
         toastOptions={{
           duration: 3000,
           style: {
@@ -251,7 +253,7 @@ function App() {
           tabIndex="-1"
         >
           <ErrorBoundary context={currentPage} key={currentPage}>
-            <Suspense fallback={<PageLoader />}>
+            <Suspense fallback={<PageLoader variant={currentPage === "dashboard" ? "grid" : "workspace"} />}>
               {currentPage === "dashboard" && <Dashboard />}
               {currentPage === "notes" && <Notas />}
               {currentPage === "flashcards" && <Flashcards />}

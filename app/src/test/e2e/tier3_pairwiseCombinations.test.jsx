@@ -175,8 +175,8 @@ describe('Tier 3: Cross-Feature Pairwise Combinations E2E Suite (R1 - R4)', () =
   // T3-03: Offline Queueing (R1) + Voice Persistence (R3) + Auto-Drain (R1)
   // ===========================================================================
   it('T3-03: enfileiramento offline com persistência de voz em localStorage e posterior dreno em lote', async () => {
-    localStorage.setItem('nexomente_copilot_voice', 'pt-BR-DonatoNeural');
-    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-DonatoNeural');
+    localStorage.setItem('nexomente_copilot_voice', 'pt-BR-AntonioNeural');
+    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-AntonioNeural');
 
     const queueRows = [];
     const mockDB = {
@@ -224,7 +224,7 @@ describe('Tier 3: Cross-Feature Pairwise Combinations E2E Suite (R1 - R4)', () =
     });
 
     expect(repo.countPending()).toBe(0);
-    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-DonatoNeural');
+    expect(getVoiceById(localStorage.getItem('nexomente_copilot_voice')).id).toBe('pt-BR-AntonioNeural');
   });
 
   // ===========================================================================

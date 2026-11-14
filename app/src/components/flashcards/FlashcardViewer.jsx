@@ -170,7 +170,7 @@ export default function FlashcardViewer({
               <div
                 className="font-display font-medium text-nx-bright text-center whitespace-pre-wrap break-words max-w-xl text-xl md:text-2xl leading-relaxed"
               >
-                {cardContent.html || (mostrandoFrente ? cardAtual?.frente : cardAtual?.verso)}
+                {typeof cardContent === 'string' ? cardContent : (cardContent?.html || (mostrandoFrente ? cardAtual?.frente : cardAtual?.verso))}
               </div>
             </div>
 
@@ -192,7 +192,7 @@ export default function FlashcardViewer({
             </div>
           </div>
 
-          {cardAtual?.lapses && cardAtual.lapses > 0 && (
+          {(cardAtual?.lapses || 0) > 0 && (
             <div className="absolute -top-2.5 -right-2.5 flex items-center gap-1 px-2.5 py-0.5 bg-[var(--nx-error)]/15 text-[var(--nx-error)] rounded-full text-xs font-medium border border-[var(--nx-error)]/30">
               <AlertCircle className="w-3 h-3" />
               <span>{cardAtual.lapses} lapsos</span>

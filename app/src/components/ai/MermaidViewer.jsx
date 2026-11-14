@@ -255,7 +255,9 @@ export default function MermaidViewer({ code }) {
       if (e.currentTarget?.setPointerCapture) {
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {}
+        } catch {
+          /* ignore pointer capture error */
+        }
       }
     },
     [pan]
@@ -281,7 +283,9 @@ export default function MermaidViewer({ code }) {
       if (e.currentTarget?.releasePointerCapture) {
         try {
           e.currentTarget.releasePointerCapture(e.pointerId);
-        } catch {}
+        } catch {
+          /* ignore pointer release error */
+        }
       }
     },
     []
