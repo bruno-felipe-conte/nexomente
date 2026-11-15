@@ -1,16 +1,19 @@
-# Meta do Ciclo 5 (PDCA) — Code Splitting e Lazy Loading do Vosk (5.7 MB)
+# Meta do Ciclo 6 (PDCA) — Fontes Locais com `font-display: swap` (Item 08)
 
 ## 1. Problema & Justificativa
-O pacote `vosk-browser` (reconhecimento de fala offline baseado em Kaldi WASM) gera um chunk assíncrono de **5.78 MB** minificado e requer um modelo acústico (`public/models/vosk/model.zip`) de **31 MB**.
-Atualmente, componentes como `PoemaRecitacao.jsx` utilizam `autoLoad: true`, forçando o download antecipado desses 36.78 MB assim que a tela abre, degradando a largura de banda, a memória heap do navegador e a experiência do usuário em redes móveis ou limitadas.
+O NexoMente depende atualmente de requisições externas para `fonts.googleapis.com` e `fonts.gstatic.com` via `<link>` no `index.html` e `@import` síncrono no `app/src/index.css`.
+Isso introduz:
+- Bloqueio da árvore de renderização (CSSOM) aguardando resposta HTTP externa.
+- Risco de FOIT (Flash of Invisible Text) ou quebra visual completa em ambientes offline (avião, sem rede, locais com firewall restritivo).
+- Requisições para famílias não utilizadas (`DM Sans`, `Inter`, `Syne`) desperdiçando recursos de rede.
 
 ## 2. Meta Mensurável (SMART)
-- **Transferência Inicial de Rede na Rota de Poemas**: Redução de **36.78 MB para 0 MB** ao navegar na tela de poemas e recitação quando o microfone não é acionado.
-- **Carregamento 100% Sob Demanda (Just-In-Time)**: O chunk de 5.78 MB e o `model.zip` são baixados **apenas** quando o operador clica no botão do microfone pela primeira vez.
-- **Feedback de Carregamento Transparente**: Exibir estado visual claro de *"Preparando modelo de voz..."* com spinner no botão/área de captura de áudio enquanto o Vosk inicializa, desativando cliques repetidos.
-- **Tempo de Resposta em Recitações Posteriores**: Cache singleton do modelo em memória mantido (`sharedVoskModel`), com tempo de inicialização em cliques subsequentes < 50ms.
-- **Qualidade & Zero Regressões**:
+- **Requisições Externas no Boot**: Redução de **3 requisições externas para 0 requisições externas** para fontes.
+- **Formato Moderno & Compacto**: 100% dos arquivos de fontes locais servidos em formato **WOFF2** com compressão Brotli nativa a partir de `public/fonts/`.
+- **Prevenção de FOIT**: Todas as declarações `@font-face` com `font-display: swap;`, garantindo renderização imediata do texto com fallback nativo do sistema antes da hidratação do glifo personalizado.
+- **Saneamento do CSSOM**: Remoção do `@import` externo em `index.css` e remoção dos `<link rel="preconnect">` e `<link href="...">` externos em `index.html`.
+- **Governança & Qualidade**:
   - `npm run mapa:check` 100% íntegro (63 arquivos, 39 canais IPC).
-  - 100% de testes verdes (`npx vitest run`).
-  - Linter ESLint sem novos erros (`--max-warnings 999`).
+  - Testes automatizados verdes (`npx vitest run`).
+  - Linter ESLint com 0 erros.
   - Build de produção `npx vite build` concluído com sucesso.
