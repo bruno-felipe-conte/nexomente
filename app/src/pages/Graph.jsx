@@ -616,7 +616,7 @@ export default function Graph() {
   }, [noInspecionado, extrairTags]);
 
   return (
-    <div className="h-full flex flex-col bg-nx-void text-nx-bright font-ui p-6 gap-4 overflow-auto">
+    <div className="h-full flex flex-col bg-nx-void text-nx-bright font-ui p-4 sm:p-6 gap-4 overflow-auto pb-24 lg:pb-6">
       {/* Header Principal */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 nx-sheet rounded-xl px-4 py-3 shrink-0">
         <div>

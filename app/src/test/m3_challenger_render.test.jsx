@@ -16,7 +16,7 @@ Verso: É a combinação do gradiente químico de concentração e do gradiente 
 \`\`\`
 Continue assim!`;
 
-    const { container } = render(<CopilotMessageContent content={content} />);
+    render(<CopilotMessageContent content={content} />);
 
     // 1. Badge verification
     const badge = screen.getByText(/🎓 Conceito Socrático Dominado \(FSRS\)/i);

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import MermaidViewer, {
-  CodeSnippet,
   getMermaidInstance,
   resetMermaidState,
 } from '../components/ai/MermaidViewer';
@@ -10,7 +9,6 @@ import CopilotMessageContent from '../components/ai/CopilotMessageContent';
 import {
   SOCRATIC_SYSTEM_PROMPT,
   isCompliantSocraticTurn,
-  buildSocraticPrompt,
 } from '../lib/ai/socraticPrompts';
 
 // Mock do módulo mermaid dinâmico

@@ -19,22 +19,17 @@ vi.mock('mermaid', () => ({
 }));
 
 import {
-  isLocalhost,
-  isOnlineProviderActive,
   normalizeTag,
-  buildTagPrompt,
   parseTagsFromResponse,
   enqueueNote,
-  drainQueue,
 } from '../../lib/ai/tagQueueService.js';
 import { createTagsQueueRepository } from '../../lib/db/repositories/tagsQueueRepo.js';
 import {
   NEURAL_VOICES,
-  VOICE_ALIAS_MAP,
   getVoiceById,
   neuralTTS,
 } from '../../lib/audio/neuralTTS.js';
-import MermaidViewer, { CodeSnippet } from '../../components/ai/MermaidViewer.jsx';
+import MermaidViewer from '../../components/ai/MermaidViewer.jsx';
 import DOMPurify from 'dompurify';
 
 class MockAudio {
@@ -235,7 +230,7 @@ describe('Tier 2: Boundary, Stress & Fault Injection E2E Suite (R1 - R4)', () =>
 
     it('T2-R2-04: limites de zoom são rigorosamente clampados entre 0.5x e 2.5x', async () => {
       const code = 'flowchart LR\nA --> B';
-      const { container } = render(<MermaidViewer code={code} />);
+      render(<MermaidViewer code={code} />);
 
       await waitFor(() => {
         expect(screen.getByTestId('zoom-in-btn')).toBeTruthy();

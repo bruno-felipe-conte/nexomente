@@ -3,8 +3,6 @@ import {
   SOCRATIC_SYSTEM_PROMPT,
   SOCRATIC_MODE_KEY,
   isCompliantSocraticTurn,
-  isCleanPedagogicalResponse,
-  buildSocraticPrompt,
   getGenerateMapAndPracticePrompt,
 } from '../lib/ai/socraticPrompts.js';
 

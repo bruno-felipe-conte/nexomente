@@ -279,10 +279,10 @@ export default function NotasPage() {
                 {/* Abrir Copiloto com a nota ativa vinculada */}
                 <button
                   onClick={() => handleAbrirCopiloto()}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-semibold border border-indigo-500/30 transition-all cursor-pointer shadow-xs"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-nx-secondary-bg hover:bg-nx-secondary/20 text-nx-secondary text-xs font-semibold border border-nx-secondary/30 transition-all cursor-pointer shadow-xs"
                   title="Discutir esta nota com o Copiloto"
                 >
-                  <Sparkles size={12} className="text-indigo-400" />
+                  <Sparkles size={12} className="text-nx-secondary" />
                   <span className="hidden md:inline">Copiloto</span>
                 </button>
 

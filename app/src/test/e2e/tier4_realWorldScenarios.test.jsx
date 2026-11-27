@@ -7,7 +7,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 vi.mock('mermaid', () => ({
   default: {
     initialize: vi.fn(),
-    render: vi.fn(async (id, code) => {
+    render: vi.fn(async (id, _code) => {
       return {
         svg: `<svg id="${id}" class="mermaid-svg" viewBox="0 0 500 200"><g class="node"><text>Mock Node</text></g></svg>`,
       };
@@ -16,26 +16,19 @@ vi.mock('mermaid', () => ({
 }));
 
 import {
-  isOnlineProviderActive,
-  enqueueNote,
-  drainQueue,
   normalizeTag,
   parseTagsFromResponse,
 } from '../../lib/ai/tagQueueService.js';
 import { createTagsQueueRepository } from '../../lib/db/repositories/tagsQueueRepo.js';
 import {
-  NEURAL_VOICES,
   getVoiceById,
   neuralTTS,
 } from '../../lib/audio/neuralTTS.js';
 import MermaidViewer from '../../components/ai/MermaidViewer.jsx';
 import {
   SOCRATIC_MODE_KEY,
-  SOCRATIC_SYSTEM_PROMPT,
   isCompliantSocraticTurn,
 } from '../../lib/ai/socraticPrompts.js';
-import { useDBStore } from '../../store/useDBStore.js';
-import toast from 'react-hot-toast';
 
 class MockAudio {
   constructor(src) {

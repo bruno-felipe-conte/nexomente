@@ -103,8 +103,8 @@ export default function Dashboard() {
     }
 
     let max = 0;
-    let temp = 1;
     const datasCrescentes = [...datas].reverse();
+    let temp = datasCrescentes.length > 0 ? 1 : 0;
     for (let i = 1; i < datasCrescentes.length; i++) {
       const diff = (new Date(datasCrescentes[i]) - new Date(datasCrescentes[i - 1])) / 86400000;
       if (Math.round(diff) === 1) temp++;

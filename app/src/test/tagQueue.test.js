@@ -1,13 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import { useDBStore } from '../store/useDBStore.js';
-import { useAIStore } from '../store/useAIStore.js';
-import * as aiProvider from '../lib/ai/aiProvider.js';
 import { httpProvider } from '../lib/ai/httpProvider.js';
 import {
-  tagQueueService,
   isLocalhost,
-  isOnlineProviderActive,
   normalizeTag,
   parseTagsFromResponse,
   buildTagPrompt,

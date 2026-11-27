@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useStudyTimerStore, MODOS_ESTUDO } from '../store/useStudyTimerStore';
+import { useStudyTimerStore } from '../store/useStudyTimerStore';
 import { useTamagotchiStore } from '../store/useTamagotchiStore';
 import { useDBStore } from '../store/useDBStore';
 

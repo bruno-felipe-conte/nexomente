@@ -65,14 +65,19 @@ export async function chat(messages, options = {}) {
   };
 
   let cleanupListener = null;
+  let streamedContent = "";
+  const startStreamTime = Date.now();
 
   try {
     let res;
     if (window.electronAPI?.embeddedChat) {
       if (shouldStream && streamChannel && typeof window.electronAPI.on === 'function') {
         cleanupListener = window.electronAPI.on(streamChannel, (_evt, data) => {
-          if (data?.chunk && options.onToken) {
-            options.onToken(data.chunk);
+          if (data?.chunk) {
+            streamedContent += data.chunk;
+            if (options.onToken) {
+              options.onToken(data.chunk);
+            }
           }
         });
       }
@@ -103,8 +108,11 @@ export async function chat(messages, options = {}) {
             if (!trimmed || !trimmed.startsWith("data: ")) continue;
             try {
               const data = JSON.parse(trimmed.slice(6));
-              if (data.chunk && options.onToken) {
-                options.onToken(data.chunk);
+              if (data.chunk) {
+                streamedContent += data.chunk;
+                if (options.onToken) {
+                  options.onToken(data.chunk);
+                }
               }
               if (data.done && data.result) {
                 finalResult = data.result;
@@ -114,10 +122,40 @@ export async function chat(messages, options = {}) {
             }
           }
         }
-        res = finalResult || { success: true, response: "" };
+        // Processa eventual linha residual no buffer ao encerrar o stream
+        if (buffer.trim().startsWith("data: ")) {
+          try {
+            const data = JSON.parse(buffer.trim().slice(6));
+            if (data.chunk) {
+              streamedContent += data.chunk;
+              if (options.onToken) {
+                options.onToken(data.chunk);
+              }
+            }
+            if (data.done && data.result) {
+              finalResult = data.result;
+            }
+          } catch {
+            // Ignora parse parcial
+          }
+        }
+        res = finalResult || { success: true, response: streamedContent.trim() };
       } else {
         res = await httpRes.json();
       }
+    }
+
+    const fallbackStreamText = streamedContent.trim();
+
+    if ((!res || !res.success) && fallbackStreamText.length > 0) {
+      return {
+        success: true,
+        content: fallbackStreamText,
+        response: fallbackStreamText,
+        durationMs: res?.durationMs || (Date.now() - startStreamTime),
+        modelName: res?.modelName || "gemma-4-E2B-it (Motor Interno)",
+        role: "assistant"
+      };
     }
 
     if (!res || !res.success) {
@@ -128,15 +166,30 @@ export async function chat(messages, options = {}) {
       };
     }
 
+    const finalResponseText = (res.response && res.response.trim().length > 0)
+      ? res.response
+      : fallbackStreamText;
+
     return {
       success: true,
-      content: res.response,
-      response: res.response,
-      durationMs: res.durationMs,
+      content: finalResponseText,
+      response: finalResponseText,
+      durationMs: res.durationMs || (Date.now() - startStreamTime),
       modelName: res.modelName,
       role: "assistant"
     };
   } catch (error) {
+    if (streamedContent.trim().length > 0) {
+      const recovered = streamedContent.trim();
+      return {
+        success: true,
+        content: recovered,
+        response: recovered,
+        durationMs: Date.now() - startStreamTime,
+        modelName: "gemma-4-E2B-it (Motor Interno)",
+        role: "assistant"
+      };
+    }
     console.error("Embedded AI Error:", error);
     return {
       success: false,

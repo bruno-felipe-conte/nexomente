@@ -320,7 +320,7 @@ export default function Settings() {
   ];
 
   return (
-    <div className="main-content h-full overflow-y-auto scrollbar-none p-4 md:p-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 bg-bg-primary">
+    <div className="main-content h-full overflow-y-auto scrollbar-none p-4 md:p-6 pb-24 lg:pb-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 bg-nx-void">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-6xl mx-auto w-full pt-2">
 
         {/* Sidebar de Abas de Configuração */}
@@ -333,11 +333,11 @@ export default function Settings() {
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl transition-all text-left border cursor-pointer ${
                   isActive
-                    ? 'bg-white/5 text-text-hi border-white/10 shadow-lg'
-                    : 'text-text-lo/40 border-transparent hover:bg-white/[0.02] hover:text-text-hi'
+                    ? 'bg-nx-surface text-nx-bright border-nx-border shadow-sm'
+                    : 'text-nx-dim border-transparent hover:bg-nx-overlay/60 hover:text-nx-bright'
                 }`}
               >
-                <item.icon size={18} className={isActive ? 'text-accent-main' : ''} />
+                <item.icon size={18} className={isActive ? 'text-nx-primary' : ''} />
                 <span className="text-xs font-bold tracking-tight">{item.label}</span>
               </button>
             );
@@ -351,11 +351,11 @@ export default function Settings() {
           {activeTab === 'perf' && (
             <div className="space-y-8 animate-in fade-in duration-500">
               {/* Seletor de Provedor Ativo */}
-              <div className="glass-panel border-white/5 rounded-3xl p-6 bg-white/[0.01] space-y-4">
+              <div className="rounded-3xl p-6 bg-nx-surface border border-nx-border shadow-sm space-y-4">
                 <div className="flex flex-col gap-1">
-                  <span className="text-[10px] font-bold text-accent-main uppercase tracking-widest">Hub de Inteligência Artificial Híbrido</span>
-                  <h3 className="text-lg font-serif font-bold text-text-hi">Provedor Ativo do Sistema</h3>
-                  <p className="text-xs text-text-lo/40">
+                  <span className="text-[10px] font-bold text-nx-primary uppercase tracking-widest">Hub de Inteligência Artificial Híbrido</span>
+                  <h3 className="text-lg font-serif font-bold text-nx-bright">Provedor Ativo do Sistema</h3>
+                  <p className="text-xs text-nx-dim">
                     Defina o motor primário para processar conversas no Copiloto, sugestão de tags e resumos cognitivos.
                   </p>
                 </div>
@@ -366,22 +366,22 @@ export default function Settings() {
                     onClick={() => handleProviderChange('embedded')}
                     className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3 ${
                       aiProviderMode === 'embedded'
-                        ? 'bg-accent-main/10 border-accent-main ring-1 ring-accent-main/30'
-                        : 'bg-white/[0.02] border-white/5 hover:border-white/10 text-text-lo/60 hover:text-text-hi'
+                        ? 'bg-nx-primary-bg border-nx-primary ring-1 ring-nx-primary/30'
+                        : 'bg-nx-depth/50 border-nx-border hover:border-nx-primary/50 text-nx-dim hover:text-nx-bright'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center gap-2.5">
-                        <Cpu size={18} className={aiProviderMode === 'embedded' ? 'text-accent-main' : 'text-text-lo/40'} />
-                        <span className="text-xs font-bold text-text-hi">Motor Local Embutido</span>
+                        <Cpu size={18} className={aiProviderMode === 'embedded' ? 'text-nx-primary' : 'text-nx-dim'} />
+                        <span className="text-xs font-bold text-nx-bright">Motor Local Embutido</span>
                       </div>
                       {aiProviderMode === 'embedded' && (
-                        <span className="px-2 py-0.5 rounded-full bg-accent-main text-white text-[9px] font-black uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-full bg-nx-primary text-white text-[9px] font-black uppercase tracking-wider">
                           Ativo
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-text-lo/40">
+                    <p className="text-[11px] text-nx-dim">
                       Gemma 4 / Llama GGUF 100% offline, soberano e executado direto no seu hardware.
                     </p>
                   </button>
@@ -391,22 +391,22 @@ export default function Settings() {
                     onClick={() => handleProviderChange('http')}
                     className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3 ${
                       aiProviderMode === 'http'
-                        ? 'bg-accent-main/10 border-accent-main ring-1 ring-accent-main/30'
-                        : 'bg-white/[0.02] border-white/5 hover:border-white/10 text-text-lo/60 hover:text-text-hi'
+                        ? 'bg-nx-primary-bg border-nx-primary ring-1 ring-nx-primary/30'
+                        : 'bg-nx-depth/50 border-nx-border hover:border-nx-primary/50 text-nx-dim hover:text-nx-bright'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center gap-2.5">
-                        <Cloud size={18} className={aiProviderMode === 'http' ? 'text-accent-main' : 'text-text-lo/40'} />
-                        <span className="text-xs font-bold text-text-hi">Provedor Externo & Nuvem</span>
+                        <Cloud size={18} className={aiProviderMode === 'http' ? 'text-nx-primary' : 'text-nx-dim'} />
+                        <span className="text-xs font-bold text-nx-bright">Provedor Externo & Nuvem</span>
                       </div>
                       {aiProviderMode === 'http' && (
-                        <span className="px-2 py-0.5 rounded-full bg-accent-main text-white text-[9px] font-black uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-full bg-nx-primary text-white text-[9px] font-black uppercase tracking-wider">
                           Ativo
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-text-lo/40">
+                    <p className="text-[11px] text-nx-dim">
                       OpenRouter, Groq, OpenAI, Ollama ou LM Studio com fallback resiliente para o motor local.
                     </p>
                   </button>
@@ -414,14 +414,14 @@ export default function Settings() {
               </div>
 
               {/* DLC: Provedores Externos & Nuvem */}
-              <div className="glass-panel border-white/5 rounded-3xl overflow-hidden bg-white/[0.01]">
+              <div className="rounded-3xl overflow-hidden bg-nx-surface border border-nx-border shadow-sm">
                 <div className="p-7 space-y-6">
                   <div className="flex flex-col gap-1">
-                    <h3 className="text-lg font-serif font-bold text-text-hi flex items-center gap-2">
-                      <Cloud size={20} className="text-accent-main" />
+                    <h3 className="text-lg font-serif font-bold text-nx-bright flex items-center gap-2">
+                      <Cloud size={20} className="text-nx-primary" />
                       DLC: Provedores Externos & Nuvem
                     </h3>
-                    <p className="text-xs text-text-lo/40">
+                    <p className="text-xs text-nx-dim">
                       Conecte endpoints OpenAI-compatíveis (OpenRouter, Groq, OpenAI, Ollama, LM Studio). Em caso de indisponibilidade ou falha remota, o NexoMente ativa fallback automático para a LLM local offline sem travar a interface.
                     </p>
                   </div>
@@ -429,8 +429,8 @@ export default function Settings() {
                   <div className="space-y-4">
                     {/* Presets Rápidos */}
                     <div className="space-y-2 pb-1">
-                      <label className="text-[10px] font-bold text-text-lo uppercase tracking-widest flex items-center gap-1.5">
-                        <Sparkles size={12} className="text-accent-main" /> Presets Rápidos de Provedores
+                      <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest flex items-center gap-1.5">
+                        <Sparkles size={12} className="text-nx-primary" /> Presets Rápidos de Provedores
                       </label>
                       <div className="flex flex-wrap gap-2">
                         {PRESET_OPTIONS.map((item) => {
@@ -442,8 +442,8 @@ export default function Settings() {
                               onClick={() => applyPreset(item.id)}
                               className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer border ${
                                 isSelected
-                                  ? 'bg-accent-main/20 border-accent-main text-accent-main ring-2 ring-accent-main/40 font-bold shadow-md'
-                                  : 'bg-white/5 hover:bg-white/10 border-white/10 text-text-hi hover:border-white/20'
+                                  ? 'bg-nx-primary-bg border-nx-primary text-nx-primary ring-2 ring-nx-primary/30 font-bold shadow-sm'
+                                  : 'bg-nx-depth/60 hover:bg-nx-overlay border-nx-border text-nx-bright hover:border-nx-primary/50'
                               }`}
                             >
                               <span>{item.label}</span>
@@ -451,15 +451,15 @@ export default function Settings() {
                                 <span
                                   className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold ${
                                     isSelected
-                                      ? 'bg-accent-main text-white'
-                                      : 'bg-accent-main/20 text-accent-main border border-accent-main/30'
+                                      ? 'bg-nx-primary text-white'
+                                      : 'bg-nx-primary-bg text-nx-primary border border-nx-primary/30'
                                   }`}
                                 >
                                   {item.badge}
                                 </span>
                               )}
                               {isSelected && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-accent-main animate-pulse" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-nx-primary animate-pulse" />
                               )}
                             </button>
                           );
@@ -469,24 +469,24 @@ export default function Settings() {
 
                     {/* URL Base */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-text-lo uppercase tracking-widest flex items-center gap-1.5">
-                        <Server size={12} className="text-accent-main" /> URL Base da API (Endpoint HTTP)
+                      <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest flex items-center gap-1.5">
+                        <Server size={12} className="text-nx-primary" /> URL Base da API (Endpoint HTTP)
                       </label>
                       <input
                         type="text"
                         value={httpUrl}
                         onChange={e => setHttpUrl(e.target.value)}
                         placeholder="http://localhost:1234/v1"
-                        className="w-full bg-bg-secondary border border-white/5 rounded-xl px-4 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                        className="w-full bg-nx-depth border border-nx-border rounded-xl px-4 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
                       />
-                      <p className="text-[10px] text-text-lo/40">
+                      <p className="text-[10px] text-nx-dim">
                         Google Gemini: <code>https://generativelanguage.googleapis.com/v1beta/openai</code> · OpenRouter: <code>https://openrouter.ai/api/v1</code> · LM Studio: <code>http://localhost:1234/v1</code>
                       </p>
                     </div>
 
                     {/* Chave de API (Bearer Token) */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-text-lo uppercase tracking-widest">
+                      <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest">
                         Chave de API (Authorization: Bearer)
                       </label>
                       <div className="relative">
@@ -495,12 +495,12 @@ export default function Settings() {
                           value={httpApiKey}
                           onChange={e => setHttpApiKey(e.target.value)}
                           placeholder="sk-or-v1-... (deixe em branco para servidores locais sem autenticação)"
-                          className="w-full bg-bg-secondary border border-white/5 rounded-xl px-4 py-2.5 pr-10 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                          className="w-full bg-nx-depth border border-nx-border rounded-xl px-4 py-2.5 pr-10 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setShowApiKey(!showApiKey)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-text-lo/40 hover:text-text-hi transition-colors cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-nx-dim hover:text-nx-bright transition-colors cursor-pointer"
                           title={showApiKey ? 'Ocultar chave de API' : 'Exibir chave de API'}
                         >
                           {showApiKey ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -510,14 +510,14 @@ export default function Settings() {
                       {/* Aviso de Incompatibilidade de Chave */}
                       {keyMismatch && (
                         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-                          <div className="flex items-center gap-2 text-amber-300">
-                            <AlertTriangle size={15} className="shrink-0 text-amber-400" />
+                          <div className="flex items-center gap-2 text-nx-warning">
+                            <AlertTriangle size={15} className="shrink-0 text-nx-warning" />
                             <span>{keyMismatch.message}</span>
                           </div>
                           <button
                             type="button"
                             onClick={() => applyPreset(keyMismatch.targetPreset)}
-                            className="px-3 py-1 rounded-lg bg-amber-500 text-slate-900 font-bold text-[11px] shrink-0 hover:bg-amber-400 transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
+                            className="px-3 py-1 rounded-lg bg-nx-warning text-white font-bold text-[11px] shrink-0 hover:opacity-90 transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
                           >
                             <span>{keyMismatch.actionText}</span>
                             <ArrowRight size={12} />
@@ -528,7 +528,7 @@ export default function Settings() {
 
                     {/* Identificador do Modelo */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-text-lo uppercase tracking-widest">
+                      <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest">
                         Identificador do Modelo (Model ID)
                       </label>
                       <input
@@ -536,25 +536,25 @@ export default function Settings() {
                         value={httpModel}
                         onChange={e => setHttpModel(e.target.value)}
                         placeholder="ex: anthropic/claude-3.5-sonnet, meta-llama/llama-3.3-70b-instruct, gpt-4o"
-                        className="w-full bg-bg-secondary border border-white/5 rounded-xl px-4 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                        className="w-full bg-nx-depth border border-nx-border rounded-xl px-4 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
                       />
-                      <p className="text-[10px] text-text-lo/40">
+                      <p className="text-[10px] text-nx-dim">
                         Identificador enviado no payload <code>model</code> na rota <code>/chat/completions</code>.
                       </p>
                     </div>
 
                     {/* Ações e Status da Conexão */}
-                    <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-white/5">
+                    <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-nx-border">
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           disabled={testingConnection}
                           onClick={handleTestConnection}
-                          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-bold text-text-hi transition-all cursor-pointer disabled:opacity-50"
+                          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-nx-depth hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer disabled:opacity-50"
                         >
                           {testingConnection ? (
                             <>
-                              <Loader2 size={14} className="animate-spin text-accent-main" /> Testando...
+                              <Loader2 size={14} className="animate-spin text-nx-primary" /> Testando...
                             </>
                           ) : (
                             <>
@@ -566,7 +566,7 @@ export default function Settings() {
                         <button
                           type="button"
                           onClick={handleSaveHttpConfig}
-                          className="px-5 py-2.5 bg-accent-main text-white rounded-xl font-bold text-xs hover:bg-accent-main/80 transition-all cursor-pointer"
+                          className="px-5 py-2.5 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer"
                         >
                           Salvar Configurações
                         </button>
@@ -576,12 +576,12 @@ export default function Settings() {
                       {connectionStatus && (
                         <div className="flex items-center">
                           {connectionStatus.status === 'online' ? (
-                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-nx-success-bg border border-nx-success/30 text-nx-success text-xs font-medium">
                               <CheckCircle2 size={14} />
                               <span>Online ({connectionStatus.models?.length || 0} modelos)</span>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium">
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-nx-error-bg border border-nx-error/30 text-nx-error text-xs font-medium">
                               <XCircle size={14} />
                               <span>{connectionStatus.error || 'Offline'}</span>
                             </div>
@@ -594,32 +594,32 @@ export default function Settings() {
               </div>
 
               {/* Motor Interno GGUF */}
-              <div className="glass-panel border-white/5 rounded-3xl overflow-hidden bg-white/[0.01]">
-                <div className="p-7 space-y-6 border-b border-white/5 bg-white/[0.01]">
+              <div className="rounded-3xl overflow-hidden bg-nx-surface border border-nx-border shadow-sm">
+                <div className="p-7 space-y-6 border-b border-nx-border">
                   <div className="flex flex-col gap-1">
-                    <h3 className="text-lg font-serif font-bold text-text-hi flex items-center gap-2">
-                      <Sparkles size={20} className="text-accent-main" />
+                    <h3 className="text-lg font-serif font-bold text-nx-bright flex items-center gap-2">
+                      <Sparkles size={20} className="text-nx-primary" />
                       Motor de Inteligência Interno (Offline)
                     </h3>
-                    <p className="text-xs text-text-lo/40">
+                    <p className="text-xs text-nx-dim">
                       Inferência neural nativa e 100% privada com aceleração por GPU via GGUF (node-llama-cpp).
                     </p>
                   </div>
 
-                  <div className="p-5 rounded-2xl border bg-white/[0.03] border-accent-main/30 ring-1 ring-accent-main/20 flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-xl bg-white/5 flex items-center justify-center text-accent-main shrink-0">
+                  <div className="p-5 rounded-2xl border bg-nx-primary-bg border-nx-primary/30 ring-1 ring-nx-primary/15 flex items-center gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-nx-surface border border-nx-border flex items-center justify-center text-nx-primary shrink-0">
                       <Cpu size={22} />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-text-hi">LLM Local Embutida (Gemma 4 / Llama 3.2)</p>
-                      <p className="text-xs text-text-lo/60 mt-0.5">Execução direta em hardware local sem envio de dados para a nuvem.</p>
+                      <p className="text-sm font-bold text-nx-bright">LLM Local Embutida (Gemma 4 / Llama 3.2)</p>
+                      <p className="text-xs text-nx-dim mt-0.5">Execução direta em hardware local sem envio de dados para a nuvem.</p>
                     </div>
                   </div>
 
-                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
-                    <div className="flex items-center justify-between text-text-hi">
+                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 bg-nx-depth/50 border border-nx-border rounded-2xl space-y-3">
+                    <div className="flex items-center justify-between text-nx-bright">
                       <div className="flex items-center gap-2">
-                        <Sparkles size={14} className="text-accent-main" />
+                        <Sparkles size={14} className="text-nx-primary" />
                         <span className="text-[10px] font-bold uppercase tracking-widest">Caminho do Modelo GGUF Interno</span>
                       </div>
                     </div>
@@ -629,12 +629,12 @@ export default function Settings() {
                         value={embeddedPath}
                         onChange={e => setEmbeddedPath(e.target.value)}
                         placeholder="Caminho da pasta ou arquivo .gguf..."
-                        className="flex-1 bg-bg-secondary border border-white/5 rounded-xl px-4 py-2 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                        className="flex-1 bg-nx-surface border border-nx-border rounded-xl px-4 py-2 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => saveConfig('nexomente_embedded_path', embeddedPath.trim())}
-                        className="px-5 py-2 bg-accent-main text-white rounded-xl font-bold text-xs hover:bg-accent-main/80 transition-all cursor-pointer"
+                        className="px-5 py-2 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer"
                       >
                         Salvar Caminho
                       </button>
@@ -642,7 +642,7 @@ export default function Settings() {
                   </motion.div>
                 </div>
 
-                <div className="p-7 bg-black/20">
+                <div className="p-7 bg-nx-depth/40">
                   <AIPerformancePanel />
                 </div>
               </div>
@@ -662,28 +662,28 @@ export default function Settings() {
           {/* 4. Dados & Backup */}
           {activeTab === 'privacy' && (
             <div className="space-y-6 animate-in fade-in duration-500">
-              <div className="flex flex-col gap-1 pb-2 border-b border-white/5">
-                <h3 className="text-xl font-serif font-bold text-text-hi flex items-center gap-2.5">
-                  <Database size={22} className="text-blue-400" />
+              <div className="flex flex-col gap-1 pb-2 border-b border-nx-border">
+                <h3 className="text-xl font-serif font-bold text-nx-bright flex items-center gap-2.5">
+                  <Database size={22} className="text-nx-secondary" />
                   Backup & Sincronização
                 </h3>
-                <p className="text-xs text-text-lo/40">Exporte ou limpe seus dados locais e configurações.</p>
+                <p className="text-xs text-nx-dim">Exporte ou limpe seus dados locais e configurações.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card className="bg-transparent border-white/5 p-6 flex flex-col gap-4">
-                  <Database size={24} className="text-blue-400" />
+                <Card className="bg-nx-surface border-nx-border p-6 flex flex-col gap-4">
+                  <Database size={24} className="text-nx-secondary" />
                   <div>
-                    <p className="text-base font-bold text-text-hi">Exportar / Restaurar Backup</p>
-                    <p className="text-xs text-text-lo/40 mt-1">Gera ou restaura um arquivo JSON com todas as suas notas e flashcards.</p>
+                    <p className="text-base font-bold text-nx-bright">Exportar / Restaurar Backup</p>
+                    <p className="text-xs text-nx-dim mt-1">Gera ou restaura um arquivo JSON com todas as suas notas e flashcards.</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-2">
-                    <button onClick={handleBackup} className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-text-hi transition-all cursor-pointer">
+                    <button onClick={handleBackup} className="flex items-center gap-2 px-4 py-2.5 bg-nx-depth hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer">
                       <Download size={14} /> Baixar Backup
                     </button>
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-bold text-text-hi transition-all cursor-pointer"
+                      className="flex items-center gap-2 px-4 py-2.5 bg-nx-depth hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
                     >
                       <Upload size={14} /> Restaurar Backup
                     </button>
@@ -697,17 +697,17 @@ export default function Settings() {
                   </div>
                 </Card>
 
-                <Card className="bg-transparent border-white/5 p-6 flex flex-col gap-4">
-                  <Trash2 size={24} className="text-danger" />
+                <Card className="bg-nx-surface border-nx-border p-6 flex flex-col gap-4">
+                  <Trash2 size={24} className="text-nx-error" />
                   <div>
-                    <p className="text-base font-bold text-text-hi">Zona de Perigo</p>
-                    <p className="text-xs text-text-lo/40 mt-1">Ações de exclusão permanente sobre o banco de dados.</p>
+                    <p className="text-base font-bold text-nx-bright">Zona de Perigo</p>
+                    <p className="text-xs text-nx-dim mt-1">Ações de exclusão permanente sobre o banco de dados.</p>
                   </div>
                   <div className="flex gap-2 pt-2">
-                    <button onClick={() => { setDeleteType('soft'); setShowDeleteModal(true); }} className="px-4 py-2.5 bg-danger/10 text-danger hover:bg-danger hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer">
+                    <button onClick={() => { setDeleteType('soft'); setShowDeleteModal(true); }} className="px-4 py-2.5 bg-nx-error-bg text-nx-error hover:bg-nx-error hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer">
                       Limpar Dados
                     </button>
-                    <button onClick={() => { setDeleteType('all'); setShowDeleteModal(true); }} className="px-4 py-2.5 border border-danger/30 text-danger hover:bg-danger/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer">
+                    <button onClick={() => { setDeleteType('all'); setShowDeleteModal(true); }} className="px-4 py-2.5 border border-nx-error/30 text-nx-error hover:bg-nx-error-bg rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer">
                       Reset Total
                     </button>
                   </div>
@@ -719,22 +719,22 @@ export default function Settings() {
           {/* 5. Perfil & Alertas */}
           {activeTab === 'profile' && (
             <div className="space-y-6 animate-in fade-in duration-500 max-w-2xl">
-              <div className="flex flex-col gap-1 pb-2 border-b border-white/5">
-                <h3 className="text-xl font-serif font-bold text-text-hi flex items-center gap-2.5">
-                  <User size={22} className="text-accent-main" />
+              <div className="flex flex-col gap-1 pb-2 border-b border-nx-border">
+                <h3 className="text-xl font-serif font-bold text-nx-bright flex items-center gap-2.5">
+                  <User size={22} className="text-nx-primary" />
                   Perfil do Usuário & Alertas
                 </h3>
-                <p className="text-xs text-text-lo/40">Identidade no ecossistema e lembretes de revisão ativa.</p>
+                <p className="text-xs text-nx-dim">Identidade no ecossistema e lembretes de revisão ativa.</p>
               </div>
 
-              <div className="p-6 bg-white/[0.02] border border-white/5 rounded-2xl space-y-5">
+              <div className="p-6 bg-nx-surface border border-nx-border rounded-2xl space-y-5 shadow-sm">
                 <div className="flex flex-col gap-2">
-                  <label className="text-[10px] font-bold text-text-lo uppercase tracking-widest">Seu Nome / Apelido</label>
+                  <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest">Seu Nome / Apelido</label>
                   <input
                     type="text"
                     value={userName}
                     onChange={e => setUserName(e.target.value)}
-                    className="bg-bg-secondary border border-white/10 rounded-xl px-4 py-2.5 text-xs text-text-hi focus:border-accent-main focus:outline-none"
+                    className="bg-nx-depth border border-nx-border rounded-xl px-4 py-2.5 text-xs text-nx-bright focus:border-nx-primary focus:outline-none"
                   />
                 </div>
                 <button
@@ -742,23 +742,24 @@ export default function Settings() {
                     setGlobalUserName(userName);
                     toast.success('Perfil atualizado com sucesso');
                   }}
-                  className="w-full py-3 bg-accent-main text-white rounded-xl font-black uppercase tracking-widest text-[11px] hover:opacity-90 transition-all cursor-pointer"
+                  className="w-full py-3 bg-nx-primary text-white rounded-xl font-black uppercase tracking-widest text-[11px] hover:bg-nx-primary-hover transition-all cursor-pointer"
                 >
                   Salvar Perfil
                 </button>
               </div>
 
-              <div className="p-6 bg-white/[0.02] border border-white/5 rounded-2xl space-y-4">
-                <div className="flex items-center justify-between p-4 bg-bg-secondary/30 rounded-xl border border-white/5">
+              <div className="p-6 bg-nx-surface border border-nx-border rounded-2xl space-y-4 shadow-sm">
+                <div className="flex items-center justify-between p-4 bg-nx-depth/60 rounded-xl border border-nx-border">
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs font-bold text-text-hi flex items-center gap-2">
-                      <Bell size={14} className="text-amber-400" /> Lembretes de Revisão
+                    <span className="text-xs font-bold text-nx-bright flex items-center gap-2">
+                      <Bell size={14} className="text-nx-accent" /> Lembretes de Revisão
                     </span>
-                    <span className="text-[10px] text-text-lo/40">Notificar na barra quando houver flashcards pendentes</span>
+                    <span className="text-[10px] text-nx-dim">Notificar na barra quando houver flashcards pendentes</span>
                   </div>
                   <button
                     onClick={() => { const v = !notifStudy; setNotifStudy(v); saveConfig('nexomente_notif_study', String(v)); }}
-                    className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer ${notifStudy ? 'bg-accent-main' : 'bg-white/10'}`}
+                    aria-label="Alternar lembretes de revisão"
+                    className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer ${notifStudy ? 'bg-nx-primary' : 'bg-nx-border'}`}
                   >
                     <div className={`w-4 h-4 bg-white rounded-full transition-transform ${notifStudy ? 'translate-x-5' : 'translate-x-0'}`} />
                   </button>
@@ -773,32 +774,32 @@ export default function Settings() {
       {/* Modal de Confirmação Crítica */}
       <AnimatePresence>
         {showDeleteModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-6 backdrop-blur-xl bg-black/60">
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-6 backdrop-blur-xl bg-black/60">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="bg-bg-secondary w-full max-w-md rounded-3xl border border-danger/20 shadow-2xl p-8 text-center space-y-5"
+              className="bg-nx-surface w-full max-w-md rounded-3xl border border-nx-error/30 shadow-2xl p-8 text-center space-y-5"
             >
-              <div className="w-16 h-16 bg-danger/10 rounded-2xl flex items-center justify-center mx-auto text-danger mb-2">
+              <div className="w-16 h-16 bg-nx-error-bg rounded-2xl flex items-center justify-center mx-auto text-nx-error mb-2">
                 <AlertTriangle size={32} />
               </div>
-              <h2 className="text-xl font-serif font-bold text-text-hi">Ação Crítica</h2>
-              <p className="text-xs text-text-lo/40">
-                Esta ação irá apagar seus dados permanentemente. Digite <strong className="text-danger font-mono font-black">CONFIRMAR</strong> para prosseguir.
+              <h2 className="text-xl font-serif font-bold text-nx-bright">Ação Crítica</h2>
+              <p className="text-xs text-nx-dim">
+                Esta ação irá apagar seus dados permanentemente. Digite <strong className="text-nx-error font-mono font-black">CONFIRMAR</strong> para prosseguir.
               </p>
               <input
                 type="text"
                 value={confirmText}
                 onChange={e => setConfirmText(e.target.value)}
                 placeholder="Digite CONFIRMAR..."
-                className="w-full bg-black/40 border border-danger/30 rounded-xl px-4 py-2.5 text-center text-xs font-mono text-danger font-bold uppercase tracking-widest focus:outline-none focus:border-danger"
+                className="w-full bg-nx-depth border border-nx-error/30 rounded-xl px-4 py-2.5 text-center text-xs font-mono text-nx-error font-bold uppercase tracking-widest focus:outline-none focus:border-nx-error"
               />
               <div className="flex flex-col gap-2 pt-2">
                 <button
                   disabled={confirmText !== 'CONFIRMAR'}
                   onClick={() => handleReset(deleteType)}
-                  className="w-full py-3 bg-danger text-white rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-danger/80 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                  className="w-full py-3 bg-nx-error text-white rounded-xl font-black text-[11px] uppercase tracking-widest hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 >
                   Sim, Confirmar Exclusão
                 </button>
@@ -807,7 +808,7 @@ export default function Settings() {
                     setShowDeleteModal(false);
                     setConfirmText('');
                   }}
-                  className="w-full py-3 bg-white/5 text-text-lo rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-white/10 transition-all cursor-pointer"
+                  className="w-full py-3 bg-nx-depth text-nx-bright border border-nx-border rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-nx-overlay transition-all cursor-pointer"
                 >
                   Cancelar
                 </button>

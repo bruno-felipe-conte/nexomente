@@ -1,19 +1,7 @@
-# Meta do Ciclo 6 (PDCA) — Fontes Locais com `font-display: swap` (Item 08)
+# Meta do Ciclo 8 (PDCA) — Respostas Extensas em Balões Vinculados
 
-## 1. Problema & Justificativa
-O NexoMente depende atualmente de requisições externas para `fonts.googleapis.com` e `fonts.gstatic.com` via `<link>` no `index.html` e `@import` síncrono no `app/src/index.css`.
-Isso introduz:
-- Bloqueio da árvore de renderização (CSSOM) aguardando resposta HTTP externa.
-- Risco de FOIT (Flash of Invisible Text) ou quebra visual completa em ambientes offline (avião, sem rede, locais com firewall restritivo).
-- Requisições para famílias não utilizadas (`DM Sans`, `Inter`, `Syne`) desperdiçando recursos de rede.
-
-## 2. Meta Mensurável (SMART)
-- **Requisições Externas no Boot**: Redução de **3 requisições externas para 0 requisições externas** para fontes.
-- **Formato Moderno & Compacto**: 100% dos arquivos de fontes locais servidos em formato **WOFF2** com compressão Brotli nativa a partir de `public/fonts/`.
-- **Prevenção de FOIT**: Todas as declarações `@font-face` com `font-display: swap;`, garantindo renderização imediata do texto com fallback nativo do sistema antes da hidratação do glifo personalizado.
-- **Saneamento do CSSOM**: Remoção do `@import` externo em `index.css` e remoção dos `<link rel="preconnect">` e `<link href="...">` externos em `index.html`.
-- **Governança & Qualidade**:
-  - `npm run mapa:check` 100% íntegro (63 arquivos, 39 canais IPC).
-  - Testes automatizados verdes (`npx vitest run`).
-  - Linter ESLint com 0 erros.
-  - Build de produção `npx vite build` concluído com sucesso.
+## Metas Mensuráveis
+1. **Detecção & Escolha Curta/Longa**: 100% das respostas que atingirem/excederem `MAX_COPILOT_CHARS` (1500) exibem escolha `[Curta]` vs `[Longa (continuar)]`.
+2. **Continuação Automática Encadeada**: Ao escolher **Longa**, o Copiloto gera balões sequenciais vinculados (`groupId`, `partIndex`) automaticamente até concluir ou atingir `MAX_CHAIN_BUBBLES = 5`.
+3. **Exportação Unificada**: `getLinkedGroupText` concatena 100% dos balões vinculados na ordem `1 → N` ao clicar em **Nova Nota** ou **Anexar** em qualquer balão do grupo.
+4. **Qualidade**: 0 erros no ESLint, `npm run mapa:check` íntegro, novos testes em `copilotLongResponse.test.jsx` passando junto com toda a suíte, e `vite build` verde.

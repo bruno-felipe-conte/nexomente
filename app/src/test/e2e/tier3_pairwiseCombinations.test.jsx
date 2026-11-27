@@ -19,21 +19,15 @@ vi.mock('mermaid', () => ({
 }));
 
 import {
-  isOnlineProviderActive,
-  enqueueNote,
-  drainQueue,
   normalizeTag,
 } from '../../lib/ai/tagQueueService.js';
 import { createTagsQueueRepository } from '../../lib/db/repositories/tagsQueueRepo.js';
 import {
-  NEURAL_VOICES,
   getVoiceById,
   neuralTTS,
 } from '../../lib/audio/neuralTTS.js';
-import MermaidViewer, { CodeSnippet } from '../../components/ai/MermaidViewer.jsx';
-import { SOCRATIC_SYSTEM_PROMPT, isCompliantSocraticTurn } from '../../lib/ai/socraticPrompts.js';
-import { useDBStore } from '../../store/useDBStore.js';
-import toast from 'react-hot-toast';
+import MermaidViewer from '../../components/ai/MermaidViewer.jsx';
+import { isCompliantSocraticTurn } from '../../lib/ai/socraticPrompts.js';
 
 class MockAudio {
   constructor(src) {

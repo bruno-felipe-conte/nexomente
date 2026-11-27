@@ -15,7 +15,6 @@ import { useUIStore } from "./store/useUIStore";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LevelUpOverlay from "./components/gamification/LevelUpOverlay";
 import BottomNav from "./components/layout/BottomNav";
-import { useStudyTimerStore } from "./store/useStudyTimerStore";
 import { useTamagotchiStore } from "./store/useTamagotchiStore";
 
 // Code Splitting — cada página carrega só quando necessária (Tarefa 5.1)
@@ -65,19 +64,6 @@ function App() {
     }
     return false;
   });
-
-  const studyRodando = useStudyTimerStore((s) => s.rodando);
-  const studySessaoId = useStudyTimerStore((s) => s.sessaoId);
-  const setIsMiniaturized = useStudyTimerStore((s) => s.setIsMiniaturized);
-
-  // Sincroniza flag de miniatura quando sair da aba Study com sessão ativa
-  useLayoutEffect(() => {
-    if (currentPage !== "study" && (studyRodando || studySessaoId)) {
-      setIsMiniaturized(true);
-    } else if (currentPage === "study") {
-      setIsMiniaturized(false);
-    }
-  }, [currentPage, studyRodando, studySessaoId, setIsMiniaturized]);
 
   // Configurações Padrão de Inicialização desacopladas via bootstrap modular
   useLayoutEffect(() => {

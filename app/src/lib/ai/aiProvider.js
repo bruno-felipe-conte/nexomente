@@ -55,11 +55,11 @@ export function enforceCharLimit(rawText, maxChars = MAX_COPILOT_CHARS) {
     .replace(/^Como assistente de estudos[^.\n]*\.\s*/i, '')
     .replace(/^A pergunta\s+["“][^"”]+["”]\s+refere-se[^.\n]*\.\s*/i, '')
     .replace(/\*\*Resposta Factual:\*\*\s*/gi, '')
-    // Remove completamente caudas de repetição degenerada (3+ repetições seguidas)
-    .replace(/(?:,\s*|\s+)?(\b\S{1,15})(?:\s+\1){2,}[\s\S]*$/gi, '')
-    .replace(/(.{3,15})\1{2,}[\s\S]*$/g, '')
-    .replace(/\s+/g, ' ')
-    .replace(/[,;:\-\s]+$/, '')
+    // Remove caudas de repetição degenerada de palavras alfanuméricas (4+ repetições seguidas) sem afetar Markdown
+    .replace(/(?:,\s*|\s+)?(\b[a-zA-ZÀ-ÿ0-9]{2,15})(?:\s+\1){3,}[\s\S]*$/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[,;:\s]+$/, '')
     .trim();
 
   if (cleaned.length <= maxChars) {
@@ -151,6 +151,9 @@ export async function chat(messages, options = {}) {
   const isStructuredJson = Boolean(options.jsonSchema || options.skipCharLimit);
   const maxChars = isStructuredJson ? 0 : (options.maxChars ?? MAX_COPILOT_CHARS);
 
+  let streamedBuffer = '';
+  const userOnToken = options.onToken;
+
   const finalOptions = {
     temperature: options.temperature ?? globalConfig.temperature,
     top_p: options.top_p ?? globalConfig.top_p,
@@ -159,6 +162,14 @@ export async function chat(messages, options = {}) {
     max_tokens: isStructuredJson ? (options.max_tokens || 800) : (options.max_tokens || globalConfig.max_tokens || 800),
     maxChars: maxChars || undefined,
     ...options,
+    ...(typeof userOnToken === 'function'
+      ? {
+          onToken: (chunk) => {
+            if (chunk) streamedBuffer += chunk;
+            userOnToken(chunk);
+          },
+        }
+      : {}),
   };
 
   const finalMessages = [...messages];
@@ -196,13 +207,33 @@ export async function chat(messages, options = {}) {
 
   const elapsedMs = Math.round(performance.now() - startPerf);
 
+  // Se o provedor abortou por timeout no final mas já havia emitido tokens via streaming, preserva o conteúdo construído
+  if ((!result || !result.success) && streamedBuffer.trim().length > 0) {
+    result = {
+      ...(result || {}),
+      success: true,
+      response: streamedBuffer.trim(),
+      content: streamedBuffer.trim(),
+    };
+  }
+
   if (result.success) {
-    let rawText = result.response || result.content || '';
+    const fullRawText = result.response || result.content || streamedBuffer.trim() || '';
+    let rawText = fullRawText;
+    let wasTruncated = false;
     if (!isStructuredJson && maxChars > 0) {
-      rawText = enforceCharLimit(rawText, maxChars);
+      rawText = enforceCharLimit(fullRawText, maxChars);
+      wasTruncated =
+        fullRawText.trim().length > maxChars ||
+        (fullRawText.trim().length >= Math.floor(maxChars * 0.9) && rawText.length < fullRawText.trim().length);
+    }
+    if (!rawText && streamedBuffer.trim().length > 0) {
+      rawText = streamedBuffer.trim().slice(0, maxChars || MAX_COPILOT_CHARS);
     }
     result.response = rawText;
     result.content = rawText;
+    result.rawFullText = fullRawText;
+    result.wasTruncated = wasTruncated;
     result.durationMs = result.durationMs || elapsedMs;
   } else {
     result.durationMs = elapsedMs;
@@ -264,11 +295,15 @@ export async function askAI(pergunta, contexto = '', options = {}) {
     ...options,
   });
 
-  const finalAnswer = enforceCharLimit(res.response || res.content || 'Sem resposta do modelo.', MAX_COPILOT_CHARS);
+  const rawFullText = res.rawFullText || res.response || res.content || 'Sem resposta do modelo.';
+  const finalAnswer = enforceCharLimit(rawFullText, MAX_COPILOT_CHARS);
+  const wasTruncated = Boolean(res.wasTruncated) || rawFullText.trim().length > MAX_COPILOT_CHARS;
 
   if (options.withMetrics) {
     return {
       text: finalAnswer,
+      rawFullText,
+      wasTruncated,
       durationMs: res.durationMs || 0,
       charCount: finalAnswer.length,
       isFallback: Boolean(res.isFallback),

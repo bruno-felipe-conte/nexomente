@@ -17,19 +17,19 @@ export default function FSRSSettings() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Cabeçalho do Módulo */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-nx-border">
         <div>
-          <h3 className="text-xl font-serif font-bold text-text-hi flex items-center gap-2.5">
-            <Layers className="text-accent-main" size={22} />
+          <h3 className="text-xl font-serif font-bold text-nx-bright flex items-center gap-2.5">
+            <Layers className="text-nx-primary" size={22} />
             Parâmetros Avançados de Flashcards & FSRS
           </h3>
-          <p className="text-xs text-text-lo/60 mt-1">
+          <p className="text-xs text-nx-dim mt-1">
             Controle fino de retenção de memória, intervalos de repetição espaçada e filtros de sanguessugas (leech). Passe o mouse sobre o <strong>(?)</strong> de cada campo para ver exemplos.
           </p>
         </div>
         <button
           onClick={handleReset}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-text-lo/70 hover:text-text-hi text-xs font-semibold border border-white/10 transition-all self-start sm:self-auto cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-nx-surface hover:bg-nx-overlay text-nx-dim hover:text-nx-bright text-xs font-semibold border border-nx-border transition-all self-start sm:self-auto cursor-pointer"
         >
           <RotateCcw size={14} />
           Restaurar Padrões
@@ -40,10 +40,10 @@ export default function FSRSSettings() {
       <div className="grid grid-cols-1 gap-6">
 
         {/* 1. Algoritmo e Taxa de Retenção */}
-        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-6">
+        <div className="p-6 rounded-2xl bg-nx-surface border border-nx-border space-y-6 shadow-sm">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-text-hi font-bold text-sm">
-              <Zap size={16} className="text-amber-400" />
+            <div className="flex items-center gap-2 text-nx-bright font-bold text-sm">
+              <Zap size={16} className="text-nx-accent" />
               <span>Taxa de Retenção Desejada (FSRS)</span>
               <FieldHelp
                 title="Taxa de Retenção Desejada"
@@ -54,7 +54,7 @@ export default function FSRSSettings() {
                 align="left"
               />
             </div>
-            <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-accent-main/20 text-accent-main border border-accent-main/30">
+            <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-nx-primary-bg text-nx-primary border border-nx-primary/30">
               {Math.round(config.desiredRetention * 100)}%
             </span>
           </div>
@@ -67,17 +67,17 @@ export default function FSRSSettings() {
               step="0.01"
               value={config.desiredRetention}
               onChange={(e) => updateConfig({ desiredRetention: parseFloat(e.target.value) })}
-              className="w-full accent-accent-main cursor-pointer"
+              className="w-full accent-nx-primary cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-text-lo/40 font-mono">
+            <div className="flex justify-between text-[10px] text-nx-dim font-mono">
               <span>80% (Menos revisões, mais esquecimento)</span>
               <span>90% (Recomendado)</span>
               <span>97% (Máxima retenção, alto volume)</span>
             </div>
           </div>
 
-          <p className="text-xs text-text-lo/60 leading-relaxed bg-black/20 p-3.5 rounded-xl border border-white/5 flex items-start gap-2.5">
-            <Info size={16} className="text-accent-main shrink-0 mt-0.5" />
+          <p className="text-xs text-nx-dim leading-relaxed bg-nx-depth/60 p-3.5 rounded-xl border border-nx-border flex items-start gap-2.5">
+            <Info size={16} className="text-nx-primary shrink-0 mt-0.5" />
             <span>
               O algoritmo otimiza o espaçamento entre revisões com base na probabilidade matemática de recordar a informação. 90% é o equilíbrio ideal comprovado pela neurociência da aprendizagem.
             </span>
@@ -85,16 +85,16 @@ export default function FSRSSettings() {
         </div>
 
         {/* 2. Passos de Aprendizado e Graduação */}
-        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-6">
-          <div className="flex items-center gap-2 text-text-hi font-bold text-sm">
-            <Sliders size={16} className="text-blue-400" />
+        <div className="p-6 rounded-2xl bg-nx-surface border border-nx-border space-y-6 shadow-sm">
+          <div className="flex items-center gap-2 text-nx-bright font-bold text-sm">
+            <Sliders size={16} className="text-nx-secondary" />
             Fases de Aprendizado & Intervalos
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Passos de Aprendizado (minutos)</label>
+                <label className="text-xs font-semibold text-nx-bright">Passos de Aprendizado (minutos)</label>
                 <FieldHelp
                   title="Passos de Aprendizado"
                   description="Intervalos curtos (em minutos) pelos quais um card recém-criado deve passar antes de virar um card graduado (com intervalos em dias)."
@@ -109,14 +109,14 @@ export default function FSRSSettings() {
                 value={config.learningSteps}
                 onChange={(e) => updateConfig({ learningSteps: e.target.value })}
                 placeholder="ex: 1, 10"
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
-              <span className="text-[10px] text-text-lo/40">Separados por vírgula (ex: 1, 10 minutos).</span>
+              <span className="text-[10px] text-nx-dim">Separados por vírgula (ex: 1, 10 minutos).</span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Passos de Reaprendizado (Lapse)</label>
+                <label className="text-xs font-semibold text-nx-bright">Passos de Reaprendizado (Lapse)</label>
                 <FieldHelp
                   title="Passos de Reaprendizado (Lapse)"
                   description="Tempo de espera imediato (em minutos) quando você erra um card que já estava memorizado e maduro."
@@ -131,14 +131,14 @@ export default function FSRSSettings() {
                 value={config.relearningSteps}
                 onChange={(e) => updateConfig({ relearningSteps: e.target.value })}
                 placeholder="ex: 10"
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
-              <span className="text-[10px] text-text-lo/40">Tempo para rever após esquecer um card maduro.</span>
+              <span className="text-[10px] text-nx-dim">Tempo para rever após esquecer um card maduro.</span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Intervalo de Graduação (Dias)</label>
+                <label className="text-xs font-semibold text-nx-bright">Intervalo de Graduação (Dias)</label>
                 <FieldHelp
                   title="Intervalo de Graduação"
                   description="Número de dias até a primeira revisão de longo prazo após você concluir com sucesso todos os passos de aprendizado."
@@ -154,14 +154,14 @@ export default function FSRSSettings() {
                 max="30"
                 value={config.graduatingInterval}
                 onChange={(e) => updateConfig({ graduatingInterval: parseInt(e.target.value, 10) || 1 })}
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
-              <span className="text-[10px] text-text-lo/40">Dias para primeira revisão após completar os passos.</span>
+              <span className="text-[10px] text-nx-dim">Dias para primeira revisão após completar os passos.</span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Intervalo Fácil (Dias)</label>
+                <label className="text-xs font-semibold text-nx-bright">Intervalo Fácil (Dias)</label>
                 <FieldHelp
                   title="Intervalo Fácil"
                   description="Intervalo em dias concedido quando você clica em 'Fácil' logo na primeira vez que vê um card inédito."
@@ -177,24 +177,24 @@ export default function FSRSSettings() {
                 max="60"
                 value={config.easyInterval}
                 onChange={(e) => updateConfig({ easyInterval: parseInt(e.target.value, 10) || 4 })}
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
-              <span className="text-[10px] text-text-lo/40">Salto imediato se marcado Fácil no primeiro contato.</span>
+              <span className="text-[10px] text-nx-dim">Salto imediato se marcado Fácil no primeiro contato.</span>
             </div>
           </div>
         </div>
 
         {/* 3. Limites Diários & Sanguessugas (Leech) */}
-        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-6">
-          <div className="flex items-center gap-2 text-text-hi font-bold text-sm">
-            <ShieldAlert size={16} className="text-rose-400" />
+        <div className="p-6 rounded-2xl bg-nx-surface border border-nx-border space-y-6 shadow-sm">
+          <div className="flex items-center gap-2 text-nx-bright font-bold text-sm">
+            <ShieldAlert size={16} className="text-nx-error" />
             Limites Diários & Detecção de Sanguessugas (Leech)
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Novos Cards por Dia</label>
+                <label className="text-xs font-semibold text-nx-bright">Novos Cards por Dia</label>
                 <FieldHelp
                   title="Novos Cards por Dia"
                   description="O teto máximo de flashcards inéditos que o sistema libera para estudo a cada 24 horas."
@@ -210,14 +210,14 @@ export default function FSRSSettings() {
                 max="200"
                 value={config.maxNewCardsPerDay}
                 onChange={(e) => updateConfig({ maxNewCardsPerDay: parseInt(e.target.value, 10) || 0 })}
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
-              <span className="text-[10px] text-text-lo/40">Teto diário para introdução de novos conteúdos.</span>
+              <span className="text-[10px] text-nx-dim">Teto diário para introdução de novos conteúdos.</span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Revisões Máximas por Dia</label>
+                <label className="text-xs font-semibold text-nx-bright">Revisões Máximas por Dia</label>
                 <FieldHelp
                   title="Revisões Máximas por Dia"
                   description="O limite diário de cards agendados para revisão que você aceita responder em um único dia."
@@ -233,14 +233,14 @@ export default function FSRSSettings() {
                 max="1000"
                 value={config.maxReviewsPerDay}
                 onChange={(e) => updateConfig({ maxReviewsPerDay: parseInt(e.target.value, 10) || 0 })}
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
-              <span className="text-[10px] text-text-lo/40">Protege contra fadiga mental em dias sobrecarregados.</span>
+              <span className="text-[10px] text-nx-dim">Protege contra fadiga mental em dias sobrecarregados.</span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Limite de Falhas (Leech Threshold)</label>
+                <label className="text-xs font-semibold text-nx-bright">Limite de Falhas (Leech Threshold)</label>
                 <FieldHelp
                   title="Limite de Falhas (Leech)"
                   description="Total de vezes que você pode errar o mesmo card antes que o sistema o classifique como uma 'Sanguessuga' (card problemático)."
@@ -256,14 +256,14 @@ export default function FSRSSettings() {
                 max="20"
                 value={config.leechThreshold}
                 onChange={(e) => updateConfig({ leechThreshold: parseInt(e.target.value, 10) || 8 })}
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
-              <span className="text-[10px] text-text-lo/40">Número de erros para identificar um card com atrito de retenção.</span>
+              <span className="text-[10px] text-nx-dim">Número de erros para identificar um card com atrito de retenção.</span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-text-hi">Ação para Sanguessuga</label>
+                <label className="text-xs font-semibold text-nx-bright">Ação para Sanguessuga</label>
                 <FieldHelp
                   title="Ação para Sanguessuga"
                   description="O comportamento automático do aplicativo assim que um card atinge o limite de falhas."
@@ -276,12 +276,12 @@ export default function FSRSSettings() {
               <select
                 value={config.leechAction}
                 onChange={(e) => updateConfig({ leechAction: e.target.value })}
-                className="w-full bg-bg-secondary border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-medium text-text-hi focus:border-accent-main focus:outline-none"
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2.5 text-xs font-medium text-nx-bright focus:border-nx-primary focus:outline-none"
               >
                 <option value="tag">Apenas Etiquetar (Tag #leech)</option>
                 <option value="suspend">Suspender Card Automaticamente</option>
               </select>
-              <span className="text-[10px] text-text-lo/40">Cards suspensos não drenam tempo até serem reformulados.</span>
+              <span className="text-[10px] text-nx-dim">Cards suspensos não drenam tempo até serem reformulados.</span>
             </div>
           </div>
         </div>

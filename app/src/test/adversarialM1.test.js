@@ -4,7 +4,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // Helper to create an in-memory IndexedDB mock conforming to DatabaseAdapter contracts
 function createMockIndexedDB() {
   const stores = new Map();
-  let closed = false;
 
   const mockDB = {
     objectStoreNames: {
@@ -14,7 +13,7 @@ function createMockIndexedDB() {
       if (!stores.has(name)) stores.set(name, new Map());
       return {};
     },
-    transaction: (storeName, mode) => {
+    transaction: (storeName, _mode) => {
       if (!stores.has(storeName)) stores.set(storeName, new Map());
       const storeMap = stores.get(storeName);
       const storeObj = {
@@ -39,12 +38,12 @@ function createMockIndexedDB() {
       });
       return tx;
     },
-    close: () => { closed = true; }
+    close: () => {}
   };
 
   return {
     _stores: stores,
-    open: (name, version) => {
+    open: (_name, _version) => {
       const req = { onsuccess: null, onerror: null, onupgradeneeded: null, result: mockDB };
       queueMicrotask(() => {
         if (req.onupgradeneeded) req.onupgradeneeded({ target: req });
@@ -52,7 +51,7 @@ function createMockIndexedDB() {
       });
       return req;
     },
-    deleteDatabase: (name) => {
+    deleteDatabase: (_name) => {
       stores.clear();
       const req = { onsuccess: null, onerror: null };
       queueMicrotask(() => {
@@ -107,7 +106,7 @@ describe('Empirical Adversarial Challenge — Data Layer Resilience (Milestone 1
     it('switches to indexeddb mode and recovers data from IDB snapshot when localStorage throws QuotaExceededError', async () => {
       vi.resetModules();
       const wasmEngine = await import('../lib/db/wasmEngine.js');
-      const { purgeAllStorage, loadSnapshotFromIndexedDB } = await import('../infra/db/DatabaseAdapter.js');
+      const { loadSnapshotFromIndexedDB } = await import('../infra/db/DatabaseAdapter.js');
 
       // Inicializa DB e cria uma nota de teste
       const db = await wasmEngine.initDB();
@@ -277,7 +276,6 @@ describe('Empirical Adversarial Challenge — Data Layer Resilience (Milestone 1
       await useDBStore.getState().init();
 
       const { Notas } = useDBStore.getState();
-      const allNotas = Notas.getAll();
 
       // Ambas as notas devem estar no banco SQLite
       const n1 = Notas.getById('pre_nota_1');

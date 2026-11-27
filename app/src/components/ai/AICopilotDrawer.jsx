@@ -45,6 +45,51 @@ import CopilotMessageContent from './CopilotMessageContent';
 import toast from 'react-hot-toast';
 
 const MAX_CHARS = aiProvider.MAX_COPILOT_CHARS || 1500;
+export const MAX_CHAIN_BUBBLES = 5;
+
+/**
+ * Retorna todas as mensagens vinculadas ao mesmo groupId, ordenadas por partIndex.
+ */
+export function getLinkedGroupMessages(messageId, messages = []) {
+  const target = messages.find((m) => m.id === messageId);
+  if (!target) return [];
+  if (!target.groupId) return [target];
+  return messages
+    .filter((m) => m.groupId === target.groupId)
+    .sort((a, b) => (a.partIndex || 1) - (b.partIndex || 1));
+}
+
+/**
+ * Concatena o texto de todos os balões vinculados da mesma resposta em ordem (1 -> N).
+ */
+export function getLinkedGroupText(messageId, messages = []) {
+  const group = getLinkedGroupMessages(messageId, messages);
+  return group
+    .map((m) => (m.text || '').trim())
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/**
+ * Extrai o conteúdo residual após o corte de enforceCharLimit quando o texto bruto excedeu o limite.
+ */
+function extractRemainingText(fullText = '', headText = '') {
+  const full = (fullText || '').trim();
+  const head = (headText || '').trim();
+  if (!full || full.length <= head.length) return '';
+  if (full.startsWith(head)) {
+    return full.slice(head.length).replace(/^[.,;:\s]+/, '').trim();
+  }
+  const probe = head.slice(-40).replace(/\.$/, '').trim();
+  if (probe) {
+    const searchFrom = Math.max(0, head.length - 80);
+    const idx = full.indexOf(probe, searchFrom);
+    if (idx !== -1) {
+      return full.slice(idx + probe.length).replace(/^[.,;:\s]+/, '').trim();
+    }
+  }
+  return full.slice(head.length).trim();
+}
 
 /**
  * Extrator flexível e resiliente de proposições FSRS em blocos markdown ```flashcard
@@ -96,6 +141,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   const [elapsedMs, setElapsedMs] = useState(0);
   const [partialVoice, setPartialVoice] = useState('');
   const [speakingMessageId, setSpeakingMessageId] = useState(null);
+  const [continuingGroupId, setContinuingGroupId] = useState(null);
+  const continuationAbortRef = useRef(false);
   const [activeProvider, setActiveProviderState] = useState(() => aiProvider.getActiveProvider());
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
@@ -312,6 +359,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
           role: 'assistant',
           text: '',
           isStreaming: true,
+          groupId: assistantMsgId,
+          partIndex: 1,
         },
       ]);
       setInput('');
@@ -353,8 +402,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
 
           const chatMessages = [systemMsg, ...priorHistory, { role: 'user', content: texto }];
           rawResult = await aiProvider.chat(chatMessages, { withMetrics: true, onToken });
-          if (rawResult && (rawResult.response || rawResult.content || rawResult.success)) {
-            resposta = rawResult.response || rawResult.content || '';
+          if (rawResult && (rawResult.response || rawResult.content || rawResult.success || streamedAccumulator.trim())) {
+            resposta = rawResult.response || rawResult.content || streamedAccumulator.trim() || '';
             durationMs = rawResult.durationMs;
           } else {
             throw new Error(rawResult?.error || 'Erro na resposta do Tutor Socrático');
@@ -387,11 +436,28 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
           });
         }
 
+        const cleanResposta =
+          resposta && resposta !== 'Sem resposta do modelo.'
+            ? resposta
+            : streamedAccumulator.trim();
+
+        const rawFull =
+          rawResult?.rawFullText ||
+          cleanResposta ||
+          streamedAccumulator.trim() ||
+          '';
+
         const enforceLimit = aiProvider?.enforceCharLimit || ((s) => s.slice(0, MAX_CHARS));
         const assistantText = enforceLimit(
-          resposta || streamedAccumulator || 'Análise concluída com sucesso pelo motor local.',
+          cleanResposta || streamedAccumulator.trim() || 'Análise concluída com sucesso pelo motor local.',
           MAX_CHARS
         );
+
+        const isLongCandidate =
+          Boolean(rawResult?.wasTruncated) ||
+          rawFull.trim().length > MAX_CHARS ||
+          assistantText.length >= Math.floor(MAX_CHARS * 0.92);
+        const remainingBuffer = isLongCandidate ? extractRemainingText(rawFull, assistantText) : '';
 
         // Auto-Forja FSRS em background (Proposições -> Flashcards)
         const detectedCards = extractFlashcardBlocks(assistantText);
@@ -441,6 +507,11 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                   responseTimeMs: durationMs,
                   isFallback,
                   modelUsed: resolvedModel,
+                  groupId: assistantMsgId,
+                  partIndex: 1,
+                  lengthChoicePending: isLongCandidate,
+                  remainingBuffer,
+                  originalPrompt: texto,
                 }
               : m
           )
@@ -451,16 +522,20 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
           speakText(assistantText, assistantMsgId);
         }
       } catch {
-        toast.error('Erro na inferência do Copiloto');
         const durationMs = Math.round(performance.now() - t0);
+        const partialText = streamedAccumulator.trim();
+        if (!partialText) {
+          toast.error('Erro na inferência do Copiloto');
+        }
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMsgId
               ? {
                   ...m,
-                  text: 'O motor neural local está aquecendo. Tente novamente em instantes.',
+                  text: partialText || 'O motor neural local está aquecendo. Tente novamente em instantes.',
                   isStreaming: false,
                   responseTimeMs: durationMs,
+                  modelUsed: activeProvider === 'http' ? modelBadgeLabel : 'Gemma 4 Local',
                 }
               : m
           )
@@ -475,6 +550,164 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   useEffect(() => {
     handleSendRef.current = executeSend;
   });
+
+  const handleStopContinuation = useCallback(() => {
+    continuationAbortRef.current = true;
+    setContinuingGroupId(null);
+  }, []);
+
+  const handleChooseResponseLength = useCallback(
+    async (msgId, choice) => {
+      const currentMsgs = messagesRef.current || messages;
+      const rootMsg = currentMsgs.find((m) => m.id === msgId);
+      if (!rootMsg) return;
+
+      if (choice === 'short') {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msgId
+              ? { ...m, lengthChoicePending: false, lengthChoice: 'short', remainingBuffer: '' }
+              : m
+          )
+        );
+        return;
+      }
+
+      const groupId = rootMsg.groupId || rootMsg.id;
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId ? { ...m, lengthChoicePending: false, lengthChoice: 'long' } : m
+        )
+      );
+
+      continuationAbortRef.current = false;
+      setContinuingGroupId(groupId);
+
+      const enforceLimit = aiProvider?.enforceCharLimit || ((s) => s.slice(0, MAX_CHARS));
+      let buffer = rootMsg.remainingBuffer || '';
+      let lastText = rootMsg.text || '';
+      let nextPart = (rootMsg.partIndex || 1) + 1;
+
+      try {
+        while (nextPart <= MAX_CHAIN_BUBBLES && !continuationAbortRef.current) {
+          const currentPartIndex = nextPart;
+          const partMsgId = `a-${Date.now()}-p${currentPartIndex}`;
+
+          if (buffer.trim().length > 40) {
+            const chunkText = enforceLimit(buffer, MAX_CHARS);
+            const nextBuffer = extractRemainingText(buffer, chunkText);
+
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: partMsgId,
+                role: 'assistant',
+                text: chunkText,
+                isStreaming: false,
+                responseTimeMs: 45,
+                modelUsed: rootMsg.modelUsed || 'Gemma 4 Local',
+                groupId,
+                partIndex: currentPartIndex,
+              },
+            ]);
+
+            buffer = nextBuffer;
+            lastText = chunkText;
+            const shouldContinue = buffer.trim().length > 40 || chunkText.length >= Math.floor(MAX_CHARS * 0.92);
+            if (!shouldContinue) break;
+            nextPart = currentPartIndex + 1;
+            continue;
+          }
+
+          let partStream = '';
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: partMsgId,
+              role: 'assistant',
+              text: '',
+              isStreaming: true,
+              groupId,
+              partIndex: currentPartIndex,
+            },
+          ]);
+
+          const tStart = performance.now();
+          const onPartToken = (chunk) => {
+            if (!chunk || continuationAbortRef.current) return;
+            partStream += chunk;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === partMsgId ? { ...m, text: partStream } : m))
+            );
+          };
+
+          const tail = lastText.slice(-220).trim();
+          const contPrompt = `Continue a resposta anterior exatamente de onde ela parou, sem repetir o que já foi explicado. Trecho final anterior: "${tail}"`;
+          const context = getContextSnippet();
+
+          let contRes = null;
+          let contRaw = '';
+          let contDuration = 0;
+
+          if (copilotMode === 'socratic') {
+            const chatMsgs = [
+              { role: 'system', content: `${SOCRATIC_SYSTEM_PROMPT}\n\n[Contexto]: ${context}` },
+              { role: 'user', content: rootMsg.originalPrompt || 'Continue' },
+              { role: 'assistant', content: lastText },
+              { role: 'user', content: contPrompt },
+            ];
+            contRes = await aiProvider.chat(chatMsgs, { withMetrics: true, onToken: onPartToken });
+            contRaw = contRes?.rawFullText || contRes?.response || contRes?.content || partStream.trim();
+            contDuration = contRes?.durationMs || Math.round(performance.now() - tStart);
+          } else if (aiProvider?.askAI) {
+            contRes = await aiProvider.askAI(contPrompt, context, { withMetrics: true, onToken: onPartToken });
+            contRaw = contRes?.rawFullText || contRes?.text || partStream.trim();
+            contDuration = contRes?.durationMs || Math.round(performance.now() - tStart);
+          }
+
+          const finalPartText = enforceLimit(contRaw || partStream.trim() || '', MAX_CHARS);
+          if (!finalPartText || finalPartText === lastText) {
+            setMessages((prev) => prev.filter((m) => m.id !== partMsgId));
+            break;
+          }
+
+          const partWasTruncated =
+            Boolean(contRes?.wasTruncated) ||
+            contRaw.trim().length > MAX_CHARS ||
+            finalPartText.length >= Math.floor(MAX_CHARS * 0.92);
+
+          buffer = partWasTruncated ? extractRemainingText(contRaw, finalPartText) : '';
+          lastText = finalPartText;
+
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === partMsgId
+                ? {
+                    ...m,
+                    text: finalPartText,
+                    isStreaming: false,
+                    responseTimeMs: contDuration,
+                    modelUsed: rootMsg.modelUsed || (activeProvider === 'http' ? modelBadgeLabel : 'Gemma 4 Local'),
+                    groupId,
+                    partIndex: currentPartIndex,
+                  }
+                : m
+            )
+          );
+
+          if (!partWasTruncated && !buffer) {
+            break;
+          }
+          nextPart = currentPartIndex + 1;
+        }
+      } catch {
+        toast.error('Erro ao continuar resposta longa.');
+      } finally {
+        setContinuingGroupId(null);
+      }
+    },
+    [messages, getContextSnippet, copilotMode, activeProvider, modelBadgeLabel]
+  );
 
   // Reconhecimento de Voz Offline via Vosk Browser (Singleton WASM)
   const {
@@ -568,7 +801,9 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
   }, [isOpen, onClose, terminateAudio, stopSpeaking]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (typeof bottomRef.current?.scrollIntoView === 'function') {
+      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages, loading, partialVoice]);
 
   // Gerar Mapa Mental / Fluxograma Dedutivo e Desafios Práticos
@@ -965,11 +1200,18 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
               {messages.map((m) => {
                 const isUser = m.role === 'user';
                 const isSpeakingThis = speakingMessageId === m.id;
+                const groupMessages = !isUser && m.groupId ? getLinkedGroupMessages(m.id, messages) : [m];
+                const totalParts = groupMessages.length;
+                const isLinkedGroup = !isUser && totalParts > 1;
+                const isContinuation = isLinkedGroup && (m.partIndex || 1) > 1;
 
                 return (
                   <div
                     key={m.id}
-                    className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
+                    data-group-id={m.groupId || undefined}
+                    className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'} ${
+                      isContinuation ? 'ml-3 pl-2.5 border-l-2 border-nx-primary/40' : ''
+                    }`}
                   >
                     {!isUser && (
                       <div className="w-6 h-6 rounded-full bg-nx-primary/20 border border-nx-primary/40 flex items-center justify-center shrink-0 mt-0.5">
@@ -981,11 +1223,52 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                         isUser
                           ? 'bg-nx-primary text-white rounded-br-none'
                           : 'bg-nx-surface border border-nx-border text-nx-bright rounded-bl-none'
-                      }`}
+                      } ${isLinkedGroup ? 'ring-1 ring-nx-primary/20' : ''}`}
                     >
+                      {isLinkedGroup && (
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-nx-primary-bg text-nx-primary border border-nx-primary/30 text-[9.5px] font-mono font-bold">
+                            Parte {m.partIndex || 1}/{totalParts}
+                          </span>
+                          {continuingGroupId === m.groupId && (m.partIndex || 1) === totalParts && (
+                            <button
+                              type="button"
+                              onClick={handleStopContinuation}
+                              className="px-2 py-0.5 rounded bg-nx-error-bg text-nx-error border border-nx-error/30 text-[10px] font-semibold cursor-pointer hover:opacity-85"
+                            >
+                              Parar continuação
+                            </button>
+                          )}
+                        </div>
+                      )}
+
                       <CopilotMessageContent content={m.text} isUser={isUser} />
                       {m.isStreaming && (
                         <span className="inline-block w-1.5 h-3 bg-nx-primary animate-pulse ml-1 align-middle rounded-sm" />
+                      )}
+
+                      {!isUser && !m.isStreaming && m.lengthChoicePending && (
+                        <div className="mt-2.5 p-2.5 rounded-xl bg-nx-depth/70 border border-nx-primary/30 space-y-2">
+                          <p className="text-[11px] font-medium text-nx-bright">
+                            Resposta extensa detectada. Prefere ela curta ou longa?
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleChooseResponseLength(m.id, 'short')}
+                              className="px-2.5 py-1 rounded-lg bg-nx-surface border border-nx-border text-nx-dim hover:text-nx-bright text-[11px] font-semibold cursor-pointer transition-colors"
+                            >
+                              Curta (manter resumo)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleChooseResponseLength(m.id, 'long')}
+                              className="px-2.5 py-1 rounded-lg bg-nx-primary text-white hover:bg-nx-primary-hover text-[11px] font-semibold cursor-pointer transition-colors"
+                            >
+                              Longa (continuar em balões)
+                            </button>
+                          </div>
+                        </div>
                       )}
 
                       {/* Rodapé da mensagem: Contador de tempo de resposta + Caracteres + Botão de voz */}
@@ -1023,8 +1306,12 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => handleCriarNovaNota(m.text)}
-                              title="Criar nova nota no Vault com esta síntese"
+                              onClick={() => handleCriarNovaNota(getLinkedGroupText(m.id, messages))}
+                              title={
+                                isLinkedGroup
+                                  ? `Criar nova nota no Vault com todas as ${totalParts} partes vinculadas`
+                                  : 'Criar nova nota no Vault com esta síntese'
+                              }
                               className="px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 transition-colors cursor-pointer opacity-80 group-hover:opacity-100"
                             >
                               <FilePlus size={11} className="text-nx-secondary" />
@@ -1033,8 +1320,12 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
 
                             <button
                               type="button"
-                              onClick={() => handleInserirNaNotaAtiva(m.text)}
-                              title="Anexar esta resposta ao final da nota ativa"
+                              onClick={() => handleInserirNaNotaAtiva(getLinkedGroupText(m.id, messages))}
+                              title={
+                                isLinkedGroup
+                                  ? `Anexar todas as ${totalParts} partes vinculadas ao final da nota ativa`
+                                  : 'Anexar esta resposta ao final da nota ativa'
+                              }
                               className="px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 transition-colors cursor-pointer opacity-80 group-hover:opacity-100"
                             >
                               <ArrowDownToLine size={11} className="text-nx-primary" />
@@ -1348,6 +1639,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
 
                 <button
                   type="submit"
+                  title="Enviar mensagem"
+                  aria-label="Enviar mensagem"
                   disabled={loading || !input.trim()}
                   className="h-[38px] px-3.5 bg-nx-primary hover:bg-nx-primary/90 disabled:opacity-40 text-white rounded-[10px] text-xs font-bold flex items-center justify-center transition-all cursor-pointer shrink-0"
                 >

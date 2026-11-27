@@ -25,24 +25,17 @@ import {
   normalizeTag,
   buildTagPrompt,
   parseTagsFromResponse,
-  enqueueNote,
-  drainQueue,
-  onTagsUpdated,
 } from '../../lib/ai/tagQueueService.js';
 import { createTagsQueueRepository } from '../../lib/db/repositories/tagsQueueRepo.js';
-import { useDBStore } from '../../store/useDBStore.js';
-import { useAIStore } from '../../store/useAIStore.js';
 import * as aiProvider from '../../lib/ai/aiProvider.js';
 import { httpProvider } from '../../lib/ai/httpProvider.js';
 import {
   NEURAL_VOICES,
-  VOICE_ALIAS_MAP,
   getVoiceById,
   neuralTTS,
 } from '../../lib/audio/neuralTTS.js';
 import MermaidViewer, { CodeSnippet } from '../../components/ai/MermaidViewer.jsx';
 import { SOCRATIC_SYSTEM_PROMPT, isCompliantSocraticTurn } from '../../lib/ai/socraticPrompts.js';
-import toast from 'react-hot-toast';
 
 // Setup de Mock para Audio e DOM
 class MockAudio {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import AICopilotDrawer from '../components/ai/AICopilotDrawer';
 import * as aiProvider from '../lib/ai/aiProvider';
 import { SOCRATIC_SYSTEM_PROMPT } from '../lib/ai/socraticPrompts';
@@ -30,7 +30,7 @@ vi.mock('../store/useUIStore', () => ({
 }));
 
 vi.mock('../hooks/useVosk', () => ({
-  useVosk: ({ onResult, onPartialResult, onError }) => ({
+  useVosk: ({ onResult: _onResult, onPartialResult: _onPartialResult, onError: _onError }) => ({
     isListening: false,
     audioLevel: 0,
     startListening: vi.fn(),

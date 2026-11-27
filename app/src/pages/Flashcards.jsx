@@ -500,7 +500,7 @@ export default function FlashcardsPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4 bg-nx-surface/95 backdrop-blur-md border border-[var(--nx-warning)]/40 rounded-2xl px-5 py-3 text-sm shadow-2xl select-none"
+            className="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 z-[105] flex items-center gap-4 bg-nx-surface/95 backdrop-blur-md border border-[var(--nx-warning)]/40 rounded-2xl px-5 py-3 text-sm shadow-2xl select-none max-w-[calc(100vw-2rem)]"
           >
             <span className="text-nx-dim whitespace-nowrap">
               Último:{' '}

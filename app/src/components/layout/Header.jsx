@@ -191,7 +191,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                         }}
                         className="bg-nx-surface border border-nx-primary px-2 py-0.5 rounded text-sm text-nx-bright font-bold outline-none"
                       />
-                      <button onClick={saveEditName} className="p-1 text-nx-primary hover:text-white">
+                      <button onClick={saveEditName} aria-label="Salvar nome" className="p-1 text-nx-primary hover:text-nx-primary-active cursor-pointer">
                         <Check size={14} />
                       </button>
                     </div>
@@ -327,7 +327,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                     initial={{ opacity: 0, y: 8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    className="absolute top-11 right-0 w-72 rounded-[14px] bg-nx-surface border border-nx-border shadow-2xl z-[120] p-4 space-y-3.5 select-none"
+                    className="absolute top-11 right-0 w-72 max-w-[calc(100vw-2rem)] rounded-[14px] bg-nx-surface border border-nx-border shadow-2xl z-[120] p-4 space-y-3.5 select-none"
                   >
                     <div className="flex items-center justify-between border-b border-nx-border pb-2">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-nx-bright">
@@ -451,7 +451,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                     initial={{ opacity: 0, y: 8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    className="absolute top-11 right-0 w-72 rounded-[14px] bg-nx-surface border border-nx-border shadow-2xl z-[120] p-4 space-y-3"
+                    className="absolute top-11 right-0 w-72 max-w-[calc(100vw-2rem)] rounded-[14px] bg-nx-surface border border-nx-border shadow-2xl z-[120] p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between border-b border-nx-border pb-2">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-nx-bright">Notificações</span>
@@ -481,6 +481,8 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
           <div className="relative">
             <button
               onClick={() => setIsProfileOpen(!isProfileOpen)}
+              aria-label="Perfil do operador"
+              title="Perfil do operador"
               className="w-[38px] h-[38px] rounded-[10px] bg-nx-surface border border-nx-border hover:border-nx-primary flex items-center justify-center font-display font-bold text-xs text-nx-bright transition-colors cursor-pointer"
             >
               {userInitial}

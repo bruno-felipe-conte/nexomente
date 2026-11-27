@@ -330,15 +330,39 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
       }
     }
 
-    // C8: Timeout configurável com AbortSignal (default 30s)
-    const timeoutMs = Number(options.timeoutMs || process.env.AI_INFERENCE_TIMEOUT_MS) || 30000;
+    // C8: Idle Timeout configurável com AbortSignal
+    // - TTFT (até o 1º token): 90s em CPU (gpuLayers === 0) ou 60s com GPU
+    // - Idle entre tokens após o 1º token: 45s (reiniciado a cada token)
+    const isCpuOnly = !modelInstance?.gpuLayers || modelInstance.gpuLayers === 0;
+    const baseTimeoutMs = Number(options.timeoutMs || process.env.AI_INFERENCE_TIMEOUT_MS) || 45000;
+    const firstTokenTimeoutMs = Math.max(baseTimeoutMs, isCpuOnly ? 90000 : 60000);
+    const maxTotalTimeoutMs = Math.max(firstTokenTimeoutMs * 2, 180000);
     const abortController = new AbortController();
     let earlyStopTriggered = false;
+    let hasReceivedFirstToken = false;
     let streamedText = "";
+    let idleTimeoutHandle = null;
 
-    const timeoutHandle = setTimeout(() => {
-      abortController.abort(new Error("Timeout: modelo não respondeu no tempo limite de " + (timeoutMs / 1000) + "s"));
-    }, timeoutMs);
+    const resetIdleTimer = () => {
+      if (idleTimeoutHandle) clearTimeout(idleTimeoutHandle);
+      const currentLimitMs = hasReceivedFirstToken ? baseTimeoutMs : firstTokenTimeoutMs;
+      idleTimeoutHandle = setTimeout(() => {
+        if (streamedText.trim().length > 0) {
+          earlyStopTriggered = true;
+        }
+        abortController.abort(
+          new Error(`Timeout: modelo não respondeu no tempo limite de ${Math.round(currentLimitMs / 1000)}s`)
+        );
+      }, currentLimitMs);
+    };
+
+    resetIdleTimer();
+    const maxTimeoutHandle = setTimeout(() => {
+      if (streamedText.trim().length > 0) {
+        earlyStopTriggered = true;
+      }
+      abortController.abort(new Error("Timeout total de inferência atingido (" + (maxTotalTimeoutMs / 1000) + "s)"));
+    }, maxTotalTimeoutMs);
 
     let meta;
     const startTimeMs = Date.now();
@@ -347,6 +371,8 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
         ...promptOptions,
         signal: abortController.signal,
         onTextChunk: (chunk) => {
+          hasReceivedFirstToken = true;
+          resetIdleTimer();
           // Bloqueia tokens degenerados em scripts não-latinos corrompidos (ex: tailandês "ดับ")
           if (/[\u0E00-\u0E7F]/.test(chunk)) {
             earlyStopTriggered = true;
@@ -357,8 +383,8 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
           if (options.onChunk) {
             options.onChunk(chunk);
           }
-          // Detecta loop de repetição consecutiva de palavras/sílabas
-          if (/(\b\S{2,15}\s*)\1{2,}$/i.test(streamedText) || /(.{3,15})\1{2,}$/.test(streamedText)) {
+          // Detecta loop de repetição consecutiva de palavras/sílabas alfanuméricas (4+ vezes seguidas)
+          if (/(\b[a-zA-ZÀ-ÿ0-9]{2,15}\s+)\1{3,}$/i.test(streamedText)) {
             earlyStopTriggered = true;
             abortController.abort();
             return;
@@ -371,11 +397,12 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
         },
       });
     } catch (promptErr) {
-      if (!earlyStopTriggered) {
+      if (!earlyStopTriggered && streamedText.trim().length === 0) {
         throw promptErr;
       }
     } finally {
-      clearTimeout(timeoutHandle);
+      if (idleTimeoutHandle) clearTimeout(idleTimeoutHandle);
+      clearTimeout(maxTimeoutHandle);
     }
 
     const durationMs = Date.now() - startTimeMs;
@@ -386,13 +413,15 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
         .join("\n")
         .trim();
     }
+    if (!response && streamedText.trim().length > 0) {
+      response = streamedText.trim();
+    }
 
-    // Limpeza de loops de repetição e caracteres corrompidos residuais
+    // Limpeza de loops de repetição alfanumérica e caracteres corrompidos residuais
     response = response
       .replace(/[\u0E00-\u0E7F]+/g, "")
-      .replace(/(?:,\s*|\s+)?(\b\S{1,15})(?:\s+\1){2,}[\s\S]*$/gi, "")
-      .replace(/(.{3,15})\1{2,}[\s\S]*$/g, "")
-      .replace(/[,;:\-\s]+$/, "")
+      .replace(/(?:,\s*|\s+)?(\b[a-zA-ZÀ-ÿ0-9]{2,15})(?:\s+\1){3,}[\s\S]*$/gi, "")
+      .replace(/[,;:\s]+$/, "")
       .trim();
 
     await smartContext.addMessage("assistant", response);
