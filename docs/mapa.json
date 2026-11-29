@@ -533,16 +533,5 @@
     { "canal": "db:getPath", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string" },
     { "canal": "app:getPath", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string" }
   ],
-  "pontos_orfaos": [
-    {
-      "item": "app/src/lib/db.js",
-      "tipo": "arquivo_legado_sem_import",
-      "detalhe": "Módulo legado que usa ipcRenderer.sendSync síncrono. Não é importado por nenhum arquivo ativo."
-    },
-    {
-      "item": "scripts/*.py (fix-graph, inspect-graph, nextfix, remove-bad-edges)",
-      "tipo": "scripts_legados",
-      "detalhe": "Scripts utilitários da migração antiga do graphify para codegraph referenciando diretório inexistente."
-    }
-  ]
+  "pontos_orfaos": []
 }

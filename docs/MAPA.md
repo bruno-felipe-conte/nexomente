@@ -379,11 +379,4 @@
 
 ## 5. PONTOS ÓRFÃOS & CÓDIGO SEM CONEXÃO
 
-1. **`app/src/lib/db.js` (Módulo Legado Órfão)**:
-   - **Diagnóstico**: Arquivo que tenta utilizar chamadas síncronas `ipcRenderer.sendSync('db-notas-getAll')` e script CDN obsoleto de `sql.js`.
-   - **Status**: Nenhum arquivo da aplicação importa `app/src/lib/db.js` (toda a persistência utiliza `app/src/store/useDBStore.js` e `app/src/lib/db/wasmEngine.js`).
-   - **Recomendação**: Mantido apenas como referência histórica; não é carregado pelo bundle.
-
-2. **Scripts de Correção de Grafo Legados (`scripts/*.py`)**:
-   - **Diagnóstico**: Os scripts `fix-graph.py`, `inspect-graph.py`, `nextfix.py` e `remove-bad-edges.py` faziam referência à pasta `graphify-out/` que já foi descontinuada e migrada para `.codegraph/`.
-   - **Status**: Scripts arquivados da migração anterior.
+> ✨ **Saneado no Ciclo 9:** Os itens órfãos catalogados anteriormente (`app/src/lib/db.js` e os scripts utilitários `scripts/*.py` da migração do `graphify-out/`) foram removidos com segurança após auditoria completa de referências. Não há pontos órfãos pendentes fora do escopo de regressão.
