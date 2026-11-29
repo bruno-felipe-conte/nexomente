@@ -5,46 +5,63 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import Settings from '../pages/Settings';
 import { httpProvider } from '../lib/ai/httpProvider';
 import * as aiProvider from '../lib/ai/aiProvider';
+import { useUIStore } from '../store/useUIStore';
+
+vi.mock('framer-motion', () => ({
+  motion: new Proxy({}, {
+    get: (_, tag) => ({ children, ...props }) => React.createElement(tag, props, children),
+  }),
+  AnimatePresence: ({ children }) => children,
+}));
+
+async function renderAdvancedSettings() {
+  render(<Settings />);
+  const advBtn = screen.getByTestId('open-advanced-settings');
+  await act(async () => {
+    fireEvent.click(advBtn);
+  });
+  await waitFor(() => {
+    expect(screen.getByTestId('advanced-settings-focus-view')).toBeDefined();
+  });
+}
 
 describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
   beforeEach(() => {
     localStorage.clear();
+    useUIStore.getState().closeAdvancedSettings();
     vi.restoreAllMocks();
   });
 
   afterEach(() => {
     localStorage.clear();
+    useUIStore.getState().closeAdvancedSettings();
     vi.restoreAllMocks();
   });
 
   describe('1. Default State & Initialization from LocalStorage', () => {
-    it('initializes with default values when localStorage is empty', () => {
-      render(<Settings />);
+    it('initializes with default values when localStorage is empty', async () => {
+      await renderAdvancedSettings();
 
-      // Active provider should default to 'embedded'
       expect(aiProvider.getActiveProvider()).toBe('embedded');
 
-      // HTTP URL input defaults to 'http://localhost:1234/v1'
       const urlInput = screen.getByPlaceholderText('http://localhost:1234/v1');
       expect(urlInput.value).toBe('http://localhost:1234/v1');
 
-      // API Key input defaults to empty
       const keyInput = screen.getByPlaceholderText(/sk-or-v1-\.\.\./i);
       expect(keyInput.value).toBe('');
       expect(keyInput.getAttribute('type')).toBe('password');
 
-      // Model input defaults to empty
       const modelInput = screen.getByPlaceholderText(/ex: anthropic\/claude-3\.5-sonnet/i);
       expect(modelInput.value).toBe('');
     });
 
-    it('initializes with pre-configured values from localStorage', () => {
+    it('initializes with pre-configured values from localStorage', async () => {
       localStorage.setItem('nexomente_ai_provider', 'http');
       localStorage.setItem('nexomente_ai_http_url', 'https://openrouter.ai/api/v1');
       localStorage.setItem('nexomente_ai_http_api_key', 'sk-or-stored-key-999');
       localStorage.setItem('nexomente_ai_http_model', 'meta-llama/llama-3.3-70b-instruct');
 
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const urlInput = screen.getByPlaceholderText('http://localhost:1234/v1');
       expect(urlInput.value).toBe('https://openrouter.ai/api/v1');
@@ -59,12 +76,11 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
 
   describe('2. Provider Switch & LocalStorage Persistence', () => {
     it('switches active provider between embedded and http and updates localStorage', async () => {
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const httpBtn = screen.getByRole('button', { name: /Provedor Externo & Nuvem/i });
       const embeddedBtn = screen.getByRole('button', { name: /Motor Local Embutido/i });
 
-      // Click HTTP provider
       await act(async () => {
         fireEvent.click(httpBtn);
       });
@@ -72,7 +88,6 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
       expect(localStorage.getItem('nexomente_ai_provider')).toBe('http');
       expect(aiProvider.getActiveProvider()).toBe('http');
 
-      // Click back to Embedded provider
       await act(async () => {
         fireEvent.click(embeddedBtn);
       });
@@ -84,16 +99,14 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
 
   describe('3. Password Masking Toggle for API Key', () => {
     it('toggles API key input between password and text type', async () => {
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const keyInput = screen.getByPlaceholderText(/sk-or-v1-\.\.\./i);
       expect(keyInput.getAttribute('type')).toBe('password');
 
-      // Toggle button initial state
       const toggleBtn = screen.getByTitle('Exibir chave de API');
       expect(toggleBtn).toBeDefined();
 
-      // Click to reveal key
       await act(async () => {
         fireEvent.click(toggleBtn);
       });
@@ -101,7 +114,6 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
       expect(keyInput.getAttribute('type')).toBe('text');
       expect(screen.getByTitle('Ocultar chave de API')).toBeDefined();
 
-      // Click again to hide key
       const hideBtn = screen.getByTitle('Ocultar chave de API');
       await act(async () => {
         fireEvent.click(hideBtn);
@@ -114,14 +126,13 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
 
   describe('4. Saving HTTP Configuration & Edge Cases', () => {
     it('persists clean values to localStorage when clicking Salvar Configurações', async () => {
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const urlInput = screen.getByPlaceholderText('http://localhost:1234/v1');
       const keyInput = screen.getByPlaceholderText(/sk-or-v1-\.\.\./i);
       const modelInput = screen.getByPlaceholderText(/ex: anthropic\/claude-3\.5-sonnet/i);
       const saveBtn = screen.getByRole('button', { name: /Salvar Configurações/i });
 
-      // Update fields
       fireEvent.change(urlInput, { target: { value: 'https://api.groq.com/openai/v1' } });
       fireEvent.change(keyInput, { target: { value: 'gsk-123456789abcdef' } });
       fireEvent.change(modelInput, { target: { value: 'llama3-70b-8192' } });
@@ -136,18 +147,15 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
     });
 
     it('trims leading/trailing whitespace and falls back to default URL when empty', async () => {
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const urlInput = screen.getByPlaceholderText('http://localhost:1234/v1');
       const keyInput = screen.getByPlaceholderText(/sk-or-v1-\.\.\./i);
       const modelInput = screen.getByPlaceholderText(/ex: anthropic\/claude-3\.5-sonnet/i);
       const saveBtn = screen.getByRole('button', { name: /Salvar Configurações/i });
 
-      // URL with only whitespace -> should fallback to default
       fireEvent.change(urlInput, { target: { value: '   ' } });
-      // Key with spaces -> trimmed
       fireEvent.change(keyInput, { target: { value: '  sk-padded-key  ' } });
-      // Model with spaces -> trimmed
       fireEvent.change(modelInput, { target: { value: '  gpt-4o-mini  ' } });
 
       await act(async () => {
@@ -169,7 +177,7 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
         provider: 'http',
       });
 
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const urlInput = screen.getByPlaceholderText('http://localhost:1234/v1');
       fireEvent.change(urlInput, { target: { value: 'http://127.0.0.1:11434/v1' } });
@@ -181,10 +189,8 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
       });
 
       expect(checkStatusSpy).toHaveBeenCalled();
-      // Should also persist the URL on test
       expect(localStorage.getItem('nexomente_ai_http_url')).toBe('http://127.0.0.1:11434/v1');
 
-      // Status badge should render
       await waitFor(() => {
         expect(screen.getByText(/Online \(2 modelos\)/i)).toBeDefined();
       });
@@ -198,7 +204,7 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
         provider: 'http',
       });
 
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const testBtn = screen.getByRole('button', { name: /Testar Conexão/i });
 
@@ -214,7 +220,7 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
     it('catches checkStatus network throw and displays offline error badge', async () => {
       vi.spyOn(httpProvider, 'checkStatus').mockRejectedValue(new Error('Connection refused'));
 
-      render(<Settings />);
+      await renderAdvancedSettings();
 
       const testBtn = screen.getByRole('button', { name: /Testar Conexão/i });
 

@@ -1,0 +1,201 @@
+import React, { useState } from 'react';
+import PropTypes from 'prop-types';
+import {
+  User, Palette, Globe, Bell, Check, SlidersHorizontal, ChevronRight
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useUIStore } from '../../store/useUIStore';
+import { useTranslation } from '../../lib/i18n';
+
+const LANGUAGES = [
+  { id: 'pt-BR', label: 'Português (Brasil)', flag: '🇧🇷', desc: 'Interface e prompts em português' },
+  { id: 'en-US', label: 'English (US)', flag: '🇺🇸', desc: 'Interface and English prompts' },
+  { id: 'es-ES', label: 'Español', flag: '🇪🇸', desc: 'Interfaz y prompts en español' },
+];
+
+export default function BasicSettingsView({ onOpenAdvanced }) {
+  const { userName: globalUserName, setUserName: setGlobalUserName, theme, toggleTheme } = useUIStore();
+  const { locale, setLocale } = useTranslation();
+
+  const [userName, setUserName] = useState(() => globalUserName);
+  const [notifStudy, setNotifStudy] = useState(() => localStorage.getItem('nexomente_notif_study') === 'true');
+
+  const handleSaveProfile = () => {
+    setGlobalUserName(userName);
+    toast.success('Perfil atualizado com sucesso');
+  };
+
+  const handleSelectLanguage = (langId) => {
+    setLocale(langId);
+    toast.success(`${LANGUAGES.find((l) => l.id === langId)?.label || langId}`);
+  };
+
+  const handleToggleNotif = () => {
+    const next = !notifStudy;
+    setNotifStudy(next);
+    localStorage.setItem('nexomente_notif_study', String(next));
+    toast.success('Configuração salva');
+  };
+
+  return (
+    <div className="main-content h-full overflow-y-auto scrollbar-none bg-nx-void">
+      <div className="max-w-2xl mx-auto w-full p-4 md:p-8 pb-24 lg:pb-8 space-y-5">
+        {/* Cabeçalho Minimalista */}
+        <header className="pb-2">
+          <h2 className="text-2xl font-serif font-bold text-nx-bright tracking-tight">Configurações</h2>
+          <p className="text-xs text-nx-dim mt-1">
+            Preferências essenciais do seu ambiente de estudos.
+          </p>
+        </header>
+
+        {/* 1. Perfil */}
+        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
+            <User size={16} className="text-nx-primary" />
+            <span>Perfil</span>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="text"
+              aria-label="Seu Nome / Apelido"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+              placeholder="Seu nome ou apelido..."
+              className="flex-1 bg-nx-depth border border-nx-border rounded-xl px-4 py-2.5 text-xs text-nx-bright focus:border-nx-primary focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleSaveProfile}
+              className="px-5 py-2.5 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer shrink-0"
+            >
+              Salvar Perfil
+            </button>
+          </div>
+        </section>
+
+        {/* 2. Aparência */}
+        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
+            <Palette size={16} className="text-nx-primary" />
+            <span>Aparência</span>
+          </div>
+          <div className="p-4 rounded-xl bg-nx-depth/50 border border-nx-border flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold text-nx-bright">
+                {theme === 'roasted'
+                  ? 'Modo Café Torrado (Noturno / Luz de Velas)'
+                  : 'Modo Papel & Café (Diurno / Vanilla-Reader)'}
+              </p>
+              <p className="text-[11px] text-nx-dim mt-0.5">
+                Paleta editorial inspirada em papéis de leitura para reduzir fadiga visual.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="nx-btn-primary px-3.5 py-2 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              Alternar Tema
+            </button>
+          </div>
+        </section>
+
+        {/* 3. Idioma */}
+        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
+            <Globe size={16} className="text-nx-secondary" />
+            <span>Idioma</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {LANGUAGES.map((item) => {
+              const isSelected = locale === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectLanguage(item.id)}
+                  className={`flex flex-col text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-nx-overlay border-nx-primary text-nx-bright shadow-sm ring-1 ring-nx-primary'
+                      : 'bg-nx-depth/40 border-nx-border text-nx-dim hover:bg-nx-overlay/60 hover:text-nx-bright'
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full mb-1.5">
+                    <span className="text-xl">{item.flag}</span>
+                    {isSelected && (
+                      <span className="w-5 h-5 rounded-full bg-nx-primary flex items-center justify-center text-white shadow-xs">
+                        <Check size={12} strokeWidth={3} />
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs font-bold text-nx-bright">{item.label}</span>
+                  <span className="text-[10.5px] text-nx-dim mt-0.5">{item.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 4. Notificações */}
+        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
+                <Bell size={16} className="text-nx-accent" /> Lembretes de Revisão
+              </span>
+              <span className="text-xs text-nx-dim">
+                Notificar na barra quando houver flashcards pendentes.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleNotif}
+              aria-label="Alternar lembretes de revisão"
+              aria-pressed={notifStudy}
+              className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                notifStudy ? 'bg-nx-primary' : 'bg-nx-border'
+              }`}
+            >
+              <div
+                className={`w-4 h-4 bg-white rounded-full transition-transform ${
+                  notifStudy ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </section>
+
+        {/* 5. Gatilho Único para Modo Foco Avançado */}
+        <div className="pt-4 border-t border-nx-border">
+          <button
+            type="button"
+            data-testid="open-advanced-settings"
+            aria-label="Abrir configurações avançadas"
+            onClick={onOpenAdvanced}
+            className="w-full p-4 bg-nx-surface hover:bg-nx-overlay/70 border border-nx-border hover:border-nx-primary/40 rounded-2xl transition-all cursor-pointer flex items-center justify-between gap-4 text-left group shadow-sm"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-nx-depth border border-nx-border flex items-center justify-center text-nx-dim group-hover:text-nx-primary transition-colors shrink-0">
+                <SlidersHorizontal size={18} />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-sm font-bold text-nx-bright">Avançado</span>
+                <span className="block text-xs text-nx-dim truncate">
+                  IA local e nuvem, algoritmo FSRS, backup e reset de dados
+                </span>
+              </div>
+            </div>
+            <ChevronRight
+              size={18}
+              className="text-nx-dim group-hover:text-nx-primary group-hover:translate-x-0.5 transition-all shrink-0"
+            />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+BasicSettingsView.propTypes = {
+  onOpenAdvanced: PropTypes.func.isRequired,
+};

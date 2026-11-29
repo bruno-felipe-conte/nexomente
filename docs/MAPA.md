@@ -76,10 +76,10 @@
   - `raiz: App` (`app/src/App.jsx`)
 - **Se quebrar**: O cronômetro de estudo para de contar, sessões não são salvas no banco e o PiP não abre ao trocar de tela.
 
-### HUB: ui-store (Navegação Global & Ações Cruzadas)
+### HUB: ui-store (Navegação Global, Modo Foco & Ações Cruzadas)
 - **Arquivo**: `app/src/store/useUIStore.jsx:8`
-- **Implementação**: Estado Zustand com persistência de preferências de interface (`nexomente_user_name`, `nexomente_sidebar_open`, `nexomente_onboarding_done`).
-- **Descrição**: Controla aba ativa do aplicativo, visibilidade da barra lateral, nome do usuário e despacho de deep links de notas (`pendingNoteAction`).
+- **Implementação**: Estado Zustand com persistência de preferências de interface (`nexomente_user_name`, `nexomente_sidebar_open`, `nexomente_onboarding_done`) e estado em memória `advancedSettingsOpen` (resetado ao sair da aba `settings`).
+- **Descrição**: Controla aba ativa do aplicativo, visibilidade da barra lateral, nome do usuário, modo foco total das Configurações Avançadas (`openAdvancedSettings` / `closeAdvancedSettings`) e despacho de deep links de notas (`pendingNoteAction`).
 - **Usado por**:
   - `raiz: App` (`app/src/App.jsx`)
   - `layout: Sidebar` (`app/src/components/layout/Sidebar.jsx`)
@@ -90,6 +90,8 @@
   - `página: Graph` (`app/src/pages/Graph.jsx`)
   - `página: Statistics` (`app/src/pages/Statistics.jsx`)
   - `página: Settings` (`app/src/pages/Settings.jsx`)
+  - `componente: BasicSettingsView` (`app/src/components/settings/BasicSettingsView.jsx`)
+  - `componente: AdvancedSettingsFocusView` (`app/src/components/settings/AdvancedSettingsFocusView.jsx`)
   - `página: Onboarding` (`app/src/pages/Onboarding.jsx`)
 - **Se quebrar**: O roteamento do app para de responder, atalhos de navegação não funcionam e deep links entre Dashboard/Grafo e Editor falham.
 
@@ -298,17 +300,23 @@
 - **Usa**: `hook: useFlashcards`, `tamagotchi-engine`
 - **Afeta**: Engajamento diário e acesso imediato às revisões pendentes.
 
-### NÓ: Configurações - Motor Interno GGUF
-- **Arquivo**: `app/src/pages/Settings.jsx:31`
-- **Fluxo**: Permite configurar e salvar `nexomente_embedded_path` (padrão `./electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf`) validando via `embeddedService.checkStatus()`.
-- **Usa**: `serviço: embeddedService`, `ai-provider`
+### NÓ: Configurações - Visão Básica Limpa & Modo Foco Total (Avançado)
+- **Arquivo**: `app/src/pages/Settings.jsx` (`BasicSettingsView.jsx`, `AdvancedSettingsFocusView.jsx`)
+- **Fluxo**: Abre por padrão em `BasicSettingsView.jsx` (Perfil, Aparência, Idioma, Lembretes e botão `Avançado`). Ao clicar em `Avançado`, `useUIStore.openAdvancedSettings()` oculta `Sidebar`, `Header`, `BottomNav` e `AICopilotDrawer` em `App.jsx` e renderiza `AdvancedSettingsFocusView.jsx` sem abas (com acordeões expansíveis e retorno exclusivo pela seta `←` no canto superior esquerdo ou `Escape`).
+- **Usa**: `ui-store`, `i18n-engine`, `AIProviderSettings`, `FSRSSettings`, `DataBackupSettings`, `ShortcutsReference`
+- **Afeta**: Isolamento visual e cognitivo das preferências essenciais vs. configurações avançadas.
+
+### NÓ: Configurações - Motor Interno GGUF & Provedor IA
+- **Arquivo**: `app/src/components/settings/AIProviderSettings.jsx`
+- **Fluxo**: Acessível dentro do Modo Foco Avançado (`AdvancedSettingsFocusView.jsx`); configura provedor ativo (`embedded`/`http`), presets, endpoint, API key (sempre resetada para mascarada ao sair) e caminho `nexomente_embedded_path` (`gemma-4-E2B-it-GGUF`).
+- **Usa**: `serviço: embeddedService`, `ai-provider`, `AIPerformancePanel`
 - **Afeta**: Seleção do motor ativo e validação de modelos locais antes do uso nas ferramentas de IA.
 
-### NÓ: Configurações - Reset de Fábrica com Confirmação Dupla
-- **Arquivo**: `app/src/pages/Settings.jsx:48`
-- **Fluxo**: Clique em "Apagar Tudo" → modal de perigo exige digitar a palavra exata `"CONFIRMAR"` → botão de exclusão é liberado → limpeza de `localStorage('nexomente_db')`, reinicialização das tabelas SQLite WASM e recarga de página.
+### NÓ: Configurações - Dados, Backup & Reset com Confirmação Dupla
+- **Arquivo**: `app/src/components/settings/DataBackupSettings.jsx`
+- **Fluxo**: Acessível dentro do Modo Foco Avançado; exportar/restaurar backup JSON+SQLite ou acionar Zona de Perigo → modal crítico exige digitar `"CONFIRMAR"` (com prioridade de `Escape` sobre a saída do foco) → `purgeAllStorage()` → reload.
 - **Usa**: `db-store`, `window.location.reload`
-- **Afeta**: Purga total de dados de notas, matérias, sessões e flashcards.
+- **Afeta**: Purga total ou parcial de dados de notas, matérias, sessões e flashcards.
 
 ---
 

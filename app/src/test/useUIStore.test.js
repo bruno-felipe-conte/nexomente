@@ -8,6 +8,7 @@ describe('useUIStore', () => {
       sidebarOpen: true,
       loadingGlobal: false,
       activeTab: 'dashboard',
+      advancedSettingsOpen: false,
       onboardingCompleted: false,
       userName: 'Visitante'
     });
@@ -55,5 +56,23 @@ describe('useUIStore', () => {
 
     useUIStore.getState().setPendingNoteAction(null);
     expect(useUIStore.getState().pendingNoteAction).toBeNull();
+  });
+
+  it('gerencia advancedSettingsOpen e reseta automaticamente ao sair de settings', () => {
+    useUIStore.getState().setActiveTab('settings');
+    useUIStore.getState().openAdvancedSettings();
+    expect(useUIStore.getState().advancedSettingsOpen).toBe(true);
+
+    // Permanecer em settings mantém o modo foco
+    useUIStore.getState().setActiveTab('settings');
+    expect(useUIStore.getState().advancedSettingsOpen).toBe(true);
+
+    // Trocar para qualquer outra aba fecha automaticamente o modo foco
+    useUIStore.getState().setActiveTab('dashboard');
+    expect(useUIStore.getState().advancedSettingsOpen).toBe(false);
+
+    useUIStore.getState().openAdvancedSettings();
+    useUIStore.getState().closeAdvancedSettings();
+    expect(useUIStore.getState().advancedSettingsOpen).toBe(false);
   });
 });

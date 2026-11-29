@@ -1,0 +1,292 @@
+import React, { useState, useRef, useEffect } from 'react';
+import PropTypes from 'prop-types';
+import { Database, Trash2, Download, Upload, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import toast from 'react-hot-toast';
+import Card from '../ui/Card';
+import { purgeAllStorage, saveSnapshotToIndexedDB, loadSnapshotFromIndexedDB } from '../../infra/db/DatabaseAdapter';
+import { getDB, useDBStore } from '../../store/useDBStore';
+
+export default function DataBackupSettings({ onModalOpenChange }) {
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteType, setDeleteType] = useState(null);
+  const [confirmText, setConfirmText] = useState('');
+  const fileInputRef = useRef(null);
+
+  const openModal = (type) => {
+    setDeleteType(type);
+    setConfirmText('');
+    setShowDeleteModal(true);
+    onModalOpenChange?.(true);
+  };
+
+  const closeModal = () => {
+    setShowDeleteModal(false);
+    setConfirmText('');
+    onModalOpenChange?.(false);
+  };
+
+  useEffect(() => {
+    if (!showDeleteModal) return undefined;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setShowDeleteModal(false);
+        setConfirmText('');
+        onModalOpenChange?.(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc, true);
+    return () => window.removeEventListener('keydown', handleEsc, true);
+  }, [showDeleteModal, onModalOpenChange]);
+
+  const handleBackup = async () => {
+    try {
+      let base64 = localStorage.getItem('nexomente_db') || '';
+
+      const db = getDB();
+      if (db && typeof db.export === 'function') {
+        const bytes = db.export();
+        const chunkSize = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        base64 = btoa(binary);
+      } else {
+        const idbBytes = await loadSnapshotFromIndexedDB();
+        if (idbBytes && idbBytes.byteLength > 0) {
+          const chunkSize = 0x8000;
+          let binary = '';
+          for (let i = 0; i < idbBytes.length; i += chunkSize) {
+            binary += String.fromCharCode.apply(null, idbBytes.subarray(i, i + chunkSize));
+          }
+          base64 = btoa(binary);
+        }
+      }
+
+      const notas = useDBStore.getState().Notas?.getAll?.() || [];
+      const flashcards = useDBStore.getState().Flashcards?.getAll?.() || [];
+      const materias = useDBStore.getState().Materias?.getAll?.() || [];
+      const pastas = useDBStore.getState().Pastas?.getAll?.() || [];
+
+      const backupPayload = {
+        app: 'NexoMente',
+        version: '1.0.0',
+        exportedAt: new Date().toISOString(),
+        timestamp: Date.now(),
+        sqliteBase64: base64,
+        notas,
+        flashcards,
+        materias,
+        pastas,
+      };
+
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nexomente_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Backup exportado com sucesso!');
+    } catch {
+      toast.error('Erro ao gerar backup');
+    }
+  };
+
+  const handleRestaurarBackup = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const rawContent = event.target?.result;
+        if (!rawContent || typeof rawContent !== 'string') {
+          throw new Error('Arquivo vazio ou ilegível');
+        }
+
+        let parsed;
+        try {
+          parsed = JSON.parse(rawContent);
+        } catch {
+          parsed = { sqliteBase64: rawContent.trim().replace(/^"|"$/g, '') };
+        }
+
+        if (parsed?.sqliteBase64) {
+          const base64 = parsed.sqliteBase64;
+          localStorage.setItem('nexomente_db', base64);
+          localStorage.setItem('nexomente_db_updated_at', String(Date.now() + 5000));
+
+          try {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+              bytes[i] = binary.charCodeAt(i);
+            }
+            await saveSnapshotToIndexedDB(bytes, { updatedAt: Date.now() + 5000 });
+          } catch {
+            // Espelhamento em IndexedDB é melhor esforço após gravar localStorage
+          }
+        } else if (Array.isArray(parsed?.notas)) {
+          localStorage.setItem('nexomente_notas', JSON.stringify(parsed.notas));
+        }
+
+        toast.success('Backup restaurado com sucesso! Reiniciando ecossistema...');
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      } catch {
+        toast.error('Falha ao restaurar backup: arquivo corrompido');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleReset = async (type) => {
+    if (confirmText !== 'CONFIRMAR') {
+      toast.error('Digite CONFIRMAR para autorizar a exclusão');
+      return;
+    }
+
+    if (type === 'all') {
+      await purgeAllStorage();
+      window.location.reload();
+    } else {
+      const keysToKeep = [
+        'nexomente_gemini_key',
+        'nexomente_user_name',
+        'nexomente_notif_study',
+        'nexomente_ai_provider',
+        'nexomente_embedded_path',
+        'nexomente_locale',
+        'nexomente_fsrs_config',
+      ];
+      const kept = keysToKeep.map((k) => ({ k, v: localStorage.getItem(k) }));
+      await purgeAllStorage();
+      kept.forEach((item) => {
+        if (item.v) localStorage.setItem(item.k, item.v);
+      });
+      toast.success('Dados de estudo limpos');
+      setTimeout(() => window.location.reload(), 1000);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="bg-nx-depth/40 border-nx-border p-5 flex flex-col gap-4">
+          <Database size={22} className="text-nx-secondary" />
+          <div>
+            <p className="text-sm font-bold text-nx-bright">Exportar / Restaurar Backup</p>
+            <p className="text-xs text-nx-dim mt-1">Gera ou restaura um arquivo JSON com todas as suas notas e flashcards.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleBackup}
+              className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
+            >
+              <Download size={14} /> Baixar Backup
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
+            >
+              <Upload size={14} /> Restaurar Backup
+            </button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleRestaurarBackup}
+              accept=".json"
+              className="hidden"
+            />
+          </div>
+        </Card>
+
+        <Card className="bg-nx-depth/40 border-nx-border p-5 flex flex-col gap-4">
+          <Trash2 size={22} className="text-nx-error" />
+          <div>
+            <p className="text-sm font-bold text-nx-bright">Zona de Perigo</p>
+            <p className="text-xs text-nx-dim mt-1">Ações de exclusão permanente sobre o banco de dados.</p>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => openModal('soft')}
+              className="px-4 py-2.5 bg-nx-error-bg text-nx-error hover:bg-nx-error hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer"
+            >
+              Limpar Dados
+            </button>
+            <button
+              type="button"
+              onClick={() => openModal('all')}
+              className="px-4 py-2.5 border border-nx-error/30 text-nx-error hover:bg-nx-error-bg rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer"
+            >
+              Reset Total
+            </button>
+          </div>
+        </Card>
+      </div>
+
+      {/* Modal de Confirmação Crítica */}
+      <AnimatePresence>
+        {showDeleteModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmação de exclusão permanente"
+            className="fixed inset-0 z-[150] flex items-center justify-center p-6 backdrop-blur-xl bg-black/60"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="bg-nx-surface w-full max-w-md rounded-3xl border border-nx-error/30 shadow-2xl p-8 text-center space-y-5"
+            >
+              <div className="w-16 h-16 bg-nx-error-bg rounded-2xl flex items-center justify-center mx-auto text-nx-error mb-2">
+                <AlertTriangle size={32} />
+              </div>
+              <h2 className="text-xl font-serif font-bold text-nx-bright">Ação Crítica</h2>
+              <p className="text-xs text-nx-dim">
+                Esta ação irá apagar seus dados permanentemente. Digite{' '}
+                <strong className="text-nx-error font-mono font-black">CONFIRMAR</strong> para prosseguir.
+              </p>
+              <input
+                type="text"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                placeholder="Digite CONFIRMAR..."
+                className="w-full bg-nx-depth border border-nx-error/30 rounded-xl px-4 py-2.5 text-center text-xs font-mono text-nx-error font-bold uppercase tracking-widest focus:outline-none focus:border-nx-error"
+              />
+              <div className="flex flex-col gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={confirmText !== 'CONFIRMAR'}
+                  onClick={() => handleReset(deleteType)}
+                  className="w-full py-3 bg-nx-error text-white rounded-xl font-black text-[11px] uppercase tracking-widest hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Sim, Confirmar Exclusão
+                </button>
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="w-full py-3 bg-nx-depth text-nx-bright border border-nx-border rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-nx-overlay transition-all cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+DataBackupSettings.propTypes = {
+  onModalOpenChange: PropTypes.func,
+};

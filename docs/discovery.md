@@ -1,16 +1,18 @@
-# Discovery do Ciclo 9: Higienização Segura do Repositório & Atualização do README
+# Discovery do Ciclo 10: Configurações Básicas (Visão Limpa) & Modo Foco Total (Avançado)
 
 ## Decisões Aprovadas (Modo `/auto-process` com opções ⭐ recomendadas 1A, 2A, 3A, 4A)
-- **1A (Escopo Completo de Higienização):** Limpeza de artefatos obsoletos rastreados no Git (Pacotes 1, 2 e `.github/impeccable`) e builds/caches locais (`dist-electron/`, `dist/`, `coverage/`, pastas ocultas duplicadas), preservando 100% dos ativos funcionais (`gemma-4-E2B-it-GGUF/`, `model.zip`, `public/fonts/`, `verificar-mapa.js`, `.github/workflows/ci.yml`).
-- **2A (Preservar `docs/especificacoes/`):** Remoção de logs históricos, referências antigas de Whisper e relatórios temporários (`PROJECT.md`, `TEST_INFRA.md`, `*LEARNHARNESS*`, `.planning/`), mantendo `docs/especificacoes/` como consulta técnica.
-- **3A (Pastas Ocultas Locais):** Remoção das cópias locais duplicadas de ferramentas/plugins (`.agent`, `.agents`, `.claude`, `.codex`, `.cursor`, `.gemini`, `graphify-out`).
-- **4A (Preservar Código Legado Coberto por Regressão):** Manutenção temporária de `Study.jsx`, `AIChat.jsx`, `Statistics.jsx`, `Onboarding.jsx`, `useWhisper.js`, `whisper.worker.js` e `assets/models/Xenova/whisper-small/` para garantir 100% dos 455 testes verdes sem alterar escopo funcional.
+- **1A (Básico vs. Avançado):** Tela principal limpa com Perfil, Aparência (Tema), Idioma, Lembretes de Revisão e botão `"Avançado"`. Itens técnicos (IA Local/Nuvem, FSRS, Dados & Backup / Reset e Atalhos) movidos para o Modo Avançado.
+- **2A (Organização Interna sem Abas):** Blocos expansíveis/acordeões independentes em coluna única (`max-w-3xl mx-auto`), sem barra de abas; seção Inteligência Artificial aberta por padrão.
+- **3A (Topo 100% Puro no Modo Avançado):** Ao clicar em `"Avançado"`, `Sidebar`, `Header`, `BottomNav`, `AICopilotDrawer` e abas somem; resta apenas barra superior fixa (`WebkitAppRegion: 'drag'`) com botão único de seta para a esquerda (`←`) no canto superior esquerdo.
+- **4A (`Escape` como Saída Secundária):** Pressionar `Escape` fecha o Modo Avançado, exceto quando o modal crítico `CONFIRMAR` estiver aberto (fecha o modal primeiro).
 
 ## Requisitos & Matriz de Rastreabilidade
 | ID | Requisito | Etapa | Teste / Evidência | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| **RF-01** | Atualizar `README.md` com design showcase e mover `preview-all-screens.png` para `docs/assets/` | Ciclo 9 | `test -f docs/assets/preview-all-screens.png` + `README.md` | ✅ Concluído |
-| **RF-02** | Remover lixo óbvio, `vosk/temp`, `llama-3.2-1b.gguf`, `electron-builder.yml` e prints antigos | Ciclo 9 | Auditoria de árvore + `vite build` | ✅ Concluído |
-| **RF-03** | Remover 13 scripts mortos, código órfão (`db.js`, `RecitacaoSettings.jsx`), ADRs duplicados e docs obsoletos | Ciclo 9 | `npm run mapa:check` + `vitest run` | ✅ Concluído |
-| **RF-04** | Remover `.github/skills\|agents\|hooks` (`impeccable`), pastas ocultas locais e builds `dist-electron/` | Ciclo 9 | `.github/workflows/ci.yml` preservado | ✅ Concluído |
-| **RNF-01** | Preservar 100% dos módulos vivos, modelos (`gemma-4`, `vosk/model.zip`), 0 erros ESLint e 455 testes verdes | Ciclo 9 | `eslint` (0 erros) + `vitest run` (44/44, 455/455) | ✅ Concluído |
+| **RF-01** | Visão básica limpa sem abas nem campos técnicos expostos | Ciclo 10 | `settingsFocusMode.test.jsx` | ✅ Concluído |
+| **RF-02** | Entrada em Modo Foco Total oculta `Sidebar`, `Header`, `BottomNav` e `AICopilotDrawer` | Ciclo 10 | `settingsFocusMode.test.jsx` | ✅ Concluído |
+| **RF-03** | Saída exclusiva pela seta `←` no canto superior esquerdo (e `Esc`) restaura shell e Básico | Ciclo 10 | `settingsFocusMode.test.jsx` | ✅ Concluído |
+| **RF-04** | Isolamento de atalhos globais (`Ctrl+1..0`, `Ctrl+B`, `Alt+←/→`) durante Foco Total | Ciclo 10 | `settingsFocusMode.test.jsx` + `useUIStore.test.js` | ✅ Concluído |
+| **RF-05** | Preservação integral de IA, FSRS, Backup/Restore e Reset `CONFIRMAR` no Avançado | Ciclo 10 | `settingsEmpirical.test.jsx` + `settingsFocusMode.test.jsx` | ✅ Concluído |
+| **RNF-01** | API Key reseta para mascarada (`type="password"`) ao sair do Modo Avançado | Ciclo 10 | `settingsFocusMode.test.jsx` | ✅ Concluído |
+| **RNF-02** | Mapa sincronizado, 0 erros ESLint, `vite build` verde e 100% suíte Vitest + README com prints reais | Ciclo 10 | `mapa:check`, `eslint`, `vite build`, `vitest`, 4 prints reais | ✅ Concluído |

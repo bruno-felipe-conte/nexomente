@@ -56,7 +56,10 @@ function App() {
     activeTab: currentPage,
     setActiveTab: setCurrentPage,
     setPendingNoteAction,
+    advancedSettingsOpen,
   } = useUIStore();
+
+  const isImmersiveSettingsFocus = currentPage === "settings" && advancedSettingsOpen;
 
   const [isCopilotOpen, setIsCopilotOpen] = useState(() => {
     if (typeof window !== "undefined") {
@@ -88,6 +91,10 @@ function App() {
       }
     };
     const handleToggleCopilot = (e) => {
+      const uiState = useUIStore.getState();
+      if (uiState.activeTab === "settings" && uiState.advancedSettingsOpen) {
+        return;
+      }
       if (e?.detail?.open !== undefined) {
         setIsCopilotOpen(Boolean(e.detail.open));
       } else {
@@ -147,6 +154,7 @@ function App() {
       "0": "settings",
     };
     const handler = (e) => {
+      if (isImmersiveSettingsFocus) return;
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n") {
         e.preventDefault();
         setPendingNoteAction({ action: "create" });
@@ -178,7 +186,7 @@ function App() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [toggleSidebar, setCurrentPage, setPendingNoteAction, pageIndex]);
+  }, [toggleSidebar, setCurrentPage, setPendingNoteAction, pageIndex, isImmersiveSettingsFocus]);
 
   if (loadingGlobal) {
     return (
@@ -217,21 +225,25 @@ function App() {
         }}
       />
 
-      <Sidebar
-        isOpen={sidebarOpen}
-        currentPage={currentPage}
-        onNavigate={setCurrentPage}
-        onCloseMobile={toggleSidebar}
-        className="z-[100]"
-      />
+      {!isImmersiveSettingsFocus && (
+        <Sidebar
+          isOpen={sidebarOpen}
+          currentPage={currentPage}
+          onNavigate={setCurrentPage}
+          onCloseMobile={toggleSidebar}
+          className="z-[100]"
+        />
+      )}
 
       <div className="flex flex-col flex-1 min-w-0 relative h-full overflow-hidden">
-        <Header
-          title={currentPage}
-          onToggleSidebar={toggleSidebar}
-          onNavigate={setCurrentPage}
-          onToggleCopilot={() => setIsCopilotOpen((v) => !v)}
-        />
+        {!isImmersiveSettingsFocus && (
+          <Header
+            title={currentPage}
+            onToggleSidebar={toggleSidebar}
+            onNavigate={setCurrentPage}
+            onToggleCopilot={() => setIsCopilotOpen((v) => !v)}
+          />
+        )}
 
         <main
           id="main-content"
@@ -250,14 +262,18 @@ function App() {
           </ErrorBoundary>
         </main>
 
-        <BottomNav currentPage={currentPage} onNavigate={setCurrentPage} />
+        {!isImmersiveSettingsFocus && (
+          <BottomNav currentPage={currentPage} onNavigate={setCurrentPage} />
+        )}
       </div>
 
       {/* Copiloto Neural Global (Slide-over Drawer) */}
-      <AICopilotDrawer
-        isOpen={isCopilotOpen}
-        onClose={() => setIsCopilotOpen(false)}
-      />
+      {!isImmersiveSettingsFocus && (
+        <AICopilotDrawer
+          isOpen={isCopilotOpen}
+          onClose={() => setIsCopilotOpen(false)}
+        />
+      )}
     </div>
   );
 }

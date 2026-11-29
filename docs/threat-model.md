@@ -1,8 +1,8 @@
-# Threat Model — Ciclo 9: Higienização Segura do Repositório
+# Threat Model — Ciclo 10: Configurações Básicas & Modo Foco Avançado
 
 | Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
 | :--- | :--- | :---: | :--- |
-| **Exclusão acidental de modelo de IA/voz ou script de CI** | Denial of Service / Availability | Alto | Whitelist explícita de Zona Protegida verificada antes e depois da exclusão (`gemma-4-E2B-it-GGUF`, `vosk/model.zip`, `verificar-mapa.js`, `ci.yml`). |
-| **Quebra silenciosa de testes ou build após remoção** | Integrity / Availability | Médio | Execução obrigatória de `npm run mapa:check`, `eslint`, `vite build` e toda a suíte `vitest run` (455 testes) após a limpeza. |
-| **Link de imagem quebrado no `README.md`** | Integrity | Baixo | Migração prévia de `prototypes/preview-all-screens.png` para `docs/assets/preview-all-screens.png` com verificação `test -f`. |
-| **Perda irreversível de arquivo histórico** | Repudiation / Availability | Baixo | Todo item rastreado no Git permanece recuperável via tag `e8-fechada` (`git checkout e8-fechada -- <caminho>`); `git push` não é executado automaticamente. |
+| **Usuário preso no modo fullscreen sem navegação** | Denial of Service | Médio | `advancedSettingsOpen` nunca é persistido em `localStorage`, reseta no unmount de `Settings` e em `setActiveTab(tab !== 'settings')`; retorno via seta `←` fixa (`sticky top-0 z-40`) + `Escape`. |
+| **Janela Electron (`frame: false`) sem área de arraste** | Denial of Service | Baixo | Barra superior minimalista em `AdvancedSettingsFocusView.jsx` aplica `WebkitAppRegion: 'drag'` na faixa e `no-drag` no botão `←`. |
+| **Exposição residual da chave de API em texto claro** | Information Disclosure | Médio | `showApiKey` sempre inicia `false` em `AIProviderSettings.jsx`; desmontar ao sair pela seta `←` garante remascaramento imediato. |
+| **Fechamento acidental durante confirmação destrutiva** | Tampering / Safety | Baixo | Listener de `Escape` em `DataBackupSettings.jsx` fecha o modal `CONFIRMAR` primeiro (`stopPropagation`) antes de permitir sair do modo Avançado. |

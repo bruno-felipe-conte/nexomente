@@ -29,6 +29,7 @@ export const useUIStore = create((set) => ({
 
   // Navegação
   activeTab: initialUrlTab || 'dashboard',
+  advancedSettingsOpen: false,
 
   // Onboarding
   onboardingCompleted: Boolean(initialUrlTab) || localStorage.getItem('nexomente_onboarding_done') === 'true',
@@ -90,7 +91,13 @@ export const useUIStore = create((set) => ({
       return { sidebarPinned: next };
     }),
 
-  setActiveTab: (tab) => set({ activeTab: tab }),
+  setActiveTab: (tab) => set((state) => ({
+    activeTab: tab,
+    advancedSettingsOpen: tab === 'settings' ? state.advancedSettingsOpen : false,
+  })),
+  setAdvancedSettingsOpen: (open) => set({ advancedSettingsOpen: Boolean(open) }),
+  openAdvancedSettings: () => set({ advancedSettingsOpen: true }),
+  closeAdvancedSettings: () => set({ advancedSettingsOpen: false }),
 
   completeOnboarding: () => {
     localStorage.setItem('nexomente_onboarding_done', 'true');

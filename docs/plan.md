@@ -1,17 +1,15 @@
-# Plano de Implementação — Ciclo 9: Higienização Segura & Novo README
+# Plano de Implementação — Ciclo 10: Configurações Básicas & Modo Foco Avançado
 
 ## Tarefas Atômicas
-1. **Showcase & Pacote 1:**
-   - Mover `prototypes/preview-all-screens.png` para `docs/assets/preview-all-screens.png` e atualizar referência no `README.md`.
-   - Remover `prototypes/`, `public/models/vosk/temp/`, `electron/models/llama-3.2-1b.gguf`, `electron-builder.yml` e `scripts/__pycache__/`.
-2. **Pacote 2 & Sincronia do Mapa:**
-   - Remover os 13 scripts mortos em `scripts/` (preservando `scripts/verificar-mapa.js`).
-   - Remover código órfão com 0 imports e 0 testes (`app/src/lib/db.js`, `app/src/components/settings/RecitacaoSettings.jsx`).
-   - Remover ADRs duplicados (`0001-ai-local-offline.md`, `0002-estado-global-zustand.md`) e docs obsoletos (preservando `docs/especificacoes/`).
-   - Limpar `pontos_orfaos` em `docs/mapa.json` e `docs/MAPA.md`.
-3. **Pacotes 3 & 4:**
-   - Remover `.github/skills/`, `.github/agents/`, `.github/hooks/` (preservando `ci.yml` e `dependabot.yml`).
-   - Remover diretórios locais ignorados (`.agent`, `.agents`, `.claude`, `.codex`, `.cursor`, `.gemini`, `graphify-out`, `dist-electron`, `dist`, `coverage`).
-4. **Verificação & Selamento (`/check` + `/act`):**
-   - Validar Zona Protegida, `npm run mapa:check`, `npx eslint app/src/ electron/ --quiet`, `npx vite build` e `npx vitest run --maxWorkers=2`.
-   - Gerar `docs/retro/ciclo-9.md`, consolidar commit e selar tag `e9-fechada` (sem `git push`).
+1. **ADR & Contrato de Estado (`useUIStore.jsx`, `App.jsx`):**
+   - Criar `docs/adr/0007-configuracoes-basicas-e-modo-foco-avancado.md`.
+   - Adicionar `advancedSettingsOpen`, `openAdvancedSettings`, `closeAdvancedSettings` e auto-reset em `setActiveTab`.
+   - Condicionar `Sidebar`, `Header`, `BottomNav`, `AICopilotDrawer` e atalhos globais em `App.jsx` a `!isImmersiveSettingsFocus`.
+2. **Modularização (`app/src/components/settings/` & `Settings.jsx`):**
+   - Extrair `AIProviderSettings.jsx`, `DataBackupSettings.jsx` e `ShortcutsReference.jsx`.
+   - Criar `BasicSettingsView.jsx` e `AdvancedSettingsFocusView.jsx` (acordeões sem abas, slot `ADVANCED_SECTIONS`, topo puro com seta `←`).
+   - Refatorar `Settings.jsx` com `FEATURE_ADVANCED_FOCUS_MODE = true` e cleanup no unmount.
+3. **Testes, Mapa & Verificação:**
+   - Adaptar `settingsEmpirical.test.jsx`, criar `settingsFocusMode.test.jsx` e expandir `useUIStore.test.js`.
+   - Atualizar `docs/MAPA.md` e `docs/mapa.json`.
+   - Validar testes focados, `npm run mapa:check`, `eslint --quiet`, `vite build` e suíte completa Vitest.

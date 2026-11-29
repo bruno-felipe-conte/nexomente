@@ -13,6 +13,7 @@
         "app/src/components/layout/Sidebar.jsx",
         "app/src/components/layout/Header.jsx",
         "app/src/components/settings/GeneralSettings.jsx",
+        "app/src/components/settings/BasicSettingsView.jsx",
         "app/src/pages/Dashboard.jsx",
         "app/src/pages/Poemas.jsx",
         "app/src/pages/Flashcards.jsx",
@@ -60,7 +61,8 @@
         "app/src/components/ai/AICopilotDrawer.jsx",
         "app/src/pages/AIChat.jsx",
         "app/src/pages/Graph.jsx",
-        "app/src/pages/Settings.jsx"
+        "app/src/pages/Settings.jsx",
+        "app/src/components/settings/AIProviderSettings.jsx"
       ],
       "impacto_falha": "Chat neural, geração de simulados, sugestão de tags e resumos deixam de responder."
     },
@@ -111,6 +113,8 @@
         "app/src/pages/Graph.jsx",
         "app/src/pages/Statistics.jsx",
         "app/src/pages/Settings.jsx",
+        "app/src/components/settings/BasicSettingsView.jsx",
+        "app/src/components/settings/AdvancedSettingsFocusView.jsx",
         "app/src/pages/Onboarding.jsx"
       ],
       "impacto_falha": "O roteamento do app para de responder, atalhos de navegação e deep links entre telas falham."
@@ -143,6 +147,7 @@
       "usado_por": [
         "app/src/hooks/sm2.js",
         "app/src/components/settings/FSRSSettings.jsx",
+        "app/src/components/settings/AdvancedSettingsFocusView.jsx",
         "app/src/pages/Settings.jsx"
       ],
       "impacto_falha": "Intervalos dinâmicos do Anki SRS deixam de sincronizar com a retenção configurada pelo usuário."
@@ -408,19 +413,19 @@
     },
     {
       "id": "settings-test-api-key",
-      "nome": "Configurações - Motor Interno GGUF",
-      "arquivo": "app/src/pages/Settings.jsx",
-      "linha": 31,
-      "fluxo": "Configuração do caminho do modelo interno nexomente_embedded_path (padrão gemma-4-E2B-it-GGUF) validando via embeddedService.checkStatus()",
+      "nome": "Configurações - Motor Interno GGUF & Provedor IA",
+      "arquivo": "app/src/components/settings/AIProviderSettings.jsx",
+      "linha": 18,
+      "fluxo": "Acessado via Modo Foco Avançado (AdvancedSettingsFocusView): configuração do provedor ativo (embedded/http), presets, API key mascarada e caminho GGUF (gemma-4-E2B-it-GGUF)",
       "usa": ["ai-provider"],
       "afeta": ["Settings", "AIChat"]
     },
     {
       "id": "settings-reset-factory",
-      "nome": "Configurações - Reset de Fábrica com Confirmação Dupla",
-      "arquivo": "app/src/pages/Settings.jsx",
-      "linha": 48,
-      "fluxo": "Clique em Apagar Tudo -> modal exige digitar CONFIRMAR -> limpeza de localStorage -> reinicialização do SQLite -> reload",
+      "nome": "Configurações - Dados, Backup & Reset com Confirmação Dupla",
+      "arquivo": "app/src/components/settings/DataBackupSettings.jsx",
+      "linha": 8,
+      "fluxo": "Acessado via Modo Foco Avançado: exportar/restaurar backup JSON+SQLite ou Reset Total -> modal exige digitar CONFIRMAR -> purgeAllStorage -> reload",
       "usa": ["db-store"],
       "afeta": ["Notas", "Flashcards", "Study", "Settings", "Dashboard"]
     },

@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/React_18_+_Vite_8-4F46E5?style=for-the-badge&logo=vite&logoColor=white" alt="React 18 + Vite 8" />
   <img src="https://img.shields.io/badge/SQLite-Dual_Engine-5E7863?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite Dual Engine" />
   <img src="https://img.shields.io/badge/IA-Local_GGUF_%2B_Cloud-B88A2E?style=for-the-badge" alt="LLM Local GGUF + Cloud" />
-  <img src="https://img.shields.io/badge/Testes-455_Verdes-16A34A?style=for-the-badge&logo=vitest&logoColor=white" alt="455 Testes Verdes" />
+  <img src="https://img.shields.io/badge/Testes-460_Verdes-16A34A?style=for-the-badge&logo=vitest&logoColor=white" alt="460 Testes Verdes" />
   <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-334155?style=for-the-badge" alt="Licença MIT" />
 </p>
 
@@ -32,9 +32,28 @@
 
 <br />
 
-<img src="./docs/assets/preview-all-screens.png" alt="Visão geral das interfaces do NexoMente: Dashboard, Dojo de Recitação, Flashcards FSRS e Grafo Neural" width="100%" />
-
-<sub><em>Preview conceitual das superfícies cognitivas do NexoMente: Dashboard, Dojo de Oratória, FSRS e Grafo de Conhecimento.</em></sub>
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/assets/screen-dashboard.png" alt="Dashboard Editorial do NexoMente" width="100%" /><br />
+      <sub><strong>Dashboard Editorial</strong> — Telemetria, revisões e consistência</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/assets/screen-notes-copilot.png" alt="Editor TipTap com Copiloto Neural" width="100%" /><br />
+      <sub><strong>Notas TipTap + Copiloto Neural</strong> — Streaming SSE, Voz HD e Tutor Socrático</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/assets/screen-graph.png" alt="Grafo de Conhecimento Cósmico 2D" width="100%" /><br />
+      <sub><strong>Grafo de Conhecimento Cósmico</strong> — Canvas 2D nativo e clusters</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/assets/screen-settings.png" alt="Configurações Simplificadas com acesso ao Modo Foco Avançado" width="100%" /><br />
+      <sub><strong>Configurações Limpas</strong> — Essencial no dia a dia + Modo Foco Avançado</sub>
+    </td>
+  </tr>
+</table>
 
 </div>
 
@@ -128,7 +147,7 @@ O NexoMente opera um **roteador unificado de IA** que garante soberania offline 
 ```mermaid
 flowchart TD
     subgraph UI["Camada de Interface (React 18 + Tailwind + Framer Motion)"]
-        PAGES["Dashboard • Notas (TipTap) • Flashcards • Grafo • Dojo • Configurações"]
+        PAGES["Dashboard • Notas (TipTap) • Flashcards • Grafo • Dojo • Configurações (Básico + Foco Avançado)"]
         SHELL["Header (Omnibar Ctrl+K + Pomodoro) • Sidebar • BottomNav • Copiloto (Ctrl+J)"]
         THEME["Temas Papel e Café / Café Torrado • Fontes Locais WOFF2 • i18n (PT/EN/ES)"]
     end
@@ -162,6 +181,7 @@ flowchart TD
 - **Duplo Tema Editorial:** Alterne instantaneamente entre **Papel & Café** (*Vanilla-Reader* diurno, pensado para longas sessões de leitura) e **Café Torrado** (modo noturno aconchegante), usando tokens semânticos `--nx-*`.
 - **Tipografia Local (Zero Chamadas Externas):** Fontes **Plus Jakarta Sans**, **Lora** e **JetBrains Mono** servidas localmente em `.woff2` com `font-display: swap` para carregamento imediato e privacidade total.
 - **Internacionalização Nativa (i18n):** Dicionários completos em **Português (`pt-BR`)**, **English (`en-US`)** e **Español (`es-ES`)**.
+- **Configurações Simplificadas & Modo Foco Total:** Visão principal limpa apenas com o essencial (*Perfil*, *Tema*, *Idioma* e *Lembretes*); ao clicar em **Avançado**, toda a interface auxiliar e abas desaparecem para foco absoluto em acordeões técnicos (IA, FSRS, Backup/Reset e Atalhos), com retorno único pela seta `←` no canto superior esquerdo ou `Esc`.
 
 ### 🧬 Evolução do Companheiro Tamagotchi (30 Níveis)
 
@@ -185,6 +205,7 @@ flowchart TD
 | `Ctrl + B` / `Cmd + B` | Recolher ou expandir **Sidebar** | Global |
 | `Ctrl + 1..0` | Navegação rápida entre seções do aplicativo | Global |
 | `Alt + ←` / `Alt + →` | Alternar entre páginas principais | Global |
+| `Esc` | Voltar do **Modo Foco Avançado** (ou fechar modal crítico ativo) | Configurações |
 | `Espaço` / `Enter` | Virar cartão (Frente ↔ Verso) | Flashcards FSRS |
 | `1`, `2`, `3`, `4` | Classificar revisão (*Errei*, *Difícil*, *Bom*, *Fácil*) | Flashcards FSRS |
 | `Z` | **Desfazer** última avaliação de flashcard (barra zero-CLS) | Flashcards FSRS |
@@ -199,7 +220,7 @@ flowchart TD
 
 | Versão | Cobertura de Testes | Linter | Barramento Nativo | Fontes | Arquitetura |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`v1.1.0`** | **455 testes** *(44 suítes)* | **0 erros ESLint** | **39 canais IPC** | **100% locais WOFF2** | **Offline-First** |
+| **`v1.1.0`** | **460 testes** *(45 suítes)* | **0 erros ESLint** | **39 canais IPC** | **100% locais WOFF2** | **Offline-First** |
 
 </div>
 
@@ -239,13 +260,13 @@ npm run dev:vite
 npm run dev
 ```
 
-> 💡 **Dica de Modelos Locais:** Para usar o motor GGUF embarcado offline, posicione seu arquivo `.gguf` (padrão esperado em `electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf`) ou configure o caminho desejado diretamente em **Configurações → Inteligência Artificial**.
+> 💡 **Dica de Modelos Locais:** Para usar o motor GGUF embarcado offline, posicione seu arquivo `.gguf` (padrão esperado em `electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf`) ou configure o caminho desejado diretamente em **Configurações → Avançado → Inteligência Artificial**.
 
 <details>
 <summary>🧪 Scripts de Testes, Qualidade e Build Desktop</summary>
 
 ```bash
-# Executar toda a suíte de testes (44 arquivos / 455 testes)
+# Executar toda a suíte de testes (45 arquivos / 460 testes)
 npm run test:run
 
 # Verificar integridade do mapa arquitetural (arquivos + 39 canais IPC)
@@ -277,8 +298,8 @@ nexomente/
 │   └── test/             # Suítes unitárias, integração, contratos e E2E (Tiers 1–4)
 ├── electron/             # Processo principal Electron 41, preload e handlers IPC (db, ai, audio, window)
 ├── public/fonts/         # Fontes locais WOFF2 (Plus Jakarta Sans, Lora, JetBrains Mono)
-├── docs/                 # MAPA.md, mapa.json, ADRs, threat-model e retrospectivas PDCA
-└── scripts/              # Verificador de integridade do mapa e utilitários de build
+├── docs/                 # MAPA.md, mapa.json, assets/, especificacoes/, ADRs, threat-model e retrospectivas PDCA
+└── scripts/              # verificar-mapa.js (validador de integridade do mapa e canais IPC)
 ```
 
 </details>
@@ -291,7 +312,7 @@ No **NexoMente**, privacidade não é uma configuração escondida — é a base
 
 - **Sem Servidor Central Obrigatório:** Suas notas, flashcards, histórico de sessões e grafo existem primeiro na sua máquina.
 - **Zero Chamadas Ocultas:** Até mesmo as fontes tipográficas e o reconhecimento de fala do Dojo operam localmente sem dependência externa.
-- **Seus Dados São Portáveis:** Exporte e restaure backups completos em JSON + SQLite diretamente pela aba **Dados & Backup** sempre que desejar.
+- **Seus Dados São Portáveis:** Exporte e restaure backups completos em JSON + SQLite diretamente em **Configurações → Avançado → Dados & Backup** sempre que desejar.
 - **Arquitetura Transparente:** Todas as fronteiras de módulos, canais IPC e decisões técnicas estão auditadas e sincronizadas em [`docs/MAPA.md`](./docs/MAPA.md) e [`docs/adr/`](./docs/adr/).
 
 <br />
