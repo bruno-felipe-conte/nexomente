@@ -28,3 +28,13 @@
 | **Execução de código remoto ou CDN na CSP (`unpkg.com` / `unsafe-eval`)** | Tampering / XSS | Alto | Removidos `unpkg.com`, Google Fonts e `'unsafe-eval'` (substituído por `'wasm-unsafe-eval'` para `sql.js`/`vosk`); `connect-src` liberado para `https:` de provedores LLM em nuvem. |
 | **Leitura de chaves de API em texto puro no `localStorage`** | Information Disclosure | Médio | `nexomente_ai_http_api_key` e `nexomente_gemini_key` cifrados via `secureStorage` (`enc:v1:` AES-GCM) com migração automática do legado. |
 | **Adulteração de `config.json`, divulgação de caminhos ou Path Traversal de modelo GGUF** | Tampering / Info Disclosure | Médio | `config:get/set` restritos a `ALLOWED_CONFIG_KEYS` (<= 64 KB), `app:getPath` restrito a `['userData','documents','downloads']`, e `resolveEmbeddedModelPath` confinado a diretórios permitidos. |
+
+---
+
+# Threat Model — Etapa E14: Tratamento Global de Erros & Exportação Diagnóstica
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Vazamento de chaves de API, tokens Bearer ou caminhos/PII em logs exportados** | Information Disclosure | Alto | `errorSanitizer.js` e `diagnosticsStorage.js` aplicam redação determinística (`sk-*`, `AIza*`, `gsk_*`, `Bearer`, `apiKey/token/secret/password`, `/home/*`, `/Users/*`, `C:\Users\*`) antes de persistir e antes de exportar JSON/Markdown; conteúdo de notas e cards nunca é serializado. |
+| **DoS por tempestade/loop de erros ou estouro de cota/disco** | Denial of Service | Médio | Cooldown de deduplicação (`15s` por `fingerprint`), guarda anti-recursão entre `log.error` e `errorCenter`, teto estrito de `500` registros / `30 dias`, truncamento de `message`/`stack`, fallback de cota no `localStorage` e rotação `errors.bak.jsonl` acima de `2 MB`. |
+| **Exposição de canais IPC arbitrários fora da allowlist no `preload.js`** | Elevation of Privilege | Alto | `on(channel, cb)` mantém allowlist estrita `ai:stream:*`; diagnóstico expõe apenas API fechada (`diagnosticsList`, `diagnosticsRecord`, `diagnosticsClear`, `onDiagnosticError`) com validação de schema e sanitização no Main. |

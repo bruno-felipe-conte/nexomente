@@ -8,27 +8,32 @@
  */
 import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
 import PropTypes from "prop-types";
-import { Toaster } from "react-hot-toast";
+import toast, { Toaster } from "react-hot-toast";
 import Sidebar from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
 import { useUIStore } from "./store/useUIStore";
 import ErrorBoundary from "./components/ErrorBoundary";
-import LevelUpOverlay from "./components/gamification/LevelUpOverlay";
 import BottomNav from "./components/layout/BottomNav";
 import { useTamagotchiStore } from "./store/useTamagotchiStore";
 import { useTranslation } from "./lib/i18n";
 import { initAppDefaults } from "./lib/bootstrap/appDefaults";
 import { useDBStore } from "./store/useDBStore";
+import {
+  ingestExternalError,
+  setErrorToastHandler,
+  syncElectronDiagnostics,
+} from "./core/errorCenter";
 
-// Code Splitting — cada página carrega só quando necessária (Tarefa 5.1)
+// Code Splitting — cada página e overlay pesado carrega só quando necessário
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Notas = lazy(() => import("./pages/Notas"));
 const Flashcards = lazy(() => import("./pages/Flashcards"));
 const Graph = lazy(() => import("./pages/Graph"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Poemas = lazy(() => import("./pages/Poemas"));
+const AICopilotDrawer = lazy(() => import("./components/ai/AICopilotDrawer"));
+const LevelUpOverlay = lazy(() => import("./components/gamification/LevelUpOverlay"));
 
-import AICopilotDrawer from "./components/ai/AICopilotDrawer";
 import PageSkeleton from "./components/ui/PageSkeleton";
 
 // Páginas reais navegáveis (Alt+←/→)
@@ -71,6 +76,19 @@ function App() {
     }
     return false;
   });
+  const [copilotMounted, setCopilotMounted] = useState(() => {
+    if (typeof window !== "undefined") {
+      return new URLSearchParams(window.location.search).get("copilot") === "open";
+    }
+    return false;
+  });
+  const [copilotLaunchDetail, setCopilotLaunchDetail] = useState(null);
+
+  useEffect(() => {
+    if (isCopilotOpen) {
+      setCopilotMounted(true);
+    }
+  }, [isCopilotOpen]);
 
   // Configurações Padrão de Inicialização desacopladas via bootstrap modular
   useLayoutEffect(() => {
@@ -79,6 +97,46 @@ function App() {
     if (useDBStore.getState().init) {
       useDBStore.getState().init();
     }
+  }, []);
+
+  // Diagnóstico global: sincroniza Electron Main e notifica erros relevantes com atalho
+  useEffect(() => {
+    syncElectronDiagnostics();
+    const unsubElectron = typeof window !== "undefined" && typeof window.electronAPI?.onDiagnosticError === "function"
+      ? window.electronAPI.onDiagnosticError((entry) => ingestExternalError(entry))
+      : null;
+
+    setErrorToastHandler((entry) => {
+      toast.custom(
+        (toastObj) => (
+          <div
+            role="alert"
+            className="max-w-md w-full bg-nx-overlay border border-nx-error/40 text-nx-bright rounded-2xl shadow-lg p-3.5 flex items-start gap-3"
+          >
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-nx-error">{entry.title}</p>
+              <p className="text-[11px] text-nx-dim mt-0.5 leading-snug">{entry.consequence}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(toastObj.id);
+                useUIStore.getState().openDiagnostics?.();
+              }}
+              className="px-2.5 py-1 rounded-lg bg-nx-surface border border-nx-border text-[11px] font-semibold text-nx-bright hover:border-nx-primary cursor-pointer shrink-0"
+            >
+              Ver detalhes
+            </button>
+          </div>
+        ),
+        { duration: 6000 }
+      );
+    });
+
+    return () => {
+      setErrorToastHandler(null);
+      if (typeof unsubElectron === "function") unsubElectron();
+    };
   }, []);
 
   // Event listeners para navegação
@@ -92,6 +150,9 @@ function App() {
       const uiState = useUIStore.getState();
       if (uiState.activeTab === "settings" && uiState.advancedSettingsOpen) {
         return;
+      }
+      if (e?.detail && (e.detail.note || e.detail.selectedSnippet || e.detail.initialPrompt)) {
+        setCopilotLaunchDetail(e.detail);
       }
       if (e?.detail?.open !== undefined) {
         setIsCopilotOpen(Boolean(e.detail.open));
@@ -195,7 +256,9 @@ function App() {
 
   return (
     <div className="flex h-full w-full nx-app-bg relative overflow-hidden text-nx-text selection:bg-nx-primary/30">
-      <LevelUpOverlay />
+      <Suspense fallback={null}>
+        <LevelUpOverlay />
+      </Suspense>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-nx-surface focus:text-nx-primary focus:rounded-br-lg"
@@ -241,7 +304,7 @@ function App() {
 
         <main
           id="main-content"
-          className="main-content flex-1 overflow-hidden focus:outline-none relative z-10 w-full min-h-0"
+          className={`main-content flex-1 overflow-hidden focus:outline-none relative z-10 w-full min-h-0 ${!isImmersiveSettingsFocus ? 'pb-16 lg:pb-0' : ''}`}
           tabIndex="-1"
         >
           <ErrorBoundary context={currentPage} key={currentPage}>
@@ -262,11 +325,14 @@ function App() {
       </div>
 
       {/* Copiloto Neural Global (Slide-over Drawer) */}
-      {!isImmersiveSettingsFocus && (
-        <AICopilotDrawer
-          isOpen={isCopilotOpen}
-          onClose={() => setIsCopilotOpen(false)}
-        />
+      {!isImmersiveSettingsFocus && (copilotMounted || isCopilotOpen) && (
+        <Suspense fallback={null}>
+          <AICopilotDrawer
+            isOpen={isCopilotOpen}
+            onClose={() => setIsCopilotOpen(false)}
+            initialDetail={copilotLaunchDetail}
+          />
+        </Suspense>
       )}
     </div>
   );

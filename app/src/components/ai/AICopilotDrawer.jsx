@@ -116,7 +116,7 @@ export const extractFlashcardBlocks = (text) => {
   return cards;
 };
 
-export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen }) {
+export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, initialDetail = null }) {
   const { create: createFlashcard } = useFlashcards();
   const processedCardHashesRef = useRef(new Set());
   const [copilotMode, setCopilotMode] = useState(
@@ -264,6 +264,22 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen })
     window.addEventListener('toggle-copilot', handleCopilotEvent);
     return () => window.removeEventListener('toggle-copilot', handleCopilotEvent);
   }, [addAttachedNote]);
+
+  const appliedInitialDetailRef = useRef(false);
+  useEffect(() => {
+    if (appliedInitialDetailRef.current || !initialDetail) return;
+    appliedInitialDetailRef.current = true;
+    if (initialDetail.note) {
+      addAttachedNote(initialDetail.note);
+    }
+    if (initialDetail.selectedSnippet) {
+      setSelectedSnippet(initialDetail.selectedSnippet);
+      setInput((prev) => prev || `Explique e analise este trecho da nota: "${initialDetail.selectedSnippet.slice(0, 120)}..."`);
+    }
+    if (initialDetail.initialPrompt) {
+      setInput(initialDetail.initialPrompt);
+    }
+  }, [initialDetail, addAttachedNote]);
 
   // Contexto dinâmico enriquecido e adaptativo (Nuvem Integral vs. Local Compacto)
   const isOnline = activeProvider === 'http';
@@ -1659,5 +1675,6 @@ AICopilotDrawer.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onExpandFullScreen: PropTypes.func,
+  initialDetail: PropTypes.object,
 };
 

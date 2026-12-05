@@ -1,4 +1,5 @@
 import electronPkg from "electron";
+import { electronLog } from "../logger.js";
 import { createVaultStorage } from "./vaultStorage.js";
 
 const { ipcMain, app } = electronPkg || {};
@@ -27,6 +28,7 @@ export function registerVaultHandlers() {
         updatedAt: snapshot.updatedAt,
       };
     } catch (error) {
+      electronLog.error("[VAULT IPC] Falha em vault:load:", error);
       return { success: false, error: error?.message || String(error) };
     }
   });
@@ -35,6 +37,7 @@ export function registerVaultHandlers() {
     try {
       return await getStorage().save(bytes);
     } catch (error) {
+      electronLog.error("[VAULT IPC] Falha em vault:save:", error);
       return { success: false, error: error?.message || String(error) };
     }
   });
@@ -43,6 +46,7 @@ export function registerVaultHandlers() {
     try {
       return getStorage().purge();
     } catch (error) {
+      electronLog.error("[VAULT IPC] Falha em vault:purge:", error);
       return { success: false, error: error?.message || String(error) };
     }
   });

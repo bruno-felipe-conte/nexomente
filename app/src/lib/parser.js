@@ -4,6 +4,7 @@
  */
 import { aiChat } from './ai/aiProvider';
 import { log } from '../core/log';
+import { reportError } from '../core/errorCenter';
 
 // --- UTILITÁRIOS ---
 
@@ -568,6 +569,16 @@ ${chunkTexto}`;
     return { success: true, total: processadas.length, questoes: processadas };
 
   } catch (err) {
+    reportError({
+      error: err,
+      severity: 'error',
+      module: 'parser',
+      code: 'ERR-GEN-005',
+      title: 'Falha ao gerar ou estruturar questões',
+      cause: err?.message || 'Erro durante geração/interpretação de questões.',
+      consequence: 'As questões desta geração não puderam ser criadas.',
+      action: 'gerarQuestoesComIA',
+    });
     return { success: false, erro: err.message, code: 'ERR-GEN-005' };
   }
 }

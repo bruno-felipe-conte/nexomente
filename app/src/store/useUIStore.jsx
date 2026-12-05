@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { recordBreadcrumb } from '../core/errorCenter';
 
 /**
  * useUIStore — Gerenciamento de Estado da Interface.
@@ -30,6 +31,7 @@ export const useUIStore = create((set) => ({
   // Navegação
   activeTab: initialUrlTab || 'dashboard',
   advancedSettingsOpen: false,
+  advancedSettingsSection: null,
 
   // Onboarding
   onboardingCompleted: Boolean(initialUrlTab) || localStorage.getItem('nexomente_onboarding_done') === 'true',
@@ -91,13 +93,24 @@ export const useUIStore = create((set) => ({
       return { sidebarPinned: next };
     }),
 
-  setActiveTab: (tab) => set((state) => ({
-    activeTab: tab,
-    advancedSettingsOpen: tab === 'settings' ? state.advancedSettingsOpen : false,
-  })),
+  setActiveTab: (tab) => {
+    recordBreadcrumb({ category: 'navigation', message: `Navegou para "${tab}"` });
+    set((state) => ({
+      activeTab: tab,
+      advancedSettingsOpen: tab === 'settings' ? state.advancedSettingsOpen : false,
+      advancedSettingsSection: tab === 'settings' ? state.advancedSettingsSection : null,
+    }));
+  },
   setAdvancedSettingsOpen: (open) => set({ advancedSettingsOpen: Boolean(open) }),
-  openAdvancedSettings: () => set({ advancedSettingsOpen: true }),
-  closeAdvancedSettings: () => set({ advancedSettingsOpen: false }),
+  openAdvancedSettings: (section = null) => set({
+    advancedSettingsOpen: true,
+    advancedSettingsSection: typeof section === 'string' ? section : null,
+  }),
+  closeAdvancedSettings: () => set({ advancedSettingsOpen: false, advancedSettingsSection: null }),
+  openDiagnostics: () => {
+    recordBreadcrumb({ category: 'navigation', message: 'Abriu Diagnóstico & Histórico de Erros' });
+    set({ activeTab: 'settings', advancedSettingsOpen: true, advancedSettingsSection: 'diagnostics' });
+  },
 
   completeOnboarding: () => {
     localStorage.setItem('nexomente_onboarding_done', 'true');

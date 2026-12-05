@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import {
-  ArrowLeft, Cpu, Layers, Database, Keyboard, ChevronDown
+  ArrowLeft, Cpu, Layers, Database, Activity, Keyboard, ChevronDown
 } from 'lucide-react';
 import AIProviderSettings from './AIProviderSettings';
 import FSRSSettings from './FSRSSettings';
 import DataBackupSettings from './DataBackupSettings';
+import DiagnosticsSettings from './DiagnosticsSettings';
 import ShortcutsReference from './ShortcutsReference';
 import { useTranslation } from '../../lib/i18n';
+import { useUIStore } from '../../store/useUIStore';
 
 // Slot de extensão declarativo para seções avançadas (sem barra de abas)
 export const ADVANCED_SECTIONS = [
@@ -30,6 +32,12 @@ export const ADVANCED_SECTIONS = [
     icon: Database,
   },
   {
+    id: 'diagnostics',
+    title: 'Diagnóstico & Histórico de Erros',
+    subtitle: 'Registro de falhas, causas, consequências e exportação para análise',
+    icon: Activity,
+  },
+  {
     id: 'shortcuts',
     title: 'Atalhos de Teclado',
     subtitle: 'Navegação rápida e produtividade no ecossistema',
@@ -39,13 +47,23 @@ export const ADVANCED_SECTIONS = [
 
 export default function AdvancedSettingsFocusView({ onClose }) {
   const { t } = useTranslation();
-  const [openSections, setOpenSections] = useState({
-    ai: true,
-    fsrs: false,
-    data: false,
-    shortcuts: false,
-  });
+  const requestedSection = useUIStore((s) => s.advancedSettingsSection);
+  const [openSections, setOpenSections] = useState(() => ({
+    ai: requestedSection ? requestedSection === 'ai' : true,
+    fsrs: requestedSection === 'fsrs',
+    data: requestedSection === 'data',
+    diagnostics: requestedSection === 'diagnostics',
+    shortcuts: requestedSection === 'shortcuts',
+  }));
   const [isCriticalModalOpen, setIsCriticalModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!requestedSection) return;
+    setOpenSections((prev) => ({
+      ...prev,
+      [requestedSection]: true,
+    }));
+  }, [requestedSection]);
 
   const toggleSection = (id) => {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -70,6 +88,7 @@ export default function AdvancedSettingsFocusView({ onClose }) {
     if (id === 'ai') return <AIProviderSettings />;
     if (id === 'fsrs') return <FSRSSettings />;
     if (id === 'data') return <DataBackupSettings onModalOpenChange={handleModalOpenChange} />;
+    if (id === 'diagnostics') return <DiagnosticsSettings />;
     if (id === 'shortcuts') return <ShortcutsReference />;
     return null;
   };

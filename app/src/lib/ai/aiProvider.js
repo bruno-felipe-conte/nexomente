@@ -1,4 +1,5 @@
 import { log } from '../../core/log.js';
+import { reportError } from '../../core/errorCenter.js';
 import * as embedded from './embeddedService.js';
 import { httpProvider } from './httpProvider.js';
 
@@ -184,6 +185,17 @@ export async function chat(messages, options = {}) {
       result = await currentProvider.chat(finalMessages, finalOptions);
       if (!result || !result.success) {
         log.warn('[AIProvider] Falha no provedor HTTP, acionando fallback resiliente para motor local embutido...', result?.error);
+        reportError({
+          severity: 'warn',
+          module: 'ai',
+          code: 'WARN_AI_HTTP_FALLBACK',
+          title: 'Provedor HTTP de IA falhou; usando IA local',
+          message: result?.error || 'Resposta inválida do provedor HTTP',
+          cause: result?.error || 'Servidor HTTP/API externa indisponível ou retornou erro.',
+          consequence: 'Fallback automático ativado para o motor de IA local embutido.',
+          action: 'chat(provider=http)',
+          silent: true,
+        });
         const fallbackResult = await embedded.chat(finalMessages, finalOptions);
         result = {
           ...fallbackResult,
@@ -194,6 +206,17 @@ export async function chat(messages, options = {}) {
       }
     } catch (err) {
       log.warn('[AIProvider] Exceção no provedor HTTP, acionando fallback resiliente para motor local embutido...', err);
+      reportError({
+        error: err,
+        severity: 'warn',
+        module: 'ai',
+        code: 'WARN_AI_HTTP_FALLBACK',
+        title: 'Exceção no provedor HTTP de IA; usando IA local',
+        cause: err?.message || 'Exceção de conexão ou timeout no provedor HTTP.',
+        consequence: 'Fallback automático ativado para o motor de IA local embutido.',
+        action: 'chat(provider=http)',
+        silent: true,
+      });
       const fallbackResult = await embedded.chat(finalMessages, finalOptions);
       result = {
         ...fallbackResult,
@@ -238,6 +261,16 @@ export async function chat(messages, options = {}) {
     result.durationMs = result.durationMs || elapsedMs;
   } else {
     result.durationMs = elapsedMs;
+    reportError({
+      severity: 'error',
+      module: 'ai',
+      code: result.statusCode ? `ERR_AI_HTTP_${result.statusCode}` : 'ERR_AI_CHAT',
+      title: 'Falha ao gerar resposta da IA',
+      message: result.error || 'O motor de IA não conseguiu concluir a geração.',
+      cause: result.error || 'Provedor indisponível ou resposta vazia.',
+      consequence: 'A resposta solicitada ao Copiloto ou gerador não foi produzida nesta tentativa.',
+      action: `chat(provider=${providerKey})`,
+    });
   }
 
   return result;

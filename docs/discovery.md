@@ -33,3 +33,29 @@
 | **RF-E11-03** | Backup/Restore em `DataBackupSettings` suporta ≥10MB sem `localStorage` e valida cabeçalho SQLite | `E11` | `vaultPersistence.test.js` | ✅ Concluído |
 | **RF-E11-04** | `preload.js` expõe `on(channel, cb)` com allowlist `ai:stream:` e cleanup | `E11` | `preloadContract.test.js` | ✅ Concluído |
 | **RF-E11-05** | Contrato IPC preload ↔ renderer 100% validado e paridade SRS (`ankiSrsEngine`) testada | `E11` | `preloadContract.test.js` + `srsParity.test.js` | ✅ Concluído |
+
+---
+
+# Discovery da Etapa E14 — Tratamento Global de Erros, Histórico Persistente e Exportação para Diagnóstico
+
+## Decisões Aprovadas (`/auto-process` com opções ⭐ recomendadas)
+- **A1 (`⭐b`):** Capturar níveis `critical`, `error` e `warn` relevantes de degradação/fallback (sem `info`/`debug`).
+- **C1 (`⭐b`):** Cobertura unificada Renderer (`window.error`, `unhandledrejection`, `ErrorBoundary`, `log.*`, DB/IA/Áudio/Parser) + Processo Principal do Electron (`uncaughtException`, `unhandledRejection`, `render-process-gone` e falhas IPC).
+- **C2 (`⭐b`):** Registro estruturado respondendo *o quê, quando, onde, por quê (causa), quais consequências*, trilha recente (`breadcrumbs` ≤ 15), ambiente e `stack`/`componentStack`.
+- **E1 (`⭐b`):** Persistência independente do SQLite em ring-buffer (`500` registros ou `30 dias`) no `localStorage('nexomente_error_history_v1')` + `<userData>/diagnostics/errors.jsonl` no Electron com rotação `.bak.jsonl`, além de redação automática de API keys, tokens Bearer, caminhos de usuário e zero conteúdo privado de notas/flashcards.
+- **G1 (`⭐a`):** Nova seção expansível **"Diagnóstico & Histórico de Erros"** em **Configurações → Avançado** (slot `ADVANCED_SECTIONS`), com filtros, busca, expansão de detalhes e selo discreto de contagem no botão `"Avançado"`.
+- **C3 (`⭐b`):** Exportação em **JSON estruturado** (`.json`), **Relatório legível** (`.md`) e **Copiar diagnóstico** em 1 clique.
+- **G2 (`⭐b`):** Toast amigável com impacto e botão `"Ver detalhes"` com cooldown de deduplicação (`15s` por `fingerprint`) + botões de cópia/abertura de diagnóstico no `ErrorBoundary`.
+- **K1 (`⭐b`):** Todas as ferramentas locais habilitadas em `/auto-process` até fechamento com tag `e14-fechada`.
+
+## Requisitos & Matriz de Rastreabilidade (E14)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E14-01** | Captura global unificada no Renderer (`window.error`, `unhandledrejection`, `ErrorBoundary`, `log.error`/`log.warn`, DB/IA/Parser) para `critical`, `error`, `warn` | `E14` | `errorCenter.test.js` + `diagnosticsSettings.test.jsx` | ✅ Concluído |
+| **RF-E14-02** | Captura no Electron Main (`uncaughtException`, `unhandledRejection`, `render-process-gone` e handlers IPC) integrada via `diagnostics:*` | `E14` | `diagnosticsStorage.test.js` + `preloadContract.test.js` | ✅ Concluído |
+| **RF-E14-03** | Modelo diagnóstico completo (ID, timestamp, source, severity, module, code, title, message, cause, consequence, breadcrumbs ≤ 15, environment, deduplicação) | `E14` | `errorCenter.test.js` | ✅ Concluído |
+| **RF-E14-04** | Persistência independente do SQLite em ring-buffer (`500` itens / `30 dias`) Web (`localStorage`) + Electron (`errors.jsonl` + rotação) | `E14` | `errorCenter.test.js` + `diagnosticsStorage.test.js` | ✅ Concluído |
+| **RF-E14-05** | Painel **"Diagnóstico & Histórico de Erros"** em `Configurações → Avançado` com filtros, detalhes, exportar JSON/MD, copiar e limpar + badge em `"Avançado"` | `E14` | `diagnosticsSettings.test.jsx` + `settingsFocusMode.test.jsx` + browser | ✅ Concluído |
+| **RF-E14-06** | Toast amigável com deduplicação (`15s`) + ação `"Ver detalhes"` e `ErrorBoundary` com cópia/abertura do diagnóstico | `E14` | `diagnosticsSettings.test.jsx` + `errorCenter.test.js` | ✅ Concluído |
+| **RNF-E14-01** | Redação automática de API keys/tokens/senhas e caminhos pessoais; zero conteúdo privado de notas/cards nos logs exportados | `E14` | `errorCenter.test.js` + `diagnosticsStorage.test.js` | ✅ Concluído |
+| **RNF-E14-02** | Paridade i18n (`pt-BR`, `en-US`, `es-ES`), `mapa:check` 100%, ESLint 0 erros, `vite build` verde e verificação ao vivo (`1280×800` e `862×746`) | `E14` | `i18nParity.test.js`, `mapa:check`, `eslint`, `vite build`, browser | ✅ Concluído |

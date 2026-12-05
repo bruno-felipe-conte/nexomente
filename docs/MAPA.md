@@ -117,6 +117,22 @@
   - `componente: AICopilotDrawer` (`app/src/components/ai/AICopilotDrawer.jsx`)
 - **Se quebrar**: O microfone volta a captar sinal bruto de 48kHz com ruído e cancelamento de fase estéreo em notebooks, e o reconhecimento fonético poético e do Copiloto perdem tolerância e cadência física.
 
+### HUB: error-diagnostics-engine (Tratamento Global de Erros, Histórico Persistente & Exportação Diagnóstica)
+- **Arquivo**: `app/src/core/errorCenter.js:1`
+- **Implementação**: `app/src/core/errorSanitizer.js`, `app/src/core/errorExport.js`, `app/src/core/log.js`, `electron/ipc/diagnosticsStorage.js`, `electron/ipc/diagnosticsHandlers.js`
+- **Descrição**: Central unificada de captura de erros e avisos do Renderer (`window.error`, `unhandledrejection`, `ErrorBoundary`, `log.*`, DB, IA, Parser) e do Electron Main (`uncaughtException`, `unhandledRejection`, `render-process-gone` e falhas IPC), com modelo estruturado (causa, consequência, módulo, breadcrumbs ≤ 15), redação automática de segredos/caminhos, deduplicação (`15s`), ring-buffer fora do SQLite (`500` itens / `30 dias` + JSONL no Electron) e exportação JSON/Markdown.
+- **Usado por**:
+  - `raiz: main` (`app/src/main.jsx`)
+  - `raiz: App` (`app/src/App.jsx`)
+  - `componente: ErrorBoundary` (`app/src/components/ErrorBoundary.jsx`)
+  - `store: useUIStore` (`app/src/store/useUIStore.jsx`)
+  - `store: useDBStore` (`app/src/store/useDBStore.js`)
+  - `motor: wasmEngine` (`app/src/lib/db/wasmEngine.js`)
+  - `motor: aiProvider` (`app/src/lib/ai/aiProvider.js`)
+  - `componente: DiagnosticsSettings` (`app/src/components/settings/DiagnosticsSettings.jsx`)
+  - `componente: BasicSettingsView` (`app/src/components/settings/BasicSettingsView.jsx`)
+- **Se quebrar**: Falhas silenciosas, crashes de renderização e exceções IPC deixam de gerar histórico investigável ou relatórios exportáveis.
+
 ---
 
 ## 2. NÓS (Funcionalidades por Tela)
@@ -307,12 +323,21 @@
 - **Usa**: `db-store`, `window.location.reload`
 - **Afeta**: Purga total ou parcial de dados de notas, matérias, sessões e flashcards.
 
+### NÓ: Configurações - Diagnóstico & Histórico de Erros (`DiagnosticsSettings`)
+- **Arquivo**: `app/src/components/settings/DiagnosticsSettings.jsx`
+- **Fluxo**: Acessível dentro do Modo Foco Avançado (seção `'diagnostics'` de `AdvancedSettingsFocusView.jsx` ou via botão `"Ver detalhes"` do toast de erro / `ErrorBoundary`); exibe resumo (`Total`, `Erros & Críticos`, `Avisos`), filtros por severidade/módulo/busca, detalhes expandidos com causa, consequência, breadcrumbs e stack trace, além de exportação JSON/Markdown, cópia e limpeza segura.
+- **Usa**: `error-diagnostics-engine`, `i18n-engine`, `ui-store`
+- **Afeta**: Investigação assertiva de falhas, exibição do selo discreto em `BasicSettingsView.jsx` e exportação sanitizada.
+
 ---
 
 ## 3. TABELA DE CANAIS IPC (Main ↔ Renderer)
 
 | Canal IPC | Quem Chama (Renderer) | Quem Trata (Electron Main) | Retorno / Tipo |
 |---|---|---|---|
+| `diagnostics:list` | `electron/preload.js` (`errorCenter.js`) | `electron/ipc/diagnosticsHandlers.js:40` | `{ success: boolean, entries: DiagnosticEntry[] }` |
+| `diagnostics:record` | `electron/preload.js` (`errorCenter.js`) | `electron/ipc/diagnosticsHandlers.js:49` | `{ success: boolean, entry?: DiagnosticEntry }` |
+| `diagnostics:clear` | `electron/preload.js` (`errorCenter.js`) | `electron/ipc/diagnosticsHandlers.js:61` | `{ success: boolean }` |
 | `ai:embeddedChat` | `embeddedService.js:38` | `electron/ipc/aiHandlers.js:306` | `{ success: boolean, response: string, tokens: number, modelFile: string }` |
 | `ai:getHardwareInfo` | `electron/preload.js:64` *(Interface declarada)* | `electron/ipc/aiHandlers.js:311` | `{ cpu: string, ram: number, gpu: string, vram: number }` |
 | `ai:getContextStats` | `electron/preload.js:65` *(Interface declarada)* | `electron/ipc/aiHandlers.js:323` | `{ activeTokens: number, maxTokens: number }` |

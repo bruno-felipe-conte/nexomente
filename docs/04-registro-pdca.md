@@ -20,6 +20,14 @@
 | `E11` | P → D → C → A | 2026-12-04 | ✅ Concluída | `e11-fechada` (relatório: `docs/retro/etapa-11.md`) |
 | `E12` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e12-fechada` (relatório: `docs/retro/etapa-12.md`) |
 | `E13` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e13-fechada` (relatório: `docs/retro/etapa-13.md`) |
+| `E14` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e14-fechada` (relatório: `docs/retro/etapa-14.md`) |
+
+## Evidências de Check — `E14` (2026-12-05)
+- `npm run mapa:check`: 72 arquivos e 18 canais IPC sincronizados.
+- `npx eslint app/src/ electron/ --quiet`: 0 erros.
+- `npx vitest run ... --maxWorkers=2`: 8 arquivos / 38 testes verdes (`errorCenter`, `diagnosticsStorage`, `diagnosticsSettings`, `preloadContract`, `i18nParity`, `settingsFocusMode`, `settingsEmpirical`, `useUIStore`).
+- `npx vite build`: concluído em 2m 40s (exit code 0).
+- Browser ao vivo (`1280×800` e `862×746`): painel `DiagnosticsSettings` validado sem cortes e com 0 erros de console.
 
 ## Evidências de Check — `E12` (2026-12-05)
 - `npm run mapa:check`: 70 arquivos e 42 canais IPC sincronizados.

@@ -1,4 +1,5 @@
 import { log } from '../../core/log.js';
+import { reportError } from '../../core/errorCenter.js';
 // ============================================================================
 // NexoMente SQL.js WASM Database Engine + DatabaseAdapter (IndexedDB + IPC)
 // ============================================================================
@@ -83,6 +84,16 @@ export async function initDB() {
         loaded = true;
       } catch (vaultErr) {
         log.warn("[wasmEngine] Vault corrompido, tentando IndexedDB/localStorage...", vaultErr);
+        reportError({
+          error: vaultErr,
+          severity: 'warn',
+          module: 'storage',
+          code: 'WARN_VAULT_CORRUPT',
+          title: 'Arquivo vault desktop corrompido na leitura',
+          cause: vaultErr?.message || 'Falha ao abrir nexomente-vault.sqlite.',
+          consequence: 'Fallback automático ativado para recuperar a base via IndexedDB/localStorage.',
+          silent: true,
+        });
       }
     }
 
@@ -361,6 +372,16 @@ function mirrorSnapshotToLocalStorage(bytes, now) {
       localStorage.setItem('nexomente_storage_mode', 'indexeddb');
     } catch { /* ignore */ }
     log.warn('[wasmEngine] localStorage indisponível/quota excedida; usando IndexedDB/vault:', err?.name || err?.message);
+    reportError({
+      error: err,
+      severity: 'warn',
+      module: 'storage',
+      code: 'WARN_STORAGE_QUOTA',
+      title: 'Espaço do localStorage excedido para espelho SQLite',
+      cause: err?.message || 'Cota máxima do localStorage atingida.',
+      consequence: 'Sistema migrou a persistência principal para IndexedDB/Vault sem perda de dados.',
+      silent: true,
+    });
   }
 }
 
@@ -382,6 +403,16 @@ export function saveDB() {
     }, 0);
   } catch (err) {
     log.error('Erro crítico ao salvar banco de dados:', err);
+    reportError({
+      error: err,
+      severity: 'critical',
+      module: 'db',
+      code: 'ERR_DB_SAVE',
+      title: 'Falha ao persistir banco de dados local',
+      cause: err?.message || 'Erro ao exportar snapshot do SQLite.',
+      consequence: 'Alterações mais recentes podem não ter sido salvas no dispositivo.',
+      action: 'saveDB()',
+    });
   }
 }
 

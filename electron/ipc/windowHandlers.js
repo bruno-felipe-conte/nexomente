@@ -1,5 +1,6 @@
 import { electronLog } from '../logger.js';
-import { ipcMain, dialog, app } from "electron";
+import electronPkg from "electron";
+const { ipcMain, dialog, app } = electronPkg;
 import path from "path";
 import fs from "fs";
 import { createErrorResponse, createSuccessResponse } from "./utils/errorResponse.js";

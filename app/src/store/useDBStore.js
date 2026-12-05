@@ -1,4 +1,5 @@
 import { log } from '../core/log.js';
+import { reportError } from '../core/errorCenter.js';
 import { create } from 'zustand';
 import { initDB, saveDB, getDB, createTables, dbPromise, setOnSaveCallback } from '../lib/db/wasmEngine.js';
 import { createNotasRepository } from '../lib/db/repositories/notasRepo.js';
@@ -42,6 +43,16 @@ export const useDBStore = create((set, get) => {
         get().reconcileBootNotes();
         get().syncXP();
       } catch (error) {
+        reportError({
+          error,
+          severity: 'critical',
+          module: 'db',
+          code: 'ERR_DB_INIT',
+          title: 'Falha ao inicializar banco de dados local',
+          cause: error?.message || 'Erro ao carregar SQLite/WASM no boot.',
+          consequence: 'Notas, flashcards e histórico de estudo ficam temporariamente indisponíveis até restaurar ou recarregar.',
+          action: 'Inicialização do motor SQLite (useDBStore.init)',
+        });
         set({ error: error.message, loading: false });
       }
     },

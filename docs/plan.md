@@ -31,3 +31,22 @@
 3. Atualizar `DatabaseAdapter.js`, `wasmEngine.js` e `DataBackupSettings.jsx` para persistência desktop/IDB segura sem estourar `localStorage`.
 4. Criar testes `preloadContract.test.js`, `vaultPersistence.test.js` e `srsParity.test.js`.
 5. Atualizar `docs/MAPA.md`, `docs/mapa.json` e executar `/check` (testes, lint, mapa, build e verificação no navegador).
+
+---
+
+# Plano de Implementação — Etapa E14 (Tratamento Global de Erros & Diagnóstico Exportável)
+
+## Tabela das 5 Fronteiras (E14)
+- **Leitura:** `getErrorHistory(filters)` lê do ring-buffer em memória hidratado por `localStorage('nexomente_error_history_v1')`; no Electron, `syncElectronDiagnostics()` mescla entradas de `<userData>/diagnostics/errors.jsonl` via `diagnostics:list`.
+- **Tempo:** Deduplicação por `fingerprint` com cooldown de `15s` (incrementa `occurrences` e atualiza `lastSeenAt` sem spam de toast nem multiplicação de entradas repetidas em loop).
+- **Estado:** Histórico mantido fora do SQLite (`useDBStore`) para permanecer acessível mesmo em crash de inicialização do `sql.js`/vault; guarda booleana anti-recursão impede loops entre `log.error` e `errorCenter`.
+- **Módulo:** Núcleo em `app/src/core/errorCenter.js`, `errorSanitizer.js`, `errorExport.js`, conectado a `log.js`, `ErrorBoundary.jsx`, `main.jsx`, `App.jsx`, `useUIStore.jsx`; camada desktop em `electron/ipc/diagnosticsStorage.js`, `diagnosticsHandlers.js`, `logger.js`, `main.js`, `preload.js`; UI em `app/src/components/settings/DiagnosticsSettings.jsx`, `AdvancedSettingsFocusView.jsx` e `BasicSettingsView.jsx`.
+- **Ciclo:** Retenção automática de `30 dias` e teto de `500` registros (com rotação `.bak.jsonl` acima de `2 MB` no desktop); `clearErrorHistory()` requer confirmação explícita do usuário na UI.
+
+## Tarefas Atômicas
+1. Documentar ADR `0011`, Threat Model STRIDE e atualizar docs PDCA.
+2. Fatia 1 (`core`): `errorSanitizer.js`, `errorExport.js`, `errorCenter.js` e integração em `log.js`.
+3. Fatia 2 (`electron`): `diagnosticsStorage.js`, `diagnosticsHandlers.js`, atualização de `logger.js`, `main.js`, `preload.js` e `catch` dos handlers IPC.
+4. Fatia 3 (`app` instrumentação): `main.jsx`, `useUIStore.jsx`, `ErrorBoundary.jsx`, `App.jsx`, `wasmEngine.js`, `useDBStore.js`, `aiProvider.js`, `httpProvider.js`, `parser.js`.
+5. Fatia 4 (`settings UI` & `i18n`): `DiagnosticsSettings.jsx`, slot `'diagnostics'` em `AdvancedSettingsFocusView.jsx`, badge em `BasicSettingsView.jsx`, chaves em `i18n.js`.
+6. Fatia 5 (Mapa, testes & `/check`): `docs/MAPA.md`, `docs/mapa.json`, `errorCenter.test.js`, `diagnosticsStorage.test.js`, `diagnosticsSettings.test.jsx`, `preloadContract.test.js`, validação completa + browser ao vivo.

@@ -119,4 +119,33 @@ describe('Contrato IPC preload ↔ renderer (E11)', () => {
     expect(() => api.on('vault:save', vi.fn())).toThrow(/nao permitido/i);
     expect(() => api.on('ai:stream:abc', 'not-a-function')).toThrow(/invalido/i);
   });
+
+  it('expõe ponte diagnóstica E14 (diagnosticsList/Record/Clear e onDiagnosticError)', async () => {
+    const { api, ipcRenderer } = loadPreload();
+    expect(typeof api.diagnosticsList).toBe('function');
+    expect(typeof api.diagnosticsRecord).toBe('function');
+    expect(typeof api.diagnosticsClear).toBe('function');
+    expect(typeof api.onDiagnosticError).toBe('function');
+
+    await api.diagnosticsList();
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('diagnostics:list');
+
+    await api.diagnosticsRecord({ id: 'e1' });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('diagnostics:record', { id: 'e1' });
+
+    await api.diagnosticsClear();
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('diagnostics:clear');
+
+    const cb = vi.fn();
+    const cleanup = api.onDiagnosticError(cb);
+    expect(ipcRenderer.on).toHaveBeenCalledTimes(1);
+    const [channel, listener] = ipcRenderer.on.mock.calls[0];
+    expect(channel).toBe('diagnostics:error');
+    listener({}, { id: 'main_1' });
+    expect(cb).toHaveBeenCalledWith({ id: 'main_1' });
+
+    cleanup();
+    expect(ipcRenderer.removeListener).toHaveBeenCalledWith('diagnostics:error', listener);
+    expect(() => api.onDiagnosticError('invalid')).toThrow(/invalido/i);
+  });
 });

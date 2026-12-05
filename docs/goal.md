@@ -16,3 +16,13 @@
 3. **Streaming Token-a-Token no Desktop (`AUD-02`):** `electron/preload.js` expõe `on(channel, cb)` restrito por allowlist (`ai:stream:*`) com cleanup funcional, validado em teste de contrato IPC cobrindo 100% das chamadas `window.electronAPI.*` de `app/src/`.
 4. **Paridade SRS Documentada (`AUD-03`):** Teste automatizado valida `ankiSrsEngine` como fonte canônica do renderer e documenta remoção de `sm2.js` legado na `E13`.
 5. **Qualidade:** `npm run mapa:check` 100% íntegro, `eslint --quiet` com 0 erros, `vite build` verde e 100% dos testes Vitest passando.
+
+---
+
+# Meta da Etapa E14 (PDCA) — Tratamento Global de Erros, Histórico Persistente e Exportação
+
+## Metas Mensuráveis
+1. **Rastreabilidade de Ponta a Ponta (`RF-E14-01`, `RF-E14-02`, `RF-E14-03`):** 100% das exceções não capturadas, rejeições de promise, falhas de renderização (`ErrorBoundary`), logs `warn`/`error` e falhas críticas de DB/IA/Parser/IPC registrados em formato estruturado com causa, consequência, módulo, breadcrumbs (≤ 15) e contexto de ambiente.
+2. **Persistência Resiliente Independente do SQLite (`RF-E14-04`):** Ring-buffer de até `500` registros / `30 dias` funcional no Web (`localStorage` com proteção de cota) e no Desktop (`errors.jsonl` + rotação `.bak.jsonl`), sobrevivendo inclusive a falhas de abertura do banco principal.
+3. **Investigação & Exportação em 1 Clique (`RF-E14-05`, `RF-E14-06`):** Seção dedicada em `Configurações → Avançado` com filtros, busca, exportação JSON (`schemaVersion: 1.0.0`), exportação Markdown (`.md`), cópia imediata, badge discreto de erros e toasts deduplicados (cooldown `15s`).
+4. **Privacidade & Qualidade (`RNF-E14-01`, `RNF-E14-02`):** 100% de redação de chaves/tokens/caminhos de usuário testada, paridade nos 3 idiomas, `mapa:check` 100%, `eslint --quiet` 0 erros, `vite build` verde, Vitest verde e validação visual ao vivo em `1280×800` e `862×746`.

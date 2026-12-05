@@ -1,5 +1,6 @@
 import { electronLog } from '../logger.js';
-import { ipcMain } from 'electron';
+import electronPkg from 'electron';
+const { ipcMain } = electronPkg;
 import crypto from 'crypto';
 
 // Cache em memória das últimas 50 frases sintetizadas para repetição instantânea sem lag

@@ -1,17 +1,44 @@
-import { electronLog } from './logger.js';
-import { app, BrowserWindow, session, screen, shell } from 'electron';
+import { electronLog, setElectronErrorSink } from './logger.js';
+import electronPkg from 'electron';
+const { app, BrowserWindow, session, screen, shell } = electronPkg;
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { registerWindowHandlers } from './ipc/windowHandlers.js';
 import { registerAiHandlers } from './ipc/aiHandlers.js';
 import { registerAudioHandlers } from './ipc/audioHandlers.js';
 import { registerVaultHandlers } from './ipc/vaultHandlers.js';
+import { registerDiagnosticsHandlers, recordMainError } from './ipc/diagnosticsHandlers.js';
+
+setElectronErrorSink((payload) => {
+  recordMainError(payload);
+});
 
 process.on('uncaughtException', (err) => {
   electronLog.error('[MAIN] Excecao nao capturada:', err);
+  recordMainError({
+    severity: 'critical',
+    module: 'electron-main',
+    code: 'ERR_MAIN_UNCAUGHT',
+    title: 'Exceção crítica no processo principal',
+    message: err?.message || String(err),
+    cause: err?.message || String(err),
+    consequence: 'Uma operação de sistema do Electron falhou inesperadamente.',
+    stack: err?.stack || '',
+  });
 });
 process.on('unhandledRejection', (reason) => {
   electronLog.error('[MAIN] Rejeicao de promise nao tratada:', reason);
+  const err = reason instanceof Error ? reason : null;
+  recordMainError({
+    severity: 'error',
+    module: 'electron-main',
+    code: 'ERR_MAIN_REJECTION',
+    title: 'Promise não tratada no processo principal',
+    message: err?.message || String(reason),
+    cause: err?.message || String(reason),
+    consequence: 'Uma rotina assíncrona em segundo plano no Electron não foi concluída.',
+    stack: err?.stack || '',
+  });
 });
 
 const __filename = fileURLToPath(import.meta.url);
@@ -145,6 +172,18 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    recordMainError({
+      severity: 'critical',
+      module: 'electron-main',
+      code: 'ERR_RENDERER_GONE',
+      title: 'Processo de interface encerrado inesperadamente',
+      message: `Renderer encerrado (${details?.reason || 'unknown'}, exitCode: ${details?.exitCode ?? '-'})`,
+      cause: `Motivo informado pelo Chromium: ${details?.reason || 'unknown'}`,
+      consequence: 'A interface pode precisar ser recarregada para retomar os estudos.',
+    });
+  });
+
   mainWindow.once('closed', () => {
     mainWindow = null;
   });
@@ -152,6 +191,7 @@ function createWindow() {
 
 async function bootstrap() {
   try {
+    registerDiagnosticsHandlers(() => mainWindow);
     registerWindowHandlers(() => mainWindow);
     registerAiHandlers();
     registerAudioHandlers();

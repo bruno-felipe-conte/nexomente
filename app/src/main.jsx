@@ -3,7 +3,10 @@ import ReactDOM from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
+import { installGlobalErrorHandlers } from './core/errorCenter';
 import './index.css';
+
+installGlobalErrorHandlers();
 
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({

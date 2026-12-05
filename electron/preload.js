@@ -46,6 +46,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => ipcRenderer.removeListener(channel, listener);
   },
 
+  // Diagnostics & Error History (E14)
+  diagnosticsList: () => ipcRenderer.invoke('diagnostics:list'),
+  diagnosticsRecord: (entry) => ipcRenderer.invoke('diagnostics:record', entry),
+  diagnosticsClear: () => ipcRenderer.invoke('diagnostics:clear'),
+  onDiagnosticError: (callback) => {
+    if (typeof callback !== 'function') {
+      throw new Error('Callback de diagnostico invalido');
+    }
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('diagnostics:error', listener);
+    return () => ipcRenderer.removeListener('diagnostics:error', listener);
+  },
+
   // Audio & Speech
   synthesizeSpeech: (payload) => ipcRenderer.invoke('audio:synthesizeSpeech', payload),
 });

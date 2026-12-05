@@ -159,6 +159,32 @@
         "app/src/components/ai/AICopilotDrawer.jsx"
       ],
       "impacto_falha": "Captação do microfone sofre com ruído/cancelamento de fase em notebooks e reconhecimento fonético PT-BR e cadência quebram."
+    },
+    {
+      "id": "error-diagnostics-engine",
+      "nome": "Tratamento Global de Erros, Histórico Persistente & Exportação Diagnóstica",
+      "arquivo": "app/src/core/errorCenter.js",
+      "linha": 1,
+      "implementacao": [
+        "app/src/core/errorSanitizer.js",
+        "app/src/core/errorExport.js",
+        "app/src/core/log.js",
+        "electron/ipc/diagnosticsStorage.js",
+        "electron/ipc/diagnosticsHandlers.js"
+      ],
+      "usado_por": [
+        "app/src/main.jsx",
+        "app/src/App.jsx",
+        "app/src/components/ErrorBoundary.jsx",
+        "app/src/store/useUIStore.jsx",
+        "app/src/store/useDBStore.js",
+        "app/src/lib/db/wasmEngine.js",
+        "app/src/lib/ai/aiProvider.js",
+        "app/src/lib/parser.js",
+        "app/src/components/settings/DiagnosticsSettings.jsx",
+        "app/src/components/settings/BasicSettingsView.jsx"
+      ],
+      "impacto_falha": "Erros não tratados, crashes e degradações silenciosas param de registrar histórico investigável e relatórios exportáveis."
     }
   ],
   "nos": [
@@ -471,9 +497,28 @@
         "CopilotMessageContent",
         "AICopilotDrawer"
       ]
+    },
+    {
+      "id": "settings-diagnostics-panel",
+      "nome": "Configurações - Diagnóstico & Histórico de Erros",
+      "arquivo": "app/src/components/settings/DiagnosticsSettings.jsx",
+      "linha": 1,
+      "fluxo": "Acessado em Configurações -> Avançado -> Diagnóstico & Histórico de Erros (ou pelo botão Ver detalhes do toast / ErrorBoundary) -> exibe contagem, filtros por severidade/módulo/busca, detalhes com causa/consequência/breadcrumbs/stack e exportação JSON/Markdown/cópia/limpeza",
+      "usa": [
+        "error-diagnostics-engine",
+        "i18n-engine"
+      ],
+      "afeta": [
+        "AdvancedSettingsFocusView",
+        "BasicSettingsView",
+        "ErrorBoundary"
+      ]
     }
   ],
   "ipc_canais": [
+    { "canal": "diagnostics:list", "chama": "electron/preload.js", "trata": "electron/ipc/diagnosticsHandlers.js", "retorno": "{ success: boolean, entries: DiagnosticEntry[] }" },
+    { "canal": "diagnostics:record", "chama": "electron/preload.js", "trata": "electron/ipc/diagnosticsHandlers.js", "retorno": "{ success: boolean, entry?: DiagnosticEntry }" },
+    { "canal": "diagnostics:clear", "chama": "electron/preload.js", "trata": "electron/ipc/diagnosticsHandlers.js", "retorno": "{ success: boolean }" },
     { "canal": "audio:synthesizeSpeech", "chama": "electron/preload.js", "trata": "electron/ipc/audioHandlers.js", "retorno": "{ success: boolean, audioBase64: string, mimeType: string }" },
     { "canal": "ai:embeddedChat", "chama": "app/src/lib/ai/embeddedService.js", "trata": "electron/ipc/aiHandlers.js", "retorno": "{ success: boolean, response: string, tokens: number }" },
     { "canal": "ai:getHardwareInfo", "chama": "electron/preload.js", "trata": "electron/ipc/aiHandlers.js", "retorno": "{ cpu: string, ram: number, gpu: string, vram: number }" },
