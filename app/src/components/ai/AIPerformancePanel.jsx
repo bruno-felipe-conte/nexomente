@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 import React, { useState, useEffect } from 'react';
 import { Cpu, Zap, Activity, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -63,7 +64,7 @@ export default function AIPerformancePanel() {
           }
         }
       } catch (err) {
-        console.error('Falha ao obter hardware:', err);
+        log.error('Falha ao obter hardware:', err);
       }
     };
     fetchHardware();

@@ -3,6 +3,7 @@
  * Reconstrução Total para máxima resiliência e tratamento de erros.
  */
 import { aiChat } from './ai/aiProvider';
+import { log } from '../core/log';
 
 // --- UTILITÁRIOS ---
 
@@ -414,7 +415,7 @@ export async function gerarQuestoesComIA(textoOuConfig, configOpt = {}) {
   });
 
   try {
-    console.log(`[GERADOR] Pipeline Micro-Lotes iniciado via ${provider || 'Global'}: ${totalSolicitado} questões em ${numLotes} lote(s)`);
+    log.info(`[GERADOR] Pipeline Micro-Lotes iniciado via ${provider || 'Global'}: ${totalSolicitado} questões em ${numLotes} lote(s)`);
 
     const todasExtraidas = [];
     const perguntasJaGeradas = new Set();

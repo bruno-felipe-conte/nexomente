@@ -33,8 +33,10 @@ describe('Ciclo 10 — Configurações Básicas Limpas & Modo Foco Total (Avanç
     vi.restoreAllMocks();
   });
 
-  it('RF-01: abre na visão básica limpa sem abas e sem campos técnicos expostos', () => {
-    render(<Settings />);
+  it('RF-01: abre na visão básica limpa sem abas e sem campos técnicos expostos', async () => {
+    await act(async () => {
+      render(<Settings />);
+    });
 
     expect(screen.getByText('Configurações')).toBeDefined();
     expect(screen.getByLabelText('Seu Nome / Apelido')).toBeDefined();
@@ -50,7 +52,9 @@ describe('Ciclo 10 — Configurações Básicas Limpas & Modo Foco Total (Avanç
   });
 
   it('RF-02, RF-03 & RF-04: entrar em Avançado oculta Sidebar, Header, BottomNav e atalhos globais; seta ← restaura tudo', async () => {
-    render(<App />);
+    await act(async () => {
+      render(<App />);
+    });
 
     // Aguarda lazy chunk de Settings carregar no modo básico
     const advBtn = await screen.findByTestId('open-advanced-settings');
@@ -102,7 +106,9 @@ describe('Ciclo 10 — Configurações Básicas Limpas & Modo Foco Total (Avanç
   });
 
   it('4A (Escape) & RNF-01: Escape fecha modal crítico antes do modo Avançado e API key reseta para password ao sair', async () => {
-    render(<Settings />);
+    await act(async () => {
+      render(<Settings />);
+    });
 
     // Entra no Avançado
     await act(async () => {

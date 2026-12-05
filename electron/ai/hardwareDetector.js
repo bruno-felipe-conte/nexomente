@@ -1,3 +1,4 @@
+import { electronLog } from '../logger.js';
 import os from 'os';
 import { execSync } from 'child_process';
 
@@ -29,7 +30,7 @@ export async function detectHardware() {
           hardware.vramMB = Math.abs(Math.floor(rawVram / 1024 / 1024));
         }
       } catch (err) {
-        console.warn('[HardwareDetector] PowerShell GPU detection failed:', err.message);
+        electronLog.warn('[HardwareDetector] PowerShell GPU detection failed:', err.message);
       }
     } else if (process.platform === 'darwin') {
       const output = execSync('system_profiler SPDisplaysDataType', { encoding: 'utf8', timeout: 3000 });
@@ -52,7 +53,7 @@ export async function detectHardware() {
       }
     }
   } catch (err) {
-    console.warn('[HardwareDetector] General GPU detection failed:', err.message);
+    electronLog.warn('[HardwareDetector] General GPU detection failed:', err.message);
   }
 
   hardware.tier = classifyHardware(hardware);

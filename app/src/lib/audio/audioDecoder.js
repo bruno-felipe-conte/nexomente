@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 /**
  * NexoMente - Decodificador Acústico, DSP Vocal, Anti-Cancelamento de Fase e Fonética PT-BR
  * 
@@ -67,7 +68,7 @@ export function createVoiceDSPChain(audioContext, sourceNode) {
       currentNode.connect(nextNode);
       currentNode = nextNode;
     } catch (err) {
-      console.warn('[AudioDecoder] Falha ao encadear nó DSP:', err);
+      log.warn('[AudioDecoder] Falha ao encadear nó DSP:', err);
     }
   }
 

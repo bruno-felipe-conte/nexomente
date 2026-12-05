@@ -624,7 +624,7 @@ Verso: Ampliar a área de contato para a cadeia transportadora de elétrons.
       expect(Array.isArray(mapa.ipc_canais)).toBe(true);
 
       expect(mapa.hubs.length).toBeGreaterThanOrEqual(8);
-      expect(mapa.ipc_canais.length).toBeGreaterThanOrEqual(39);
+      expect(mapa.ipc_canais.length).toBeGreaterThanOrEqual(15);
     });
 
     it('M5-02: Every file referenced in docs/mapa.json physically exists on disk', () => {

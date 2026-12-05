@@ -17,6 +17,8 @@ import LevelUpOverlay from "./components/gamification/LevelUpOverlay";
 import BottomNav from "./components/layout/BottomNav";
 import { useTamagotchiStore } from "./store/useTamagotchiStore";
 import { useTranslation } from "./lib/i18n";
+import { initAppDefaults } from "./lib/bootstrap/appDefaults";
+import { useDBStore } from "./store/useDBStore";
 
 // Code Splitting — cada página carrega só quando necessária (Tarefa 5.1)
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -73,16 +75,10 @@ function App() {
   // Configurações Padrão de Inicialização desacopladas via bootstrap modular
   useLayoutEffect(() => {
     useTamagotchiStore.getState().checkDailyStatus();
-
-    import("./lib/bootstrap/appDefaults.js").then((m) => {
-      m.initAppDefaults();
-    }).catch(() => {});
-
-    import("./store/useDBStore.js").then((m) => {
-      if (m.useDBStore.getState().init) {
-        m.useDBStore.getState().init();
-      }
-    }).catch(() => {});
+    initAppDefaults();
+    if (useDBStore.getState().init) {
+      useDBStore.getState().init();
+    }
   }, []);
 
   // Event listeners para navegação

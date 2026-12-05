@@ -1,3 +1,4 @@
+import { electronLog } from '../logger.js';
 /**
  * Gerencia o contexto da conversa, comprimindo o histórico antigo
  * usando TurboQuant quando o limite de tokens é atingido.
@@ -43,7 +44,7 @@ export class SmartContextManager {
       isCompressed: true
     });
 
-    console.log(`[SmartContext] Histórico comprimido. Mensagens reduzidas de ${oldMessages.length} para 1 sumário.`);
+    electronLog.info(`[SmartContext] Histórico comprimido. Mensagens reduzidas de ${oldMessages.length} para 1 sumário.`);
   }
 
   async generateSummary(text) {
@@ -59,7 +60,7 @@ export class SmartContextManager {
 
       return summary.trim() || "Histórico anterior processado.";
     } catch (e) {
-      console.error("[SmartContext] Erro ao gerar sumário:", e);
+      electronLog.error("[SmartContext] Erro ao gerar sumário:", e);
       return "Erro na compressão do histórico.";
     }
   }

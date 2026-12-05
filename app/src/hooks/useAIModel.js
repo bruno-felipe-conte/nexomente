@@ -1,3 +1,4 @@
+import { log } from '../core/log.js';
 import { useState, useLayoutEffect, useCallback } from "react";
 import { useAIStore } from "../store/useAIStore";
 import { secureStorage } from "../lib/storage/secureStorage";
@@ -70,7 +71,7 @@ export function useAIChat(notaId) {
       try {
         await secureStorage.setItem(storageKey, trimmed);
       } catch (error) {
-        console.warn("[AIChat] Falha ao persistir mensagens criptografadas, fallback para localStorage:", error);
+        log.warn("[AIChat] Falha ao persistir mensagens criptografadas, fallback para localStorage:", error);
         localStorage.setItem(storageKey, JSON.stringify(trimmed));
       }
       setMensagens(trimmed);

@@ -1,3 +1,4 @@
+import { log } from '../core/log.js';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   createVoiceDSPChain,
@@ -79,7 +80,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
       return model;
     } catch (err) {
       sharedVoskPromise = null;
-      console.error('[VOSK] ❌ Erro ao carregar modelo Vosk:', err);
+      log.error('[VOSK] ❌ Erro ao carregar modelo Vosk:', err);
       setStatus('error');
       onErrorRef.current?.('Falha ao carregar modelo de voz local.');
       throw err;
@@ -98,7 +99,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
         }
       })
       .catch((err) => {
-        console.error('[VOSK] ❌ Erro Init:', err);
+        log.error('[VOSK] ❌ Erro Init:', err);
       });
     return () => {
       mounted = false;
@@ -110,7 +111,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
       try {
         recognizerRef.current.remove?.();
       } catch (err) {
-        console.warn('[VOSK] Falha ao desalocar recognizer antigo:', err);
+        log.warn('[VOSK] Falha ao desalocar recognizer antigo:', err);
       }
       recognizerRef.current = null;
     }
@@ -129,7 +130,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
         const grammarJson = JSON.stringify(activeGrammar);
         rec = new modelRef.current.KaldiRecognizer(16000, grammarJson);
       } catch (grammarErr) {
-        console.warn('[VOSK] Fallback para reconhecimento livre sem gramática restrita:', grammarErr);
+        log.warn('[VOSK] Fallback para reconhecimento livre sem gramática restrita:', grammarErr);
         rec = new modelRef.current.KaldiRecognizer(16000);
       }
     } else {
@@ -145,7 +146,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
     rec.on('result', (m) => {
       const text = m?.result?.text || m?.text || '';
       if (text && isListeningRef.current) {
-        console.log('[VOSK] 🟢 Final:', text);
+        log.info('[VOSK] 🟢 Final:', text);
         onResultRef.current?.(text);
       }
     });
@@ -210,7 +211,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
       try {
         recognizerRef.current.retrieveFinalResult?.();
       } catch (err) {
-        console.warn('[VOSK] Erro ao recuperar resultado final no verso:', err);
+        log.warn('[VOSK] Erro ao recuperar resultado final no verso:', err);
       }
     }
     prosodyAnalyzerRef.current?.reset();
@@ -257,7 +258,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
           } 
         });
       } catch (audioErr) {
-        console.warn('[useVosk] Fallback para microfone padrão:', audioErr?.message);
+        log.warn('[useVosk] Fallback para microfone padrão:', audioErr?.message);
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       }
       streamRef.current = stream;
@@ -315,7 +316,7 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
       setStatus('listening');
 
     } catch (err) {
-      console.error('[VOSK] ❌ Erro Start:', err);
+      log.error('[VOSK] ❌ Erro Start:', err);
       terminateAudio();
       onErrorRef.current?.('Erro ao acessar o microfone.');
     }

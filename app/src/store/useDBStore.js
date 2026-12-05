@@ -1,3 +1,4 @@
+import { log } from '../core/log.js';
 import { create } from 'zustand';
 import { initDB, saveDB, getDB, createTables, dbPromise, setOnSaveCallback } from '../lib/db/wasmEngine.js';
 import { createNotasRepository } from '../lib/db/repositories/notasRepo.js';
@@ -65,7 +66,7 @@ export const useDBStore = create((set, get) => {
           get().incrementVersion();
         }
       } catch (err) {
-        console.warn('[useDBStore] Falha ao reconciliar notas de boot:', err);
+        log.warn('[useDBStore] Falha ao reconciliar notas de boot:', err);
       }
     },
 

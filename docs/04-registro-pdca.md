@@ -19,7 +19,7 @@
 | `E10.1` | Build/Check/Act | 2026-12-04 | ✅ Concluída | `e10.1-fechada` (Kora Sidebar Modal + docs PDCA) |
 | `E11` | P → D → C → A | 2026-12-04 | ✅ Concluída | `e11-fechada` (relatório: `docs/retro/etapa-11.md`) |
 | `E12` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e12-fechada` (relatório: `docs/retro/etapa-12.md`) |
-| `E13` | P → D → C → A | 2026-12-05 | Em andamento | `e13-fechada` |
+| `E13` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e13-fechada` (relatório: `docs/retro/etapa-13.md`) |
 
 ## Evidências de Check — `E12` (2026-12-05)
 - `npm run mapa:check`: 70 arquivos e 42 canais IPC sincronizados.

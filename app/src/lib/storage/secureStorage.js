@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 /**
  * Armazenamento seguro de dados sensíveis utilizando Web Crypto API (AES-GCM).
  * Deriva uma chave estável e segura baseada no ambiente local do dispositivo.
@@ -63,7 +64,7 @@ export async function encryptSensitiveData(plainText) {
 
     return `${ENCRYPTION_PREFIX}${ivBase64}:${cipherBase64}`;
   } catch (e) {
-    console.warn("[SECURE STORAGE] Falha na encriptação, usando valor original:", e.message);
+    log.warn("[SECURE STORAGE] Falha na encriptação, usando valor original:", e.message);
     return plainText;
   }
 }
@@ -90,7 +91,7 @@ export async function decryptSensitiveData(encryptedData) {
 
     return new TextDecoder().decode(decrypted);
   } catch (e) {
-    console.warn("[SECURE STORAGE] Falha na decriptação:", e.message);
+    log.warn("[SECURE STORAGE] Falha na decriptação:", e.message);
     return null;
   }
 }

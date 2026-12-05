@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 /**
  * LocalStorageAdapter unificado (Strategy Pattern)
  * Elimina duplicação de persistência/fallback em múltiplos hooks (useNotes, usePastas, useMaterias).
@@ -19,7 +20,7 @@ export class LocalStorageAdapter {
       }
       return JSON.parse(raw);
     } catch (e) {
-      console.warn(`[STORAGE ADAPTER] Erro ao ler ${this.key}:`, e);
+      log.warn(`[STORAGE ADAPTER] Erro ao ler ${this.key}:`, e);
       return this.defaultData;
     }
   }
@@ -34,7 +35,7 @@ export class LocalStorageAdapter {
     try {
       localStorage.setItem(this.key, JSON.stringify(items));
     } catch (e) {
-      console.error(`[STORAGE ADAPTER] Erro ao salvar ${this.key}:`, e);
+      log.error(`[STORAGE ADAPTER] Erro ao salvar ${this.key}:`, e);
     }
   }
 

@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 import { useState, useMemo } from 'react';
 import { Search, Plus, Sparkles, ChevronLeft, CheckSquare, X, Star } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
@@ -172,7 +173,7 @@ EXEMPLO DE FORMATO:
             setPoemasDetectados(Array.isArray(detectados) ? detectados : [detectados]);
             toast.success('Poemas extraídos com sucesso!');
           } catch (parseErr) {
-            console.error('Erro de parse JSON:', parseErr, jsonString);
+            log.error('Erro de parse JSON:', parseErr, jsonString);
             toast.error('A IA gerou um JSON inválido.');
           }
         } else {
@@ -182,7 +183,7 @@ EXEMPLO DE FORMATO:
         toast.error(`Erro: ${res.error || 'Falha no motor de IA'}`);
       }
     } catch (e) {
-      console.error('Erro crítico no processador IA:', e);
+      log.error('Erro crítico no processador IA:', e);
       toast.error('Erro de conexão ou motor de IA.');
     } finally {
       setProcessando(false);

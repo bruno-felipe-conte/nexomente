@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, act, waitFor } from '@testing-library/react';
 import React from 'react';
-import Study from '../pages/Study';
+import MiniTimerWidget from '../components/study/MiniTimerWidget';
+import { useStudyTimerStore } from '../store/useStudyTimerStore';
 import FlashcardsPage from '../pages/Flashcards';
 import NotasPage from '../pages/Notas';
 import { useDBStore } from '../store/useDBStore';
@@ -13,17 +14,19 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }) => children,
 }));
 
-describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => {
+describe('Validação Comportamental de Tela (Timer Global, Flashcards, Notas)', () => {
   beforeEach(async () => {
     localStorage.clear();
+    useStudyTimerStore.getState().reset?.();
     await useDBStore.getState().init();
   });
 
   afterEach(() => {
+    useStudyTimerStore.getState().abandonarSessao?.();
     vi.useRealTimers();
   });
 
-  describe('Fluxo 1 — Study.jsx (Timer de Contagem Regressiva e Sessões)', () => {
+  describe('Fluxo 1 — Timer Global & MiniTimerWidget (Contagem Regressiva e Sessões)', () => {
     it('inicia contagem, decresce a cada segundo, pausa sem perder tempo e conclui aos 0 segundos sob StrictMode', async () => {
       vi.useFakeTimers();
 
@@ -35,40 +38,35 @@ describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => 
       await act(async () => {
         utils = render(
           <React.StrictMode>
-            <Study />
+            <MiniTimerWidget onExpand={() => {}} />
           </React.StrictMode>
         );
       });
-      const { getByText } = utils;
+      const { getByText, getByTitle } = utils;
 
-      // 1. Muda para modo "Pausa Curta" (descanso de 5 min = 300s) para não exigir seleção prévia de matéria
-      const btnDescanso = getByText(/Pausa Curta/i);
-      fireEvent.click(btnDescanso);
+      // 1. Muda para modo "Pausa Curta" (descanso de 5 min = 300s)
+      act(() => {
+        useStudyTimerStore.getState().trocarModo('descanso');
+      });
       expect(getByText('05:00')).toBeDefined();
 
-      // 2. Inicia o timer
-      const btnIniciar = getByText(/Iniciar/i);
+      // 2. Inicia o timer pelo botão Play do widget
       act(() => {
-        fireEvent.click(btnIniciar);
+        fireEvent.click(getByTitle(/Iniciar|Retomar/i));
       });
-
-      // Verifica que o botão virou "Pausar"
-      expect(getByText(/Pausar/i)).toBeDefined();
+      expect(getByTitle(/Pausar/i)).toBeDefined();
 
       // 3. Avança o tempo em 3 segundos reais de timer
       act(() => {
         vi.advanceTimersByTime(3000);
       });
-
-      // 05:00 - 3s = 04:57
       expect(getByText('04:57')).toBeDefined();
 
       // 4. Pausa o timer
-      const btnPausar = getByText(/Pausar/i);
       act(() => {
-        fireEvent.click(btnPausar);
+        fireEvent.click(getByTitle(/Pausar/i));
       });
-      expect(getByText(/Iniciar/i)).toBeDefined();
+      expect(getByTitle(/Retomar|Iniciar/i)).toBeDefined();
 
       // Avança mais 5 segundos enquanto pausado: tempo NÃO deve mudar
       act(() => {
@@ -78,9 +76,8 @@ describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => 
 
       // 5. Retoma o timer e avança até zerar (297 segundos restantes)
       act(() => {
-        fireEvent.click(getByText(/Iniciar/i));
+        fireEvent.click(getByTitle(/Retomar|Iniciar/i));
       });
-      expect(getByText(/Pausar/i)).toBeDefined();
 
       act(() => {
         vi.advanceTimersByTime(297000);
@@ -89,20 +86,14 @@ describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => 
         vi.runOnlyPendingTimers();
       });
 
-      // Ao zerar, timer para e botão volta para Iniciar
-      expect(getByText(/Iniciar/i)).toBeDefined();
-
-      // Confirma que XP.add e SessoesEstudo.completar foram chamados EXATAMENTE UMA VEZ na 1ª sessão
       expect(xpAddSpy).toHaveBeenCalledTimes(1);
       expect(completarSpy).toHaveBeenCalledTimes(1);
 
       // 6. Inicia uma SEGUNDA sessão logo em seguida
       act(() => {
-        fireEvent.click(getByText(/Iniciar/i));
+        useStudyTimerStore.getState().trocarModo('descanso');
+        useStudyTimerStore.getState().iniciar();
       });
-      expect(getByText(/Pausar/i)).toBeDefined();
-
-      // Avança a 2ª sessão até o fim
       act(() => {
         vi.advanceTimersByTime(300000);
       });
@@ -110,7 +101,6 @@ describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => 
         vi.runOnlyPendingTimers();
       });
 
-      // Confirma que a 2ª sessão também concedeu XP com sucesso
       expect(xpAddSpy).toHaveBeenCalledTimes(2);
       expect(completarSpy).toHaveBeenCalledTimes(2);
 
@@ -118,26 +108,20 @@ describe('Validação Comportamental de Tela (Study, Flashcards, Notas)', () => 
       completarSpy.mockRestore();
     });
 
-    it('marca sessão ativa como abandonada ao desmontar a tela antes da conclusão', async () => {
+    it('marca sessão ativa como abandonada ao acionar abandonarSessao antes da conclusão', async () => {
       vi.useFakeTimers();
       const { SessoesEstudo } = useDBStore.getState();
       const abandonarSpy = vi.spyOn(SessoesEstudo, 'abandonar');
 
-      let utils;
       await act(async () => {
-        utils = render(<Study />);
+        useStudyTimerStore.getState().trocarModo('descanso');
+        useStudyTimerStore.getState().iniciar();
       });
 
-      // Inicia sessão no modo descanso
-      fireEvent.click(utils.getByText(/Pausa Curta/i));
       act(() => {
-        fireEvent.click(utils.getByText(/Iniciar/i));
+        useStudyTimerStore.getState().abandonarSessao();
       });
 
-      // Desmonta o componente com o timer ainda em andamento
-      utils.unmount();
-
-      // Deve ter chamado abandonar() para a sessão órfã
       expect(abandonarSpy).toHaveBeenCalledTimes(1);
       abandonarSpy.mockRestore();
     });

@@ -1,3 +1,4 @@
+import { log } from '../core/log.js';
 import { create } from 'zustand';
 import { useDBStore } from './useDBStore';
 import { useTamagotchiStore } from './useTamagotchiStore';
@@ -145,7 +146,7 @@ export const useStudyTimerStore = create((set, get) => ({
     lastTickPerf = nowPerf;
 
     if (deltaMs > 3000) {
-      console.warn(`[useStudyTimerStore] Salto temporal ou suspensão detectada (delta=${Math.round(deltaMs)}ms). Pausando para segurança.`);
+      log.warn(`[useStudyTimerStore] Salto temporal ou suspensão detectada (delta=${Math.round(deltaMs)}ms). Pausando para segurança.`);
       get().pausar();
       return;
     }

@@ -18,13 +18,13 @@
 | `BUR-12` | `AUD-11` | Atalhos globais `Ctrl+3/5/7/9` apontando para rotas legadas e `ShortcutsReference.jsx` desatualizado | Agente PDCA | `E12` | ✅ Resolvido (E12) |
 | `BUR-13` | `AUD-12` | Textos hardcoded sem `useTranslation()` em shell e telas principais (demais telas secundárias ficam registradas para etapa futura pós-E13) | Agente PDCA | `E12` | ✅ Resolvido escopo D-05C (E12); telas secundárias → `BUR-24` |
 | `BUR-14` | `AUD-13` | Fallback de nome de usuário hardcoded `'Bruno'` em `Header.jsx` | Agente PDCA | `E12` | ✅ Resolvido (E12) |
-| `BUR-15` | `AUD-15` | Páginas legadas órfãs (`AIChat`, `Study`, `Gerador`, `Statistics`, etc.) e entradas obsoletas no mapa | Agente PDCA | `E13` | Aberto |
-| `BUR-16` | `AUD-16` | Hooks/workers/serviços órfãos (`useWhisper`, `whisper.worker`, `useSpeechRecognition`, `GeneralSettings`, `syncService`, `turboQuant`) | Agente PDCA | `E13` | Aberto |
-| `BUR-17` | `AUD-17` | Dois `eventBus.js` e `pluginManager.js` desconectado | Agente PDCA | `E13` | Aberto |
-| `BUR-18` | `AUD-18` | `useKeyboardShortcuts.jsx` órfão importando `react-router-dom` | Agente PDCA | `E13` | Aberto |
-| `BUR-19` | `AUD-19` | `prop-types` implícito (usado em 45 arquivos sem estar em `dependencies`) + deps mortas (`react-router-dom`, `chokidar`, `@xenova/transformers`, `better-sqlite3`) | Agente PDCA | `E13` | Aberto |
-| `BUR-20` | `AUD-20` | Import misto estático+dinâmico de `useDBStore.js` e otimização de chunks (`index` < 600 kB) | Agente PDCA | `E13` | Aberto |
-| `BUR-21` | `AUD-21` | 145 warnings ESLint (`no-console`) — criar logger central e reduzir para < 20 | Agente PDCA | `E13` | Aberto |
-| `BUR-22` | `AUD-22` | `docs/ARCHITECTURE.md` defasado | Agente PDCA | `E13` | Aberto |
-| `BUR-23` | `AUD-23` | Avisos `act(...)` em `settingsFocusMode.test.jsx` | Agente PDCA | `E13` | Aberto |
+| `BUR-15` | `AUD-15` | Páginas legadas órfãs (`AIChat`, `Study`, `Gerador`, `Statistics`, etc.) e entradas obsoletas no mapa | Agente PDCA | `E13` | ✅ Resolvido (E13) |
+| `BUR-16` | `AUD-16` | Hooks/workers/serviços órfãos (`useWhisper`, `whisper.worker`, `useSpeechRecognition`, `GeneralSettings`, `syncService`) | Agente PDCA | `E13` | ✅ Resolvido (E13; `turboQuant` mantido por uso ativo) |
+| `BUR-17` | `AUD-17` | Dois `eventBus.js` e `pluginManager.js` desconectado | Agente PDCA | `E13` | ✅ Resolvido (E13) |
+| `BUR-18` | `AUD-18` | `useKeyboardShortcuts.jsx` órfão importando `react-router-dom` | Agente PDCA | `E13` | ✅ Resolvido (E13) |
+| `BUR-19` | `AUD-19` | `prop-types` implícito (usado em 45 arquivos sem estar em `dependencies`) + deps mortas (`react-router-dom`, `chokidar`, `@xenova/transformers`, `better-sqlite3`) | Agente PDCA | `E13` | ✅ Resolvido (E13) |
+| `BUR-20` | `AUD-20` | Import misto estático+dinâmico de `useDBStore.js` e otimização de chunks (`index` < 600 kB) | Agente PDCA | `E13` | ✅ Import unificado (E13); chunk `index` ~808kB permanece pendente para `E14+` |
+| `BUR-21` | `AUD-21` | 145 warnings ESLint (`no-console`) — criar logger central e reduzir para < 20 | Agente PDCA | `E13` | ✅ Resolvido (E13: 13 warnings) |
+| `BUR-22` | `AUD-22` | `docs/ARCHITECTURE.md` defasado | Agente PDCA | `E13` | ✅ Resolvido (E13) |
+| `BUR-23` | `AUD-23` | Avisos `act(...)` em `settingsFocusMode.test.jsx` | Agente PDCA | `E13` | ⚠️ Parcial (E13: wrapped renders; efeitos assíncronos de `AICopilotDrawer` mantêm aviso benigno) |
 | `BUR-24` | `AUD-12` | Migrar textos residuais de subcomponentes secundários (`NotaLista`, `PoemaRecitacao`, `Gerador*`, modais) para `i18n.js` (fora do escopo D-05C) | Agente PDCA | `E14+` | Aberto |

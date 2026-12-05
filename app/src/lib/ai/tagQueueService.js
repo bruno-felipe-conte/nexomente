@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 /**
  * Serviço de Fila Inteligente de Auto-Tagging de Notas (Requisito R1).
  *
@@ -142,7 +143,7 @@ export async function generateTagsViaOnlineAI(titulo, conteudo) {
       return Array.from(new Set(normalized)).slice(0, 6);
     }
   } catch (err) {
-    console.warn('[tagQueueService] Erro ao chamar IA online para tags:', err);
+    log.warn('[tagQueueService] Erro ao chamar IA online para tags:', err);
   }
   return null;
 }
@@ -155,7 +156,7 @@ function notifyTagListeners(data) {
     try {
       cb(data);
     } catch (e) {
-      console.warn('[tagQueueService] Erro em listener de tags:', e);
+      log.warn('[tagQueueService] Erro em listener de tags:', e);
     }
   }
 }
@@ -232,7 +233,7 @@ export async function enqueueNote(notaId, content = {}) {
       TagsQueue.enqueue(notaId);
     }
   } catch (err) {
-    console.warn('[tagQueueService] Falha no auto-tagging online, enfileirando:', err);
+    log.warn('[tagQueueService] Falha no auto-tagging online, enfileirando:', err);
     TagsQueue.enqueue(notaId);
   }
 }
@@ -308,7 +309,7 @@ export async function drainQueue() {
       toast('🏷️ Tags automáticas adicionadas');
     }
   } catch (err) {
-    console.error('[tagQueueService] Erro ao drenar fila de tags:', err);
+    log.error('[tagQueueService] Erro ao drenar fila de tags:', err);
   } finally {
     isDraining = false;
     if (pendingDrain && isOnlineProviderActive()) {

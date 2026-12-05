@@ -1,3 +1,4 @@
+import { electronLog } from '../logger.js';
 import electronPkg from "electron";
 import path from "path";
 import fs from "fs";
@@ -197,12 +198,12 @@ export async function ensureEmbeddedEngineReady(requestedModelPath) {
   const { getLlama, LlamaChatSession, Gemma4ChatWrapper, resolveChatWrapper } = await import("node-llama-cpp");
 
   if (!llamaInstance) {
-    console.log("[AI ENGINE] Inicializando instancia Llama (GPU auto)...");
+    electronLog.info("[AI ENGINE] Inicializando instancia Llama (GPU auto)...");
     llamaInstance = await getLlama({
       gpu: "auto",
       debug: false,
     });
-    console.log(`[AI ENGINE] Instancia Llama pronta (Backend GPU: ${llamaInstance.gpu || "CPU"}).`);
+    electronLog.info(`[AI ENGINE] Instancia Llama pronta (Backend GPU: ${llamaInstance.gpu || "CPU"}).`);
   }
 
   const resolvedInfo = resolveEmbeddedModelPath(requestedModelPath);
@@ -216,7 +217,7 @@ export async function ensureEmbeddedEngineReady(requestedModelPath) {
   }
 
   if (!modelInstance || currentModelPath !== finalModelPath) {
-    console.log("[AI ENGINE] Carregando modelo em VRAM:", finalModelPath);
+    electronLog.info("[AI ENGINE] Carregando modelo em VRAM:", finalModelPath);
 
     if (persistentSequence) {
       try { persistentSequence.dispose?.(); } catch { /* ignore */ }
@@ -238,7 +239,7 @@ export async function ensureEmbeddedEngineReady(requestedModelPath) {
         useMmap: true,
       });
     } catch (gpuError) {
-      console.warn("[AI ENGINE] Fallback para modo CPU/Compatibilidade:", gpuError.message);
+      electronLog.warn("[AI ENGINE] Fallback para modo CPU/Compatibilidade:", gpuError.message);
       modelInstance = await llamaInstance.loadModel({
         modelPath: finalModelPath,
         gpuLayers: 0,
@@ -247,7 +248,7 @@ export async function ensureEmbeddedEngineReady(requestedModelPath) {
     }
 
     currentModelPath = finalModelPath;
-    console.log(`[AI ENGINE] Modelo carregado (${resolvedInfo.modelName}) | Camadas em GPU: ${modelInstance.gpuLayers}`);
+    electronLog.info(`[AI ENGINE] Modelo carregado (${resolvedInfo.modelName}) | Camadas em GPU: ${modelInstance.gpuLayers}`);
 
     if (!cachedHardware) {
       cachedHardware = await detectHardware();
@@ -279,9 +280,9 @@ export async function ensureEmbeddedEngineReady(requestedModelPath) {
       if (persistentSequence.nextTokenIndex > 0) {
         await persistentSequence.eraseContextTokenRanges([{ start: 0, end: persistentSequence.nextTokenIndex }]);
       }
-      console.log("[AI ENGINE] Shaders GPU aquecidos e prontos para resposta instantânea.");
+      electronLog.info("[AI ENGINE] Shaders GPU aquecidos e prontos para resposta instantânea.");
     } catch (warmErr) {
-      console.warn("[AI ENGINE] Aviso no aquecimento de shaders:", warmErr.message);
+      electronLog.warn("[AI ENGINE] Aviso no aquecimento de shaders:", warmErr.message);
     }
 
     diagnostics.snapshot("after-context");
@@ -293,7 +294,7 @@ export async function ensureEmbeddedEngineReady(requestedModelPath) {
 export function warmupEmbeddedModel(requestedModelPath) {
   if (!warmupPromise) {
     warmupPromise = ensureEmbeddedEngineReady(requestedModelPath).catch((err) => {
-      console.warn("[AI ENGINE] Warmup em background falhou:", err.message);
+      electronLog.warn("[AI ENGINE] Warmup em background falhou:", err.message);
       warmupPromise = null;
     });
   }
@@ -355,7 +356,7 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
       try {
         promptOptions.grammar = await llamaInstance.createGrammarForJsonSchema(options.jsonSchema);
       } catch (grammarErr) {
-        console.warn("[AI ENGINE] Falha ao compilar JSON Grammar, seguindo sem grammar:", grammarErr.message);
+        electronLog.warn("[AI ENGINE] Falha ao compilar JSON Grammar, seguindo sem grammar:", grammarErr.message);
       }
     }
 
@@ -462,7 +463,7 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
       modelPath: currentModelPath,
     });
     } catch (error) {
-      console.error("[AI ENGINE] ERRO CRITICO:", error);
+      electronLog.error("[AI ENGINE] ERRO CRITICO:", error);
 
       return createErrorResponse(error, null, "Consulte o manual para o código de erro", isDev);
     }
@@ -480,7 +481,7 @@ export function registerAiHandlers() {
     const key = event.senderFrameId || "default";
     const rateLimit = rateLimiter.tryConsume(key);
     if (!rateLimit.allowed) {
-      console.warn(`[AI RATE LIMIT] Bloqueado: ${key}, retry after ${rateLimit.retryAfterMs}ms`);
+      electronLog.warn(`[AI RATE LIMIT] Bloqueado: ${key}, retry after ${rateLimit.retryAfterMs}ms`);
       return createErrorResponse(
         new Error("Rate limit excedido. Aguarde um momento antes de tentar novamente."),
         ErrorCodes.AI_RATE_LIMIT,

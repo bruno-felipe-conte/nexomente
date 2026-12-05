@@ -1,3 +1,4 @@
+import { log } from '../core/log.js';
 import { Component } from 'react';
 import * as Sentry from '@sentry/react';
 import PropTypes from 'prop-types';
@@ -14,9 +15,9 @@ class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error(`── [ErrorBoundary:${this.props.context || 'App'}] CRITICAL ERROR ──`);
-    console.error("Error:", error);
-    console.error("Stack:", errorInfo.componentStack);
+    log.error(`── [ErrorBoundary:${this.props.context || 'App'}] CRITICAL ERROR ──`);
+    log.error("Error:", error);
+    log.error("Stack:", errorInfo.componentStack);
     
     if (import.meta.env.VITE_SENTRY_DSN) {
       Sentry.captureException(error, {

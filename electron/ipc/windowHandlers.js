@@ -1,3 +1,4 @@
+import { electronLog } from '../logger.js';
 import { ipcMain, dialog, app } from "electron";
 import path from "path";
 import fs from "fs";
@@ -61,7 +62,7 @@ export function registerWindowHandlers(getMainWindow) {
         return createSuccessResponse(filtered);
       }
     } catch (e) {
-      console.error("[CONFIG] Erro ao ler config:", e);
+      electronLog.error("[CONFIG] Erro ao ler config:", e);
       return createErrorResponse(e);
     }
     return createSuccessResponse(null);
@@ -91,7 +92,7 @@ export function registerWindowHandlers(getMainWindow) {
       fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
       return createSuccessResponse({ success: true });
     } catch (e) {
-      console.error("[CONFIG] Erro ao gravar config:", e);
+      electronLog.error("[CONFIG] Erro ao gravar config:", e);
       return createErrorResponse(e);
     }
   });
@@ -107,10 +108,6 @@ export function registerWindowHandlers(getMainWindow) {
   });
 
   // Paths
-  ipcMain.handle("db:getPath", () => {
-    return createSuccessResponse({ path: path.join(app.getPath("userData"), "nexomente.db") });
-  });
-
   ipcMain.handle("app:getPath", (event, name) => {
     if (typeof name !== "string" || !ALLOWED_APP_PATHS.has(name)) {
       return createErrorResponse(new Error(`Caminho de sistema não permitido: ${String(name)}`), "ERR-SYS-003");

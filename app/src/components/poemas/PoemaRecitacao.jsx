@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mic, MicOff, RotateCcw, X, Trophy, ChevronRight, RefreshCw } from 'lucide-react';
@@ -105,7 +106,7 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
       try {
         await startListening();
       } catch (err) {
-        console.error('[DOJO] Erro ao iniciar microfone:', err);
+        log.error('[DOJO] Erro ao iniciar microfone:', err);
         toast.error('Erro ao acessar microfone ou carregar modelo de voz.');
       }
     }

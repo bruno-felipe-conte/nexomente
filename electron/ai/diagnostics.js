@@ -1,3 +1,4 @@
+import { electronLog } from '../logger.js';
 import os from 'os';
 
 /**
@@ -20,7 +21,7 @@ class AIDiagnostics {
       systemTotalRAM: Math.round(os.totalmem() / 1024 / 1024),
     };
     this.snapshots.push(system);
-    console.log(`[AI DIAGNOSTICS] ${label}:`, system);
+    electronLog.info(`[AI DIAGNOSTICS] ${label}:`, system);
     return system;
   }
 

@@ -157,13 +157,7 @@
 - **Usa**: `db-store` (repositório `Poemas`), `tamagotchi-engine`, Vosk Browser
 - **Afeta**: Executa sessão de oratória poética diretamente da home e concede XP.
 
-### NÓ: Sala de Estudos - Seletor de Modo & Início de Timer
-- **Arquivo**: `app/src/pages/Study.jsx:79`
-- **Fluxo**: Clique no botão do modo (Pomodoro / Foco / Pausa) → `trocarModo(id)` → ajuste de `timer` e `totalSeconds` → clique no botão "Iniciar" (`iniciar()`) → `useDBStore.SessoesEstudo.create()` cria sessão pendente → `setInterval` de 1000ms inicia contagem decrescente.
-- **Usa**: `study-timer-engine`, `db-store` (repositório `SessoesEstudo`), `tamagotchi-engine`
-- **Afeta**: Status do estudo, gravação de sessão no SQLite e renderização do `CircularTimer`.
-
-### NÓ: Sala de Estudos - Conclusão de Sessão & Crédito de XP
+### NÓ: Timer Global - Conclusão de Sessão & Crédito de XP
 - **Arquivo**: `app/src/store/useStudyTimerStore.js:139`
 - **Fluxo**: Timer atinge `0s` → `concluirSessao()` → `SessoesEstudo.completar(sessaoId)` → `XP.add(xpGanho)` → `useTamagotchiStore.addBonusXp(xpGanho)` → `playCompletionChime()` emite áudio Web Audio API → disparo de confetti na tela.
 - **Usa**: `study-timer-engine`, `db-store`, `tamagotchi-engine`
@@ -247,12 +241,6 @@
 - **Usa**: `ai-provider`, `hook: useGerador`, `services/exportService`, `serviço: embeddedService`
 - **Afeta**: Banco de questões ativas, geração de simulados sem alucinação e retorno imediato ao baralho de repetição espaçada.
 
-### NÓ: Chat Neural - Envio de Mensagem & Resumo Automático na Nota
-- **Arquivo**: `app/src/pages/AIChat.jsx:180`
-- **Fluxo**: Digitação no campo de prompt → clique em "Enviar" ou `Enter` → mensagem adicionada à conversa via `useAIChat` → histórico enviado para `aiProvider.chat()` com o contexto da nota conectada → resposta renderizada e um resumo conciso da conversa é anexado/atualizado automaticamente no final da própria nota (`gravarResumoConversaNaNota`).
-- **Usa**: `ai-provider`, `hook: useAIModel`, `hook: useNotes`, `ui-store`
-- **Afeta**: Histórico da sessão de chat neural, conteúdo HTML e `resumo_ia` da nota conectada.
-
 ### NÓ: Copiloto Neural - Conversação Bidirecional por Áudio (STT + TTS) & Tutor Socrático
 - **Arquivo**: `app/src/components/ai/AICopilotDrawer.jsx:195`
 - **Fluxo**: Alternador de modo no cabeçalho `[ Assistente | 🎓 Tutor Socrático ]` persistido em `localStorage('nexomente_copilot_mode')` → no modo Socrático injeta `socraticPrompts.js` (`SOCRATIC_SYSTEM_PROMPT` com 5 fases LearnHarness: Sondagem, Árvore Mínima, Passo Único, Checagem Obrigatória e Reparo Imediato) via `aiProvider.chat()` → no modo Assistente despacha para `aiProvider.askAI()` → clique no ícone de Microfone captura fala em tempo real com `useVosk.startListening()` → resposta gerada é formatada e sintetizada em áudio de alta fidelidade pelo motor neural (`neuralTTS.js`) com preservação estrita de todos os estados de áudio e barge-in imediato → suporte a anexação de notas por menção `@` e clipe 📎, com balanceamento adaptativo de tokens (nuvem integral vs. local compacto), botão rápido `🗺️ Mapa & Prática` para geração de diagramas Mermaid + exercícios, escolha Curta vs. Longa com continuação automática em balões vinculados (`groupId`, `partIndex`, `MAX_CHAIN_BUBBLES = 5`), e ações de retorno `📝 Nova Nota` e `📌 Anexar à Nota Ativa` exportando todas as partes vinculadas juntas (`getLinkedGroupText`).
@@ -288,12 +276,6 @@
 - **Fluxo**: Loop de renderização 2D Canvas nativo orientado a dirty-flag (0% CPU ocioso) com suporte a DPR/Retina e zoom centrado no cursor → nós socráticos destacados com halo âmbar e estrela radiante dourada (`#f59e0b`) → agrupamento estelar por matéria/tag via envoltória convexa (`computeClusterHull`) e matizes HSL estáveis por djb2 (`getClusterHue`) → rótulos com transição suave (zoom-gated labels: galáxias quando k < 1.0, notas individuais quando k >= 0.75).
 - **Usa**: HTML5 2D Canvas, `clusterGeometry.js`
 - **Afeta**: Desempenho e estética visual do Grafo de Conhecimento.
-
-### NÓ: Métricas - Navegação por Categoria de Foco
-- **Arquivo**: `app/src/pages/Statistics.jsx:186`
-- **Fluxo**: Exibição da distribuição de notas por tipo (*Ideias, Projetos, Livros, etc.*) → clique na barra de categoria dispara `setPendingNoteCategory(tipo)` e `setActiveTab('notes')` → `Notas.jsx` aplica `setCategoriaAtiva(tipo)` automaticamente.
-- **Usa**: `ui-store`, `hook: useNotes`
-- **Afeta**: Atalho contextual de produtividade das estatísticas para as notas filtradas por categoria.
 
 ### NÓ: Cabeçalho - Omnibar de Busca Global (`Ctrl+K`)
 - **Arquivo**: `app/src/components/layout/Header.jsx:115`
@@ -338,32 +320,6 @@
 | `vault:save` | `electron/preload.js:67` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:34` | `{ success: boolean, size: number }` |
 | `vault:purge` | `electron/preload.js:68` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:42` | `{ success: boolean, directory: string \| null, moved: string[] }` |
 | `audio:synthesizeSpeech` | `electron/preload.js:68` *(Interface nativa)* | `electron/ipc/audioHandlers.js:28` | `{ success: boolean, audioBase64?: string, error?: string }` |
-| `db-notas:getAll` | `electron/preload.js:18` *(Interface nativa)* | `electron/ipc/dbHandlers.js:8` | `Array<Nota>` (com tags parsed) |
-| `db-notas:getById` | `electron/preload.js:19` *(Interface nativa)* | `electron/ipc/dbHandlers.js:29` | `Nota \| null` |
-| `db-notas:create` | `electron/preload.js:20` *(Interface nativa)* | `electron/ipc/dbHandlers.js:50` | `string` (ID da nota criada) |
-| `db-notas:update` | `electron/preload.js:21` *(Interface nativa)* | `electron/ipc/dbHandlers.js:78` | `boolean` (alterado com sucesso) |
-| `db-notas:delete` | `electron/preload.js:22` *(Interface nativa)* | `electron/ipc/dbHandlers.js:107` | `boolean` (removido com sucesso) |
-| `db-pastas:getAll` | `electron/preload.js:25` *(Interface nativa)* | `electron/ipc/dbHandlers.js:123` | `Array<Pasta>` |
-| `db-pastas:create` | `electron/preload.js:26` *(Interface nativa)* | `electron/ipc/dbHandlers.js:133` | `string` (ID da pasta criada) |
-| `db-materias:getAll` | `electron/preload.js:29` *(Interface nativa)* | `electron/ipc/dbHandlers.js:159` | `Array<Materia>` |
-| `db-materias:create` | `electron/preload.js:30` *(Interface nativa)* | `electron/ipc/dbHandlers.js:169` | `string` (ID da matéria criada) |
-| `db-sessoes:getAll` | `electron/preload.js:33` *(Interface nativa)* | `electron/ipc/dbHandlers.js:194` | `Array<SessaoEstudo>` |
-| `db-sessoes:create` | `electron/preload.js:34` *(Interface nativa)* | `electron/ipc/dbHandlers.js:210` | `string` (ID da sessão criada) |
-| `db-sessoes:completar` | `electron/preload.js:35` *(Interface nativa)* | `electron/ipc/dbHandlers.js:234` | `boolean` (sucesso) |
-| `db-flashcards:getAll` | `electron/preload.js:38` *(Interface nativa)* | `electron/ipc/dbHandlers.js:250` | `Array<Flashcard>` |
-| `db-flashcards:getParaRevisao` | `electron/preload.js:39` *(Interface nativa)* | `electron/ipc/dbHandlers.js:268` | `Array<Flashcard>` (devidos para hoje) |
-| `db-flashcards:create` | `electron/preload.js:40` *(Interface nativa)* | `electron/ipc/dbHandlers.js:288` | `string` (ID do card criado) |
-| `db-flashcards:revisar` | `electron/preload.js:41` *(Interface nativa)* | `electron/ipc/dbHandlers.js:314` | `boolean` (SM-2 atualizado no SQLite) |
-| `db-flashcards:update` | `electron/preload.js:42` *(Interface nativa)* | `electron/ipc/dbHandlers.js:354` | `boolean` (sucesso) |
-| `db-flashcards:delete` | `electron/preload.js:43` *(Interface nativa)* | `electron/ipc/dbHandlers.js:380` | `boolean` (removido com sucesso) |
-| `db-xp:getTotal` | `electron/preload.js:46` *(Interface nativa)* | `electron/ipc/dbHandlers.js:394` | `number` (soma total de XP nativo) |
-| `db-xp:add` | `electron/preload.js:47` *(Interface nativa)* | `electron/ipc/dbHandlers.js:405` | `boolean` (transação registrada) |
-| `db-poemas:getAll` | `electron/preload.js:50` *(Interface nativa)* | `electron/ipc/dbHandlers.js:429` | `Array<Poema>` |
-| `db-poemas:getById` | `electron/preload.js:51` *(Interface nativa)* | `electron/ipc/dbHandlers.js:444` | `Poema \| null` |
-| `db-poemas:create` | `electron/preload.js:52` *(Interface nativa)* | `electron/ipc/dbHandlers.js:460` | `string` (ID do poema criado) |
-| `db-poemas:update` | `electron/preload.js:53` *(Interface nativa)* | `electron/ipc/dbHandlers.js:491` | `boolean` (atualizado) |
-| `db-poemas:delete` | `electron/preload.js:54` *(Interface nativa)* | `electron/ipc/dbHandlers.js:524` | `boolean` (removido) |
-| `db-poemas:recordRecitacao` | `electron/preload.js:55` *(Interface nativa)* | `electron/ipc/dbHandlers.js:535` | `boolean` (streak incrementado) |
 | `window:minimize` | `Header.jsx:292` | `electron/ipc/windowHandlers.js:7` | `void` (janela minimizada) |
 | `window:maximize` | `Header.jsx:293` | `electron/ipc/windowHandlers.js:11` | `void` (toggle maximizado) |
 | `window:close` | `Header.jsx:294` | `electron/ipc/windowHandlers.js:20` | `void` (janela fechada) |
@@ -371,7 +327,6 @@
 | `config:get` | `electron/preload.js:11` *(Interface nativa)* | `electron/ipc/windowHandlers.js:29` | `any` (dado gravado em `config.json`) |
 | `config:set` | `electron/preload.js:12` *(Interface nativa)* | `electron/ipc/windowHandlers.js:42` | `boolean` |
 | `dialog:selectFolder`| `electron/preload.js:15` *(Interface nativa)* | `electron/ipc/windowHandlers.js:59` | `string \| null` (caminho da pasta selecionada) |
-| `db:getPath` | `electron/preload.js:59` *(Interface nativa)* | `electron/ipc/windowHandlers.js:69` | `string` (caminho para `nexomente.db`) |
 | `app:getPath` | `electron/preload.js:58` *(Interface nativa)* | `electron/ipc/windowHandlers.js:73` | `string` (caminho especial do SO) |
 
 ---

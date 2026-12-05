@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { getXP, useUIStore } from '../store/useDBStore'
+import { log } from '../../core/log'
 
 export default function XPTracker() {
   const xp = getXP()
@@ -8,7 +9,7 @@ export default function XPTracker() {
   const progress = ((xp - level.xp) / nextLevel.xp) * 100
 
   useEffect(() => {
-    console.log('XP Tracker initialized:', xp, 'Level', level.level)
+    log.info('XP Tracker initialized:', xp, 'Level', level.level)
   }, [xp, level])
 
   return (

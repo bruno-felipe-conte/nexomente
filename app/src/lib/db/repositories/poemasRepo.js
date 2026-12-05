@@ -1,3 +1,4 @@
+import { log } from '../../../core/log.js';
 export function createPoemasRepository(get, saveDB) {
   return {
     getAll: () => {
@@ -68,7 +69,7 @@ export function createPoemasRepository(get, saveDB) {
         saveDB();
       } catch (err) {
         db.run("ROLLBACK");
-        console.error('Erro ao salvar lote de poemas:', err);
+        log.error('Erro ao salvar lote de poemas:', err);
         throw err;
       }
     },
@@ -97,7 +98,7 @@ export function createPoemasRepository(get, saveDB) {
         saveDB();
         return id;
       } catch (err) {
-        console.error('Erro ao criar poema:', err);
+        log.error('Erro ao criar poema:', err);
         return null;
       }
     },

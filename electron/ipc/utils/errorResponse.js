@@ -1,3 +1,4 @@
+import { electronLog } from '../../logger.js';
 
 /**
  * Utilitário padronizado para respostas de erro IPC.
@@ -112,7 +113,7 @@ export function tryCatch(handler) {
       const result = await handler(...args);
       return result;
     } catch (error) {
-      console.error(`[IPC ERROR] ${handler.name || "anonymous"}:`, error);
+      electronLog.error(`[IPC ERROR] ${handler.name || "anonymous"}:`, error);
       return createErrorResponse(error);
     }
   };

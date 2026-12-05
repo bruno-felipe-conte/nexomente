@@ -1,3 +1,4 @@
+import { log } from '../core/log.js';
 /**
  * Hook useNotaEditor — encapsula toda a lógica do editor TipTap e das
  * ações de IA (tags, resumo, flashcards) que viviam em Notas.jsx.
@@ -211,7 +212,7 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
       setTagsSugeridas(tags);
       if (tags.length > 0) setShowTagPicker(true);
     } catch (e) {
-      console.error("[AI TAGS] Erro:", e);
+      log.error("[AI TAGS] Erro:", e);
     } finally {
       setAiLoadingTags(false);
     }
@@ -232,7 +233,7 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
       ).run();
       salvarNota();
     } catch (e) {
-      console.error("[AI RESUMO] Erro:", e);
+      log.error("[AI RESUMO] Erro:", e);
     } finally {
       setAiLoadingResumo(false);
     }

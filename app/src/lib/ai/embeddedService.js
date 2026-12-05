@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 /**
  * embeddedService.js — Provedor de IA embutido usando node-llama-cpp.
  * Carrega modelos GGUF locais diretamente no processo do Electron ou via bridge local do Vite.
@@ -190,7 +191,7 @@ export async function chat(messages, options = {}) {
         role: "assistant"
       };
     }
-    console.error("Embedded AI Error:", error);
+    log.error("Embedded AI Error:", error);
     return {
       success: false,
       code: "ERR-IPC-500",

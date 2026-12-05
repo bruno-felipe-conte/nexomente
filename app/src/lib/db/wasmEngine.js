@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 // ============================================================================
 // NexoMente SQL.js WASM Database Engine + DatabaseAdapter (IndexedDB + IPC)
 // ============================================================================
@@ -81,7 +82,7 @@ export async function initDB() {
         dbInstance.exec("SELECT 1;");
         loaded = true;
       } catch (vaultErr) {
-        console.warn("[wasmEngine] Vault corrompido, tentando IndexedDB/localStorage...", vaultErr);
+        log.warn("[wasmEngine] Vault corrompido, tentando IndexedDB/localStorage...", vaultErr);
       }
     }
 
@@ -91,7 +92,7 @@ export async function initDB() {
         dbInstance = new SQL.Database(idbData);
         loaded = true;
       } catch (idbErr) {
-        console.warn("[wasmEngine] Falha ao instanciar DB a partir do IndexedDB, tentando localStorage...", idbErr);
+        log.warn("[wasmEngine] Falha ao instanciar DB a partir do IndexedDB, tentando localStorage...", idbErr);
       }
     }
 
@@ -103,7 +104,7 @@ export async function initDB() {
         dbInstance.exec("SELECT 1;");
         loaded = true;
       } catch (dbErr) {
-        console.error("Banco de dados localStorage corrompido, tentando recuperação de emergência no IndexedDB...", dbErr);
+        log.error("Banco de dados localStorage corrompido, tentando recuperação de emergência no IndexedDB...", dbErr);
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem('nexomente_db');
           localStorage.removeItem('nexomente_db_updated_at');
@@ -138,7 +139,7 @@ export async function initDB() {
       try {
         await saveSnapshotToVault(new Uint8Array(dbInstance.export()));
       } catch (migrateErr) {
-        console.warn('[wasmEngine] Falha ao migrar snapshot inicial para o vault:', migrateErr);
+        log.warn('[wasmEngine] Falha ao migrar snapshot inicial para o vault:', migrateErr);
       }
     }
 
@@ -359,7 +360,7 @@ function mirrorSnapshotToLocalStorage(bytes, now) {
       localStorage.removeItem('nexomente_db_updated_at');
       localStorage.setItem('nexomente_storage_mode', 'indexeddb');
     } catch { /* ignore */ }
-    console.warn('[wasmEngine] localStorage indisponível/quota excedida; usando IndexedDB/vault:', err?.name || err?.message);
+    log.warn('[wasmEngine] localStorage indisponível/quota excedida; usando IndexedDB/vault:', err?.name || err?.message);
   }
 }
 
@@ -380,7 +381,7 @@ export function saveDB() {
       }
     }, 0);
   } catch (err) {
-    console.error('Erro crítico ao salvar banco de dados:', err);
+    log.error('Erro crítico ao salvar banco de dados:', err);
   }
 }
 

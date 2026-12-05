@@ -12,7 +12,6 @@
       "usado_por": [
         "app/src/components/layout/Sidebar.jsx",
         "app/src/components/layout/Header.jsx",
-        "app/src/components/settings/GeneralSettings.jsx",
         "app/src/components/settings/BasicSettingsView.jsx",
         "app/src/pages/Dashboard.jsx",
         "app/src/pages/Poemas.jsx",
@@ -36,8 +35,7 @@
         "app/src/hooks/useMaterias.js",
         "app/src/hooks/useFlashcards.js",
         "app/src/store/useStudyTimerStore.js",
-        "app/src/pages/Study.jsx",
-        "app/src/pages/Statistics.jsx"
+        "app/src/pages/Dashboard.jsx"
       ],
       "impacto_falha": "Leitura e escrita de dados de notas, matérias, cards, poemas e sessões de estudo quebram completamente."
     },
@@ -59,7 +57,6 @@
         "app/src/hooks/useAIModel.js",
         "app/src/lib/parser.js",
         "app/src/components/ai/AICopilotDrawer.jsx",
-        "app/src/pages/AIChat.jsx",
         "app/src/pages/Graph.jsx",
         "app/src/pages/Settings.jsx",
         "app/src/components/settings/AIProviderSettings.jsx"
@@ -79,8 +76,7 @@
         "app/src/components/layout/Header.jsx",
         "app/src/store/useStudyTimerStore.js",
         "app/src/pages/Dashboard.jsx",
-        "app/src/pages/Poemas.jsx",
-        "app/src/pages/Statistics.jsx"
+        "app/src/pages/Poemas.jsx"
       ],
       "impacto_falha": "Progressão de níveis congela, XP de estudos e cards não é computado e widgets do pet quebram."
     },
@@ -91,7 +87,6 @@
       "linha": 39,
       "implementacao": "app/src/store/useStudyTimerStore.js",
       "usado_por": [
-        "app/src/pages/Study.jsx",
         "app/src/components/study/MiniTimerWidget.jsx",
         "app/src/components/study/CircularTimer.jsx",
         "app/src/App.jsx"
@@ -112,11 +107,9 @@
         "app/src/pages/Dashboard.jsx",
         "app/src/pages/Notas.jsx",
         "app/src/pages/Graph.jsx",
-        "app/src/pages/Statistics.jsx",
         "app/src/pages/Settings.jsx",
         "app/src/components/settings/BasicSettingsView.jsx",
-        "app/src/components/settings/AdvancedSettingsFocusView.jsx",
-        "app/src/pages/Onboarding.jsx"
+        "app/src/components/settings/AdvancedSettingsFocusView.jsx"
       ],
       "impacto_falha": "O roteamento do app para de responder, atalhos de navegação e deep links entre telas falham."
     },
@@ -128,11 +121,9 @@
       "implementacao": [
         "electron/main.js",
         "electron/ipc/aiHandlers.js",
-        "electron/ipc/dbHandlers.js",
         "electron/ipc/vaultHandlers.js",
         "electron/ipc/vaultStorage.js",
-        "electron/ipc/windowHandlers.js",
-        "electron/db/database.js"
+        "electron/ipc/windowHandlers.js"
       ],
       "usado_por": [
         "app/src/components/layout/Header.jsx",
@@ -226,22 +217,13 @@
       "afeta": ["PoemaRecitacao", "TamagotchiWidget"]
     },
     {
-      "id": "study-start-timer",
-      "nome": "Sala de Estudos - Seletor de Modo & Início de Timer",
-      "arquivo": "app/src/pages/Study.jsx",
-      "linha": 79,
-      "fluxo": "Clique no modo -> trocarModo(id) -> clique em Iniciar -> useDBStore.SessoesEstudo.create() -> setInterval decrementa timer",
-      "usa": ["study-timer-engine", "db-store", "tamagotchi-engine"],
-      "afeta": ["Study", "CircularTimer", "MiniTimerWidget"]
-    },
-    {
       "id": "study-session-complete",
-      "nome": "Sala de Estudos - Conclusão de Sessão & Crédito de XP",
+      "nome": "Timer Global - Conclusão de Sessão & Crédito de XP",
       "arquivo": "app/src/store/useStudyTimerStore.js",
       "linha": 139,
       "fluxo": "Timer atinge 0s -> concluirSessao() -> SessoesEstudo.completar(sessaoId) -> XP.add(xpGanho) -> useTamagotchiStore.addBonusXp(xpGanho) -> playCompletionChime() -> confetti",
       "usa": ["study-timer-engine", "db-store", "tamagotchi-engine"],
-      "afeta": ["Study", "TamagotchiWidget", "Statistics"]
+      "afeta": ["TamagotchiWidget", "Header"]
     },
     {
       "id": "study-minitimer-pip",
@@ -349,16 +331,7 @@
       "linha": 201,
       "fluxo": "Depósito de material (.txt, .md, .pdf ou pré-preenchido via sessionStorage 'nexomente_forja_texto') -> seleção de parâmetros -> geração de questões -> botão Concluir e Salvar despacha setAba('revisar') com toast de sucesso, eliminando becos sem saída e levando direto para a revisão ativa",
       "usa": ["ai-provider", "db-store"],
-      "afeta": ["Gerador", "Flashcards"]
-    },
-    {
-      "id": "aichat-send-message",
-      "nome": "Chat Neural - Envio de Mensagem & Resumo Automático na Nota",
-      "arquivo": "app/src/pages/AIChat.jsx",
-      "linha": 180,
-      "fluxo": "Digitação do prompt -> Enviar / Enter -> useAIChat adiciona mensagem com nota conectada como contexto -> aiProvider.chat() -> gera e anexa resumo conciso da conversa no final da própria nota (gravarResumoConversaNaNota)",
-      "usa": ["ai-provider", "db-store", "ui-store"],
-      "afeta": ["AIChat", "Notas"]
+      "afeta": ["Flashcards"]
     },
     {
       "id": "copilot-voice-chat",
@@ -395,15 +368,6 @@
       "fluxo": "Cálculo determinístico de matizes HSL por hash djb2 e polígonos de envoltória convexa para nuvens estelares de agrupamento",
       "usa": [],
       "afeta": ["CosmicGraphCanvas"]
-    },
-    {
-      "id": "stats-category-navigate",
-      "nome": "Métricas - Navegação por Categoria de Foco",
-      "arquivo": "app/src/pages/Statistics.jsx",
-      "linha": 186,
-      "fluxo": "Exibição de notas por categoria -> clique na barra -> setPendingNoteCategory(tipo) + setActiveTab('notes') -> editor abre filtrado",
-      "usa": ["ui-store", "db-store"],
-      "afeta": ["Notas"]
     },
     {
       "id": "header-omnibar-search",
@@ -517,32 +481,6 @@
     { "canal": "vault:load", "chama": "electron/preload.js", "trata": "electron/ipc/vaultHandlers.js", "retorno": "{ success: boolean, bytes: Uint8Array | null, size: number, source: string | null }" },
     { "canal": "vault:save", "chama": "electron/preload.js", "trata": "electron/ipc/vaultHandlers.js", "retorno": "{ success: boolean, size: number }" },
     { "canal": "vault:purge", "chama": "electron/preload.js", "trata": "electron/ipc/vaultHandlers.js", "retorno": "{ success: boolean, directory: string | null, moved: string[] }" },
-    { "canal": "db-notas:getAll", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<Nota>" },
-    { "canal": "db-notas:getById", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Nota | null" },
-    { "canal": "db-notas:create", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "string" },
-    { "canal": "db-notas:update", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-notas:delete", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-pastas:getAll", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<Pasta>" },
-    { "canal": "db-pastas:create", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "string" },
-    { "canal": "db-materias:getAll", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<Materia>" },
-    { "canal": "db-materias:create", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "string" },
-    { "canal": "db-sessoes:getAll", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<SessaoEstudo>" },
-    { "canal": "db-sessoes:create", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "string" },
-    { "canal": "db-sessoes:completar", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-flashcards:getAll", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<Flashcard>" },
-    { "canal": "db-flashcards:getParaRevisao", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<Flashcard>" },
-    { "canal": "db-flashcards:create", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "string" },
-    { "canal": "db-flashcards:revisar", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-flashcards:update", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-flashcards:delete", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-xp:getTotal", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "number" },
-    { "canal": "db-xp:add", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-poemas:getAll", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<Poema>" },
-    { "canal": "db-poemas:getById", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Poema | null" },
-    { "canal": "db-poemas:create", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "string" },
-    { "canal": "db-poemas:update", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-poemas:delete", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
-    { "canal": "db-poemas:recordRecitacao", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "boolean" },
     { "canal": "window:minimize", "chama": "app/src/components/layout/Header.jsx", "trata": "electron/ipc/windowHandlers.js", "retorno": "void" },
     { "canal": "window:maximize", "chama": "app/src/components/layout/Header.jsx", "trata": "electron/ipc/windowHandlers.js", "retorno": "void" },
     { "canal": "window:close", "chama": "app/src/components/layout/Header.jsx", "trata": "electron/ipc/windowHandlers.js", "retorno": "void" },
@@ -550,7 +488,6 @@
     { "canal": "config:get", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "any" },
     { "canal": "config:set", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "boolean" },
     { "canal": "dialog:selectFolder", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string | null" },
-    { "canal": "db:getPath", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string" },
     { "canal": "app:getPath", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string" }
   ],
   "pontos_orfaos": []

@@ -1,199 +1,71 @@
-# Arquitetura do NexoMente
+# Arquitetura do NexoMente (v1.1.0 — Pós-E13)
 
-> Diagrama gerado em Abril 2026 — representa a estrutura pós-refatoração da Sprint de Profissionalização.
+> Aplicação híbrida **Web SPA (React 18 + Vite 8 + Tailwind CSS 3 + Zustand) + Desktop Electron 41**, construída em arquitetura **offline-first** com IA híbrida local/remota.
 
 ## Visão Geral em Camadas
 
 ```mermaid
 graph TD
-    subgraph Electron["⚡ Processo Principal (Electron)"]
-        MAIN["main.js\n(Window lifecycle)"]
-        IPC["preload.js\n(electronAPI bridge)"]
-        DB["SQLite\n(better-sqlite3)"]
+    subgraph Electron["⚡ Processo Principal (Electron — Sandbox + CSP)"]
+        MAIN["electron/main.js\n(BrowserWindow, sandbox: true, CSP)"]
+        IPC["electron/preload.js\n(contextBridge + allowlist ai:stream:*)"]
+        VAULT["electron/ipc/vaultHandlers.js + vaultStorage.js\n(nexomente-vault.sqlite atômico + .bak1..3)"]
+        AI_IPC["electron/ipc/aiHandlers.js\n(node-llama-cpp GGUF + AsyncMutex + SmartContext + TurboQuant)"]
+        AUDIO_IPC["electron/ipc/audioHandlers.js\n(MsEdgeTTS pt-BR)"]
+        WIN_IPC["electron/ipc/windowHandlers.js\n(Janela + config:* & app:getPath com allowlist)"]
         MAIN --> IPC
-        MAIN --> DB
+        MAIN --> VAULT
+        MAIN --> AI_IPC
+        MAIN --> AUDIO_IPC
+        MAIN --> WIN_IPC
     end
 
-    subgraph React["⚛️ Renderer (React 18 + Vite)"]
-        APP["App.jsx\n(Router + Atalhos + ErrorBoundary)"]
+    subgraph React["⚛️ Renderer (React 18 + Vite 8)"]
+        APP["App.jsx\n(6 páginas canônicas + LEGACY_ROUTES + Atalhos Ctrl+1..6)"]
 
-        subgraph Routing["Roteamento (code-split lazy)"]
-            P1["Dashboard"] & P2["Notas"] & P3["Flashcards"]
-            P4["Gerador"] & P5["AIChat"] & P6["Study"]
-            P7["Graph"] & P8["Statistics"] & P9["Poemas"]
+        subgraph Pages["Páginas Canônicas (Code-Split Lazy)"]
+            P1["Dashboard\n(Central única de telemetria & Anual)"]
+            P2["Notas\n(Vault Markdown + TipTap + KaTeX + WikiLinks)"]
+            P3["Flashcards\n(FSRS-5 + Forja IA + Importador)"]
+            P4["Poemas\n(Dojo & Oratória Vosk)"]
+            P5["Graph\n(Grafo Cósmico 2D Canvas + Cytoscape)"]
+            P6["Settings\n(Básico limpo + Modo Foco Avançado)"]
         end
 
-        subgraph Hooks["🪝 Hooks de Domínio"]
-            H1["useNotes\n(CRUD + persist)"]
-            H2["useFlashcards\n(SM-2 + Electron)"]
-            H3["useGerador\n(parse + IA)"]
-            H4["useAIModel\n(LM Studio status)"]
-            H5["useAIChat\n(histórico)"]
-            H6["useNotaEditor\n(TipTap + IA)"]
-            H7["sm2.js\n(algoritmo puro)"]
+        subgraph Shell["Shell Global & Utilitários Integrados"]
+            S1["Sidebar (Kora Pet/XP + KoraProfileModal)"]
+            S2["Header (Busca Ctrl+K + Pomodoro Popover + Ofensiva única)"]
+            S3["AICopilotDrawer (Ctrl+J — Assistente & Tutor Socrático + Mermaid)"]
+            S4["MiniTimerWidget (PiP)"]
         end
 
-        subgraph UI["🧩 Componentes UI"]
-            C1["Sidebar + Header\n(layout)"]
-            C2["QuestaoCard\n(memo)"]
-            C3["ChatMessage\n(memo)"]
-            C4["FlashcardViewer\n(SM-2 UI)"]
-            C5["NotaLista\n(lista + busca)"]
-            C6["GerarIAModal"]
-            C7["EmptyState\nConfirmDialog"]
+        subgraph State["🏪 Estado & Domínio"]
+            ST1["useDBStore (sql.js síncrono + 8 repositórios)"]
+            ST2["DatabaseAdapter (Desktop Vault IPC + Web IndexedDB)"]
+            ST3["useTamagotchiStore / useStudyTimerStore / useUIStore / useAIStore"]
+            ST4["secureStorage (AES-GCM para chaves API)"]
+            ST5["ankiSrsEngine (FSRS/Anki canônico)"]
         end
 
-        subgraph Utils["🛠 Utilitários"]
-            U1["dateUtils.js\n(date-fns ptBR)"]
-            U2["toast.js\n(react-hot-toast wrappers)"]
-            U3["errorMessages.js\n(humanização de erros)"]
-            U4["exportService.js\n(DOC/TXT/JSON)"]
-        end
-
-        subgraph Store["🏪 Estado Global"]
-            S1["useUIStore\n(Zustand: sidebar, tema)"]
-            S2["useDBStore\n(Zustand: DB bridge)"]
-        end
-
-        APP --> Routing
-        APP --> C1
-        Routing --> Hooks
-        Hooks --> UI
-        Hooks --> Utils
-        APP --> Store
-        H6 --> H4
-        H3 --> H2
+        APP --> Pages
+        APP --> Shell
+        Pages --> State
+        Shell --> State
     end
 
-    subgraph AI["🤖 IA Local"]
-        LM["LM Studio\n(:1234)"]
-        OL["Ollama\n(:11434)"]
-    end
-
-    subgraph Tests["🧪 Testes (Vitest)"]
-        T1["sm2.test.js\n17 casos"]
-        T2["useNotes.test.js\n8 casos"]
-        T3["errorMessages.test.js\n9 casos"]
-        T4["dateUtils.test.js\n13 casos"]
-        T5["toast.test.js\n10 casos"]
-        T6["integration.test.js\n15 casos"]
-        T7["smoke.test.js\n9 casos"]
-    end
-
-    IPC <-->|"window.electronAPI"| H2
-    IPC <-->|"window.electronAPI"| H3
-    H4 <-->|"HTTP REST"| LM
-    H4 <-->|"HTTP REST"| OL
+    IPC <-->|"window.electronAPI"| ST2
+    IPC <-->|"window.electronAPI"| AI_IPC
+    IPC <-->|"window.electronAPI"| AUDIO_IPC
 ```
 
-## Fluxo de Dados — Criação de Nota
+## Persistência & Segurança
+- **Renderer (`sql.js`):** todos os 8 repositórios (`Notas`, `Pastas`, `Materias`, `SessoesEstudo`, `Flashcards`, `XP`, `Poemas`, `TagsQueue`) operam de forma síncrona em memória.
+- **Desktop (`nexomente-vault.sqlite`):** `DatabaseAdapter` persiste o snapshot exportado via `vault:save` com escrita atômica (`.tmp` → rename), validação de cabeçalho SQLite, limite de 512 MB, rotação `.bak1..3` e quarentena reversível (`vault:purge`).
+- **Web SPA:** snapshots binários em IndexedDB com migração de fallback `localStorage` protegida contra `QuotaExceededError`.
+- **Segurança:** Electron `sandbox: true`, bloqueio de popups/navegação externa (`setWindowOpenHandler`, `will-navigate`), CSP sem CDNs externas (`'wasm-unsafe-eval'`), chaves de API cifradas em `secureStorage` (`enc:v1:...`), allowlists em IPC e confinamento de diretórios de modelos GGUF.
 
-```mermaid
-sequenceDiagram
-    participant U as Usuário
-    participant N as Notas.jsx
-    participant HE as useNotaEditor
-    participant UN as useNotes
-    participant LS as localStorage
-
-    U->>N: Clica "Nova Nota"
-    N->>UN: create({ titulo: 'Nova Nota' })
-    UN->>LS: persist(notas)
-    UN-->>N: retorna id
-    N->>HE: setNotaId(id)
-    U->>HE: Digita conteúdo (TipTap)
-    HE->>UN: update(id, { conteudo })
-    UN->>LS: persist(notas)
-```
-
-## Fluxo SM-2 — Revisão de Flashcard
-
-```mermaid
-sequenceDiagram
-    participant U as Usuário
-    participant FP as Flashcards.jsx
-    participant FV as FlashcardViewer
-    participant HF as useFlashcards
-    participant SM as sm2.js
-    participant E as Electron DB
-
-    U->>FV: Ver carta (frente)
-    FV-->>U: Exibe pergunta
-    U->>FV: Clica "Ver Resposta"
-    FV-->>U: Exibe resposta
-    U->>FV: Avalia qualidade (1/3/5)
-    FV->>FP: onRevisar(qualidade)
-    FP->>HF: revisar(id, qualidade)
-    HF->>SM: sm2(card, qualidade)
-    SM-->>HF: { ef, intervalo, next_review }
-    HF->>E: dbFlashcardsUpdate(id, dados)
-    HF-->>FP: cards atualizado
-```
-
-## Estrutura de Diretórios
-
-```
-.
-├── app/
-│   └── src/
-│       ├── components/
-│       │   ├── ai/          # ChatMessage (memo)
-│       │   ├── editor/      # BibliotecaPanel, NotaLista
-│       │   ├── flashcards/  # FlashcardViewer
-│       │   ├── gamification/
-│       │   ├── gerador/     # GerarIAModal, QuestaoCard (memo)
-│       │   ├── layout/      # Sidebar, Header
-│       │   └── ui/          # EmptyState, ConfirmDialog
-│       ├── constants/
-│       │   └── errorMessages.js
-│       ├── hooks/
-│       │   ├── sm2.js           # Algoritmo puro SM-2
-│       │   ├── useAIModel.js
-│       │   ├── useFlashcards.js
-│       │   ├── useGerador.js
-│       │   ├── useNotes.js
-│       │   ├── useNotaEditor.js # Extraído de Notas.jsx
-│       │   └── ...
-│       ├── lib/
-│       │   ├── ai/          # lmStudioService, ollamaService
-│       │   ├── editor/      # WikiLink (TipTap extension)
-│       │   ├── parser.js    # Parsing de provas
-│       │   └── sync/        # syncService (Obsidian)
-│       ├── pages/           # 10 páginas (lazy-loaded)
-│       ├── services/
-│       │   └── exportService.js
-│       ├── store/
-│       │   ├── useDBStore.js    # Zustand + Electron bridge
-│       │   └── useUIStore.jsx   # Zustand: sidebar, tema
-│       ├── test/
-│       │   ├── setup.js
-│       │   ├── smoke.test.js
-│       │   ├── sm2.test.js
-│       │   ├── useNotes.test.js
-│       │   ├── errorMessages.test.js
-│       │   ├── dateUtils.test.js
-│       │   ├── toast.test.js
-│       │   └── integration.test.js
-│       └── utils/
-│           ├── dateUtils.js     # date-fns ptBR
-│           └── toast.js         # Wrappers react-hot-toast
-├── .github/
-│   ├── workflows/ci.yml
-│   └── dependabot.yml
-├── CHANGELOG.md
-└── vitest.config.js
-```
-
-## Decisões Arquiteturais
-
-| Decisão | Escolha | Motivo |
-|---|---|---|
-| Runtime | Electron v28 | Offline-first, SQLite nativo, sem servidor |
-| UI | React 18 + Vite | HMR rápido, code-splitting nativo |
-| Estado global | Zustand | Minimal, sem boilerplate |
-| Banco | SQLite (better-sqlite3) | Zero config, queries síncronas |
-| IA | LM Studio / Ollama | Privacidade total, sem API key |
-| Testes | Vitest + jsdom | Compatível com Vite, zero config |
-| Revisão espaçada | SM-2 (SuperMemo 2) | Algoritmo clássico, implementado localmente |
-| Estilos | Tailwind CSS | Utility-first, sem CSS custom complexo |
-| Editor | TipTap 2 | Extensível, suporte Markdown + wiki links |
+## Suíte de Verificação
+- `npm run mapa:check` — paridade de arquivos e canais IPC (`docs/MAPA.md` ↔ `docs/mapa.json` ↔ `electron/ipc/`).
+- `npx vitest run --maxWorkers=2` — suíte automatizada completa (~51 arquivos / ~480+ testes).
+- `npx eslint app/src/ electron/` — 0 erros.
+- `npx vite build` — bundle de produção com fontes locais `.woff2` e lazy loading de páginas, Mermaid e Vosk.

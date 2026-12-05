@@ -1,18 +1,17 @@
+import { electronLog } from './logger.js';
 import { app, BrowserWindow, session, screen, shell } from 'electron';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { initDB, closeDB } from './db/database.js';
 import { registerWindowHandlers } from './ipc/windowHandlers.js';
-import { registerDbHandlers } from './ipc/dbHandlers.js';
 import { registerAiHandlers } from './ipc/aiHandlers.js';
 import { registerAudioHandlers } from './ipc/audioHandlers.js';
 import { registerVaultHandlers } from './ipc/vaultHandlers.js';
 
 process.on('uncaughtException', (err) => {
-  console.error('[MAIN] Excecao nao capturada:', err);
+  electronLog.error('[MAIN] Excecao nao capturada:', err);
 });
 process.on('unhandledRejection', (reason) => {
-  console.error('[MAIN] Rejeicao de promise nao tratada:', reason);
+  electronLog.error('[MAIN] Rejeicao de promise nao tratada:', reason);
 });
 
 const __filename = fileURLToPath(import.meta.url);
@@ -35,9 +34,9 @@ function isAllowedOrigin(origin) {
 }
 
 app.whenReady().then(() => {
-  console.log('====================================');
-  console.log('NEXOMENTE MAIN PROCESS STARTING...');
-  console.log('====================================');
+  electronLog.info('====================================');
+  electronLog.info('NEXOMENTE MAIN PROCESS STARTING...');
+  electronLog.info('====================================');
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     const responseHeaders = { ...details.responseHeaders };
@@ -93,7 +92,7 @@ async function waitForUrl(url, maxAttempts = 30) {
 }
 
 function createWindow() {
-  console.log('[WINDOW] Criando janela principal...');
+  electronLog.info('[WINDOW] Criando janela principal...');
   const primaryDisplay = screen.getPrimaryDisplay();
   const { width: screenWidth } = primaryDisplay.workAreaSize;
   const minAppWidth = Math.floor(screenWidth * 0.325);
@@ -134,12 +133,12 @@ function createWindow() {
   if (isDev) {
     const devUrl = `http://localhost:${DEV_PORT}`;
     mainWindow.loadURL(devUrl).catch(async (err) => {
-      console.log('[WINDOW] Vite inicializando, aguardando conexao...');
+      electronLog.info('[WINDOW] Vite inicializando, aguardando conexao...');
       const ok = await waitForUrl(devUrl);
       if (ok) {
         await mainWindow.loadURL(devUrl);
       } else {
-        console.error('[WINDOW] Vite nao respondeu:', err);
+        electronLog.error('[WINDOW] Vite nao respondeu:', err);
       }
     });
   } else {
@@ -153,15 +152,13 @@ function createWindow() {
 
 async function bootstrap() {
   try {
-    await initDB();
     registerWindowHandlers(() => mainWindow);
-    registerDbHandlers();
     registerAiHandlers();
     registerAudioHandlers();
     registerVaultHandlers();
     createWindow();
   } catch (error) {
-    console.error('[BOOTSTRAP] Falha critica na inicializacao:', error);
+    electronLog.error('[BOOTSTRAP] Falha critica na inicializacao:', error);
     app.quit();
   }
 }
@@ -181,6 +178,5 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', () => {
-  console.log('[MAIN] Encerrando aplicacao e liberando recursos...');
-  closeDB();
+  electronLog.info('[MAIN] Encerrando aplicacao e liberando recursos...');
 });

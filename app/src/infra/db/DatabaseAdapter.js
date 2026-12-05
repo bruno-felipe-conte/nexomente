@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 /**
  * DatabaseAdapter — Camada de Infraestrutura de Persistência Unificada (Hexagonal Adapter)
  *
@@ -218,7 +219,7 @@ export async function purgeAllStorage() {
     try {
       localStorage.clear();
     } catch (err) {
-      console.error('[DatabaseAdapter] Erro ao limpar localStorage:', err);
+      log.error('[DatabaseAdapter] Erro ao limpar localStorage:', err);
     }
   }
 
@@ -252,7 +253,7 @@ export function scheduleBackgroundPersist(exportFn) {
         await saveSnapshotToVault(snapshot);
       }
     } catch (err) {
-      console.error('[DatabaseAdapter] Erro ao persistir snapshot:', err);
+      log.error('[DatabaseAdapter] Erro ao persistir snapshot:', err);
     }
   }, 300);
 }

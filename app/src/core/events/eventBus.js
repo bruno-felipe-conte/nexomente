@@ -1,3 +1,4 @@
+import { log } from '../log.js';
 /**
  * DomainEventBus — Barramento central de eventos de domínio do NexoMente.
  *
@@ -74,7 +75,7 @@ class DomainEventBus {
       try {
         cb(eventEnvelope);
       } catch (err) {
-        console.error(`[DomainEventBus] Falha ao processar listener do evento "${event}":`, err);
+        log.error(`[DomainEventBus] Falha ao processar listener do evento "${event}":`, err);
       }
     }
   }

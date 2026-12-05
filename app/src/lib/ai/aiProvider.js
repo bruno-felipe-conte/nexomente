@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 import * as embedded from './embeddedService.js';
 import { httpProvider } from './httpProvider.js';
 
@@ -182,7 +183,7 @@ export async function chat(messages, options = {}) {
     try {
       result = await currentProvider.chat(finalMessages, finalOptions);
       if (!result || !result.success) {
-        console.warn('[AIProvider] Falha no provedor HTTP, acionando fallback resiliente para motor local embutido...', result?.error);
+        log.warn('[AIProvider] Falha no provedor HTTP, acionando fallback resiliente para motor local embutido...', result?.error);
         const fallbackResult = await embedded.chat(finalMessages, finalOptions);
         result = {
           ...fallbackResult,
@@ -192,7 +193,7 @@ export async function chat(messages, options = {}) {
         };
       }
     } catch (err) {
-      console.warn('[AIProvider] Exceção no provedor HTTP, acionando fallback resiliente para motor local embutido...', err);
+      log.warn('[AIProvider] Exceção no provedor HTTP, acionando fallback resiliente para motor local embutido...', err);
       const fallbackResult = await embedded.chat(finalMessages, finalOptions);
       result = {
         ...fallbackResult,

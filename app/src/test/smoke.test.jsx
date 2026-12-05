@@ -8,9 +8,10 @@ import React from 'react';
 import { useNotes } from '../../src/hooks/useNotes';
 import { getErrorMessage, ERROR_MESSAGES } from '../../src/constants/errorMessages';
 import { formatarData, calcularTempoDecorrido } from '../../src/utils/dateUtils';
-import { render, fireEvent } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import App from '../../src/App';
-import Study from '../../src/pages/Study';
+import MiniTimerWidget from '../../src/components/study/MiniTimerWidget';
+import { useStudyTimerStore } from '../../src/store/useStudyTimerStore';
 
 // ─── SMOKE 1: Hook de notas — ciclo CRUD completo ──────────────────────────
 describe('SMOKE — useNotes CRUD', () => {
@@ -100,13 +101,15 @@ describe('SMOKE — UI Renders', () => {
     expect(container).toBeDefined();
   });
 
-  it('Study renderiza e botão de iniciar Pomodoro funciona', () => {
-    const { getByText } = render(<Study />);
-    const descansoTab = getByText(/Pausa Curta/i);
-    fireEvent.click(descansoTab);
-    const btn = getByText(/Iniciar/i);
-    expect(btn).toBeDefined();
-    fireEvent.click(btn);
-    expect(getByText(/Pausar/i)).toBeDefined();
+  it('MiniTimerWidget renderiza e inicia/pausa timer global', () => {
+    const { getByTitle } = render(<MiniTimerWidget onExpand={() => {}} />);
+    act(() => {
+      useStudyTimerStore.getState().trocarModo('descanso');
+      useStudyTimerStore.getState().iniciar();
+    });
+    expect(getByTitle(/Pausar/i)).toBeDefined();
+    act(() => {
+      useStudyTimerStore.getState().abandonarSessao();
+    });
   });
 });

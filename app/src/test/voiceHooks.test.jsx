@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, renderHook, act, fireEvent } from '@testing-library/react';
+import { render, act, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { useWhisper } from '../hooks/useWhisper';
 import PoemaRecitacao from '../components/poemas/PoemaRecitacao';
 import PoemasPage from '../pages/Poemas';
 
@@ -56,18 +55,6 @@ vi.mock('../hooks/useMaterias', () => ({
 }));
 
 describe('Voz — Testes de Interface e Hooks de Áudio', () => {
-  it('useWhisper mantém contrato de status e objeto de progresso de download', () => {
-    const onResultMock = vi.fn();
-    const { result } = renderHook(() =>
-      useWhisper({ language: 'portuguese', _onResult: onResultMock })
-    );
-
-    expect(result.current.status).toBe('ready');
-    expect(result.current.downloadProgress).toBeDefined();
-    expect(typeof result.current.startRecording).toBe('function');
-    expect(typeof result.current.stopRecording).toBe('function');
-  });
-
   it('PoemaRecitacao colore palavras de verde em partialresult sem avançar ponteiro e vermelho em result incorreto', () => {
     const poemaMock = {
       id: 'p1',

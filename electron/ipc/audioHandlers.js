@@ -1,3 +1,4 @@
+import { electronLog } from '../logger.js';
 import { ipcMain } from 'electron';
 import crypto from 'crypto';
 
@@ -139,7 +140,7 @@ export function registerAudioHandlers() {
         clearTimeout(timeoutHandle);
       }
     } catch (err) {
-      console.error('[AUDIO IPC] Falha ao sintetizar voz via MsEdgeTTS:', err);
+      electronLog.error('[AUDIO IPC] Falha ao sintetizar voz via MsEdgeTTS:', err);
       return {
         success: false,
         error: err.message || 'Falha na conexão com motor neural'

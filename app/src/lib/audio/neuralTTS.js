@@ -1,3 +1,4 @@
+import { log } from '../../core/log.js';
 /**
  * neuralTTS.js
  * Cliente unificado de síntese de voz neural ultra-realista para o NexoMente.
@@ -296,13 +297,13 @@ class NeuralTTSManager {
         if (hasCompleted || !this.isPlaying || this.currentMessageId !== messageId) {
           return;
         }
-        console.warn('[NEURAL TTS] Erro no player de áudio MP3, usando fallback local:', e);
+        log.warn('[NEURAL TTS] Erro no player de áudio MP3, usando fallback local:', e);
         this.playWebSpeechFallback(cleanText, rate, messageId);
       };
 
       await audio.play();
     } catch (err) {
-      console.warn('[NEURAL TTS] Falha ao obter voz neural online, ativando fallback offline:', err.message);
+      log.warn('[NEURAL TTS] Falha ao obter voz neural online, ativando fallback offline:', err.message);
       if (this.isPlaying && this.currentMessageId === messageId) {
         this.playWebSpeechFallback(cleanText, rate, messageId);
       }

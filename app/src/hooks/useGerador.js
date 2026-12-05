@@ -1,3 +1,4 @@
+import { log } from '../core/log.js';
 import { useState, useCallback, useEffect } from 'react';
 import { useFlashcards } from './useFlashcards';
 import { useDBStore } from '../store/useDBStore';
@@ -43,7 +44,7 @@ export function useGerador() {
           const parsed = JSON.parse(stored);
           setQuestoes(parsed);
         } catch (e) {
-          console.error('Erro ao sincronizar questões:', e);
+          log.error('Erro ao sincronizar questões:', e);
         }
       }
     };
@@ -172,7 +173,7 @@ export function useGerador() {
       return { success: true, total: novasQuestoes.length };
     } catch (e) {
       clearInterval(progressInterval);
-      console.error('[GERADOR] Erro fatal:', e);
+      log.error('[GERADOR] Erro fatal:', e);
       setErro(`Erro inesperado: ${e.message}`);
       setProgresso(0);
       return { success: false, erro: e.message };
