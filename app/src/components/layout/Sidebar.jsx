@@ -17,9 +17,11 @@ import { useTamagotchiStore, getLevelProgress } from '../../store/useTamagotchiS
 import { useFlashcards } from '../../hooks/useFlashcards';
 import { useNotes } from '../../hooks/useNotes';
 import { useTranslation } from '../../lib/i18n';
+import KoraProfileModal from '../gamification/KoraProfileModal';
 
 export default function Sidebar({ isOpen = false, currentPage, onNavigate, onCloseMobile, className = '' }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [koraModalOpen, setKoraModalOpen] = useState(false);
   const { sidebarPinned, toggleSidebarPinned } = useUIStore();
   const isPinned = Boolean(sidebarPinned);
 
@@ -278,28 +280,36 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onClo
           </div>
 
           {/* Card da Kora */}
-          <div
-            onClick={() => handleNavigate('dashboard')}
-            className="w-full p-1.5 rounded-[12px] bg-nx-surface/80 border border-nx-border hover:border-nx-primary/50 transition-colors cursor-pointer space-y-1 shadow-sm overflow-hidden"
-            title={!isExpanded ? `Kora NV ${player?.level || 1} (${Math.round(progressPct)}% XP)` : undefined}
+          <button
+            type="button"
+            data-testid="kora-sidebar-card"
+            onClick={() => setKoraModalOpen(true)}
+            className="w-full py-1.5 px-0 rounded-[12px] bg-nx-surface/80 border border-nx-border hover:border-nx-primary/50 transition-colors cursor-pointer shadow-sm overflow-hidden text-left"
+            title={
+              !isExpanded
+                ? `Kora NV ${player?.level || 1} (${Math.round(progressPct)}% XP) — Clique para conhecer`
+                : 'Conheça a Kora — clique para ver status e funções'
+            }
           >
             <div className="flex items-center">
-              {/* Slot do Avatar da Kora */}
-              <div className="w-9 h-9 rounded-xl bg-nx-overlay border border-nx-secondary/60 flex items-center justify-center shrink-0 shadow-glow-cyan ml-0.5">
-                <Sparkles size={16} className="text-nx-secondary" />
+              {/* Slot rígido centralizado de 46px (w-16 = 64px menos px-2 = 48px menos border-2 = 46px) */}
+              <div className="w-[46px] flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-nx-overlay border border-nx-secondary/60 flex items-center justify-center shrink-0 shadow-glow-cyan">
+                  <Sparkles size={15} className="text-nx-secondary" />
+                </div>
               </div>
 
               {/* Informações da Kora com Transição Suave */}
               <div
-                className={`flex-1 min-w-0 pr-1.5 pl-2.5 overflow-hidden whitespace-nowrap transition-all duration-200 ${
+                className={`flex-1 min-w-0 pr-2.5 overflow-hidden whitespace-nowrap transition-all duration-200 ${
                   isExpanded
                     ? 'opacity-100 translate-x-0 delay-75'
                     : 'opacity-0 -translate-x-2 pointer-events-none'
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span className="text-[12px] font-bold text-nx-bright truncate">Kora</span>
-                  <span className="text-[9px] font-mono font-bold text-nx-accent px-1.5 py-0.2 rounded bg-nx-overlay border border-nx-accent/40">
+                  <span className="text-[9px] font-mono font-bold text-nx-accent px-1.5 py-0.2 rounded bg-nx-overlay border border-nx-accent/40 shrink-0">
                     NV {player?.level || 1}
                   </span>
                 </div>
@@ -309,10 +319,10 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onClo
               </div>
             </div>
 
-            {/* Barra de XP com Expansão Vertical Suave */}
+            {/* Barra de XP com Expansão Vertical Suave (0px de margem quando recolhida) */}
             <div
-              className={`w-full overflow-hidden transition-all duration-200 ${
-                isExpanded ? 'max-h-4 opacity-100 delay-75' : 'max-h-0 opacity-0 pointer-events-none'
+              className={`w-full px-2.5 overflow-hidden transition-all duration-200 ${
+                isExpanded ? 'pt-1.5 max-h-5 opacity-100 delay-75' : 'pt-0 max-h-0 opacity-0 pointer-events-none'
               }`}
             >
               <div className="w-full h-1.5 rounded-full bg-nx-void overflow-hidden">
@@ -325,9 +335,15 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onClo
                 />
               </div>
             </div>
-          </div>
+          </button>
         </div>
       </aside>
+
+      <KoraProfileModal
+        isOpen={koraModalOpen}
+        onClose={() => setKoraModalOpen(false)}
+        onNavigate={handleNavigate}
+      />
     </>
   );
 }

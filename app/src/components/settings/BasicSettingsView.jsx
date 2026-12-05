@@ -38,35 +38,35 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
   };
 
   return (
-    <div className="main-content h-full overflow-y-auto scrollbar-none bg-nx-void">
-      <div className="max-w-2xl mx-auto w-full p-4 md:p-8 pb-24 lg:pb-8 space-y-5">
-        {/* Cabeçalho Minimalista */}
-        <header className="pb-2">
-          <h2 className="text-2xl font-serif font-bold text-nx-bright tracking-tight">Configurações</h2>
-          <p className="text-xs text-nx-dim mt-1">
+    <div className="main-content h-full overflow-y-auto scrollbar-thin bg-nx-void">
+      <div className="max-w-2xl mx-auto w-full px-4 pt-3 pb-28 md:px-6 md:pt-4 lg:pb-10 space-y-3">
+        {/* Cabeçalho Compacto */}
+        <header className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
+          <h2 className="text-lg font-serif font-bold text-nx-bright tracking-tight">Configurações</h2>
+          <p className="text-xs text-nx-dim">
             Preferências essenciais do seu ambiente de estudos.
           </p>
         </header>
 
         {/* 1. Perfil */}
-        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
+        <section className="p-3.5 md:p-4 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
             <User size={16} className="text-nx-primary" />
             <span>Perfil</span>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               aria-label="Seu Nome / Apelido"
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
               placeholder="Seu nome ou apelido..."
-              className="flex-1 bg-nx-depth border border-nx-border rounded-xl px-4 py-2.5 text-xs text-nx-bright focus:border-nx-primary focus:outline-none"
+              className="flex-1 bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2 text-xs text-nx-bright focus:border-nx-primary focus:outline-none"
             />
             <button
               type="button"
               onClick={handleSaveProfile}
-              className="px-5 py-2.5 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer shrink-0"
+              className="px-4 py-2 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer shrink-0"
             >
               Salvar Perfil
             </button>
@@ -74,12 +74,12 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         </section>
 
         {/* 2. Aparência */}
-        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
+        <section className="p-3.5 md:p-4 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
             <Palette size={16} className="text-nx-primary" />
             <span>Aparência</span>
           </div>
-          <div className="p-4 rounded-xl bg-nx-depth/50 border border-nx-border flex items-center justify-between gap-4">
+          <div className="p-3 rounded-xl bg-nx-depth/50 border border-nx-border flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold text-nx-bright">
                 {theme === 'roasted'
@@ -93,7 +93,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="nx-btn-primary px-3.5 py-2 text-xs font-semibold cursor-pointer shrink-0"
+              className="nx-btn-primary px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0"
             >
               Alternar Tema
             </button>
@@ -101,12 +101,12 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         </section>
 
         {/* 3. Idioma */}
-        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
+        <section className="p-3.5 md:p-4 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
             <Globe size={16} className="text-nx-secondary" />
             <span>Idioma</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {LANGUAGES.map((item) => {
               const isSelected = locale === item.id;
               return (
@@ -114,22 +114,22 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectLanguage(item.id)}
-                  className={`flex flex-col text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                  className={`flex flex-col text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-nx-overlay border-nx-primary text-nx-bright shadow-sm ring-1 ring-nx-primary'
                       : 'bg-nx-depth/40 border-nx-border text-nx-dim hover:bg-nx-overlay/60 hover:text-nx-bright'
                   }`}
                 >
-                  <div className="flex items-center justify-between w-full mb-1.5">
-                    <span className="text-xl">{item.flag}</span>
+                  <div className="flex items-center justify-between w-full mb-1">
+                    <span className="text-lg">{item.flag}</span>
                     {isSelected && (
-                      <span className="w-5 h-5 rounded-full bg-nx-primary flex items-center justify-center text-white shadow-xs">
-                        <Check size={12} strokeWidth={3} />
+                      <span className="w-4.5 h-4.5 rounded-full bg-nx-primary flex items-center justify-center text-white shadow-xs">
+                        <Check size={11} strokeWidth={3} />
                       </span>
                     )}
                   </div>
                   <span className="text-xs font-bold text-nx-bright">{item.label}</span>
-                  <span className="text-[10.5px] text-nx-dim mt-0.5">{item.desc}</span>
+                  <span className="text-[10.5px] text-nx-dim mt-0.5 leading-snug">{item.desc}</span>
                 </button>
               );
             })}
@@ -137,9 +137,9 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         </section>
 
         {/* 4. Notificações */}
-        <section className="p-5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm">
+        <section className="p-3.5 md:p-4 bg-nx-surface border border-nx-border rounded-2xl shadow-sm">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-0.5">
               <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
                 <Bell size={16} className="text-nx-accent" /> Lembretes de Revisão
               </span>
@@ -166,21 +166,21 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         </section>
 
         {/* 5. Gatilho Único para Modo Foco Avançado */}
-        <div className="pt-4 border-t border-nx-border">
+        <div className="pt-3 border-t border-nx-border">
           <button
             type="button"
             data-testid="open-advanced-settings"
             aria-label="Abrir configurações avançadas"
             onClick={onOpenAdvanced}
-            className="w-full p-4 bg-nx-surface hover:bg-nx-overlay/70 border border-nx-border hover:border-nx-primary/40 rounded-2xl transition-all cursor-pointer flex items-center justify-between gap-4 text-left group shadow-sm"
+            className="w-full p-3.5 bg-nx-surface hover:bg-nx-overlay/70 border border-nx-border hover:border-nx-primary/40 rounded-2xl transition-all cursor-pointer flex items-center justify-between gap-3 text-left group shadow-sm"
           >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-nx-depth border border-nx-border flex items-center justify-center text-nx-dim group-hover:text-nx-primary transition-colors shrink-0">
-                <SlidersHorizontal size={18} />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-nx-depth border border-nx-border flex items-center justify-center text-nx-dim group-hover:text-nx-primary transition-colors shrink-0">
+                <SlidersHorizontal size={17} />
               </div>
               <div className="min-w-0">
                 <span className="block text-sm font-bold text-nx-bright">Avançado</span>
-                <span className="block text-xs text-nx-dim truncate">
+                <span className="block text-xs text-nx-dim leading-snug">
                   IA local e nuvem, algoritmo FSRS, backup e reset de dados
                 </span>
               </div>

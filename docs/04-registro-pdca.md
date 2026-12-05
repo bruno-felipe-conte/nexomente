@@ -1,0 +1,22 @@
+# Registro PDCA — NexoMente
+
+## Ativação do Modo Autônomo (`/auto-process`)
+- **Data/Hora de ativação:** 2026-12-04T22:25:32-03:00
+- **Etapa inicial:** `E10.1` (fechamento da working tree Kora) → `E11` (P0) → `E12` (P1) → `E13` (P2)
+- **Baseline:** `master` (`v1.1.0`, tag anterior `e10-fechada`)
+
+## Decisões Registradas (`/discover` + opções ⭐ recomendadas)
+- **D-01 (Ajustada por inviabilidade técnica da escrita síncrona via IPC):** Como todos os repositórios (`app/src/lib/db/repositories/*` e `useDBStore.js`) operam de forma síncrona sobre `sql.js`, manteremos `sql.js` como motor ativo no renderer e implementaremos persistência real em arquivo no desktop (`nexomente-vault.sqlite` em `app.getPath('userData')`) via IPC (`vault:load`, `vault:save`, `vault:purge`), com escrita atômica (`.tmp` + rename), rotação de 3 backups `.bak1..3` e migração aditiva automática (IDB/localStorage → arquivo na 1ª execução desktop sem apagar a origem). O código legado `better-sqlite3` (`electron/db/*`, `electron/ipc/db/*`, canais `db-*`) é documentado na `E11` e removido na `E13` (sem apagar arquivos `.db` do usuário em disco).
+- **D-02 (⭐A):** Remover páginas legadas (`AIChat`, `Study`, `Gerador`, `Statistics`) e módulos órfãos na `E13` após criar tag de segurança `pre-e13-limpeza`.
+- **D-03 (⭐A):** Endurecer CSP no Electron removendo `https://unpkg.com`, Google Fonts e adicionando `https:` em `connect-src` para provedores de nuvem; testar remoção de `'unsafe-eval'` (se Vosk/Mermaid dependerem, manter e registrar em `docs/05-buracos.md`).
+- **D-04 (⭐A):** Ofensiva com fonte única exclusivamente na Topbar (`Header.jsx`), removendo duplicação no corpo de `Dashboard.jsx`.
+- **D-05 (⭐C):** Migrar shell e telas principais (`App`, `Header`, `BottomNav`, `FlashcardViewer`, `Flashcards`, `BasicSettingsView`, `AdvancedSettingsFocusView`, `KoraProfileModal`) para chaves i18n (`pt-BR`, `en-US`, `es-ES`) com teste de paridade; restante registrado em `docs/05-buracos.md`.
+- **D-06 (⭐A):** Fechar a working tree da Kora como etapa `E10.1` com tag `e10.1-fechada` antes de abrir a `E11`.
+
+## Histórico de Execução
+| Etapa | Fase | Data | Status | Evidência / Tag |
+|---|---|---|---|---|
+| `E10.1` | Build/Check/Act | 2026-12-04 | ✅ Concluída | `e10.1-fechada` (Kora Sidebar Modal + docs PDCA) |
+| `E11` | P → D → C → A | 2026-12-04 | Em andamento | `e11-fechada` |
+| `E12` | P → D → C → A | 2026-12-04 | Pendente | `e12-fechada` |
+| `E13` | P → D → C → A | 2026-12-04 | Pendente | `e13-fechada` |

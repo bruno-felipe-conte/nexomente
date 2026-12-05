@@ -57,6 +57,7 @@
 - **Descrição**: Controla ciclo de vida do pet virtual (30 níveis, estágios de evolução, HP de 0 a 150, penalidade por dias ausentes, proteção e preservação de streak com escudos de gelo `streak_freezes`, multiplicadores de XP e recompensas).
 - **Usado por**:
   - `componente: TamagotchiWidget` (`app/src/components/gamification/TamagotchiWidget.jsx`)
+  - `componente: KoraProfileModal` (`app/src/components/gamification/KoraProfileModal.jsx`)
   - `componente: Sidebar` (`app/src/components/layout/Sidebar.jsx`)
   - `componente: Header` (`app/src/components/layout/Header.jsx`)
   - `store: useStudyTimerStore` (`app/src/store/useStudyTimerStore.js`)
@@ -131,6 +132,12 @@
 - **Fluxo**: Clique no avatar do pet (`handlePetClick`) → sorteio de fala situacional baseada em HP e streak (`FALAS_PET`) → renderização com Framer Motion → auto-dismiss após 4000ms.
 - **Usa**: `tamagotchi-engine`
 - **Afeta**: Feedback visual imediato e engajamento do usuário.
+
+### NÓ: Sidebar - Apresentação e Funções da Kora (`KoraProfileModal`)
+- **Arquivo**: `app/src/components/gamification/KoraProfileModal.jsx` (acionado por `Sidebar.jsx`)
+- **Fluxo**: Clique no card da Kora na barra lateral → abre modal explicando quem é a Kora, seu status atual (XP, HP, nível/30, ofensiva e escudos) e suas 4 mecânicas principais, com atalho direto para Flashcards.
+- **Usa**: `tamagotchi-engine`, `ui-store`
+- **Afeta**: Clareza de onboarding da gamificação e acesso rápido à revisão.
 
 ### NÓ: Dashboard - Botão Rápido Criar Nota
 - **Arquivo**: `app/src/pages/Dashboard.jsx:134`

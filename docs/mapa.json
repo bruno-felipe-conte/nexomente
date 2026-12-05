@@ -74,6 +74,7 @@
       "implementacao": "app/src/store/useTamagotchiStore.js",
       "usado_por": [
         "app/src/components/gamification/TamagotchiWidget.jsx",
+        "app/src/components/gamification/KoraProfileModal.jsx",
         "app/src/components/layout/Sidebar.jsx",
         "app/src/components/layout/Header.jsx",
         "app/src/store/useStudyTimerStore.js",
@@ -185,6 +186,15 @@
       "fluxo": "Clique no avatar do pet -> handlePetClick -> sorteio de fala situacional baseada em HP e streak -> Framer Motion -> auto-dismiss 4000ms",
       "usa": ["tamagotchi-engine"],
       "afeta": ["TamagotchiWidget"]
+    },
+    {
+      "id": "sidebar-kora-modal",
+      "nome": "Sidebar - Apresentação e Funções da Kora",
+      "arquivo": "app/src/components/gamification/KoraProfileModal.jsx",
+      "linha": 17,
+      "fluxo": "Clique no card da Kora na Sidebar -> abre modal com apresentação, status (XP/HP/Nível/Streak/Escudos) e funções + CTA para Flashcards",
+      "usa": ["tamagotchi-engine", "ui-store"],
+      "afeta": ["Sidebar", "Flashcards"]
     },
     {
       "id": "dashboard-quick-note",
