@@ -17,6 +17,13 @@
 | Etapa | Fase | Data | Status | Evidência / Tag |
 |---|---|---|---|---|
 | `E10.1` | Build/Check/Act | 2026-12-04 | ✅ Concluída | `e10.1-fechada` (Kora Sidebar Modal + docs PDCA) |
-| `E11` | P → D → C → A | 2026-12-04 | Em andamento | `e11-fechada` |
+| `E11` | P → D → C → A | 2026-12-04 | ✅ Concluída | `e11-fechada` (relatório: `docs/retro/etapa-11.md`) |
 | `E12` | P → D → C → A | 2026-12-04 | Pendente | `e12-fechada` |
 | `E13` | P → D → C → A | 2026-12-04 | Pendente | `e13-fechada` |
+
+## Evidências de Check — `E11` (2026-12-04)
+- `npm run mapa:check`: 70 arquivos e 42 canais IPC (inclui `vault:load|save|purge`) sincronizados com `docs/MAPA.md`.
+- `npx eslint app/src/ electron/`: 0 erros (148 warnings pré-existentes, majoritariamente `no-console`, mapeados em `BUR-21`).
+- `npx vitest run --maxWorkers=2`: 49 arquivos / 480 testes (novos: `preloadContract.test.js`, `vaultPersistence.test.js`, `srsParity.test.js`).
+- `npx vite build`: build de produção (~3,4 s; mesmos chunks e aviso de import dinâmico de `useDBStore` mapeados em `BUR-20`).
+- Relatório completo: `docs/retro/etapa-11.md`.

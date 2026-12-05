@@ -460,7 +460,9 @@ export function registerAiHandlers() {
     }
 
     const streamChannel = payload?.options?.streamChannel;
-    if (streamChannel && event.sender) {
+    const isAllowedStreamChannel =
+      typeof streamChannel === "string" && streamChannel.startsWith("ai:stream:");
+    if (isAllowedStreamChannel && event.sender) {
       payload.options.onChunk = (chunk) => {
         event.sender.send(streamChannel, { chunk });
       };

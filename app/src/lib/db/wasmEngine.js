@@ -2,8 +2,11 @@
 // NexoMente SQL.js WASM Database Engine + DatabaseAdapter (IndexedDB + IPC)
 // ============================================================================
 import {
+  isDesktopVaultAvailable,
   loadSnapshotFromIndexedDB,
+  loadSnapshotFromVault,
   loadSnapshotMetaFromIndexedDB,
+  saveSnapshotToVault,
   scheduleBackgroundPersist,
 } from '@infra/db/DatabaseAdapter';
 
@@ -54,7 +57,11 @@ export async function initDB() {
       locateFile: (file) => (typeof window !== 'undefined' ? `/${file}` : `https://unpkg.com/sql.js@1.12.0/dist/${file}`)
     });
 
-    // [E1] Inversão de precedência: checar snapshot do IndexedDB primeiro
+    // [E11] Precedência Desktop: vault (arquivo real) → IndexedDB → localStorage
+    const desktopVaultAvailable = isDesktopVaultAvailable();
+    const vaultData = desktopVaultAvailable ? await loadSnapshotFromVault() : null;
+
+    // [E1] Precedência Web: snapshot do IndexedDB antes do localStorage legado
     const idbData = await loadSnapshotFromIndexedDB();
     const idbMeta = idbData ? await loadSnapshotMetaFromIndexedDB() : null;
     const savedData = typeof localStorage !== 'undefined' ? localStorage.getItem('nexomente_db') : null;
@@ -67,8 +74,19 @@ export async function initDB() {
 
     let loaded = false;
 
+    // Tentativa 0: Vault nativo do desktop (arquivo .sqlite canônico)
+    if (vaultData instanceof Uint8Array) {
+      try {
+        dbInstance = new SQL.Database(vaultData);
+        dbInstance.exec("SELECT 1;");
+        loaded = true;
+      } catch (vaultErr) {
+        console.warn("[wasmEngine] Vault corrompido, tentando IndexedDB/localStorage...", vaultErr);
+      }
+    }
+
     // Tentativa 1: IndexedDB (quando mais recente ou quando localStorage excedeu cota)
-    if (preferIDB && idbData instanceof Uint8Array) {
+    if (!loaded && preferIDB && idbData instanceof Uint8Array) {
       try {
         dbInstance = new SQL.Database(idbData);
         loaded = true;
@@ -114,6 +132,16 @@ export async function initDB() {
     }
 
     createTables(dbInstance);
+
+    // Migração aditiva: primeira execução desktop sem vault materializa IDB/localStorage no arquivo.
+    if (desktopVaultAvailable && !vaultData && loaded) {
+      try {
+        await saveSnapshotToVault(new Uint8Array(dbInstance.export()));
+      } catch (migrateErr) {
+        console.warn('[wasmEngine] Falha ao migrar snapshot inicial para o vault:', migrateErr);
+      }
+    }
+
     if (initResolve) initResolve(dbInstance);
     return dbInstance;
   } catch (error) {
@@ -307,6 +335,34 @@ export function createTables(db) {
   saveDB();
 }
 
+function mirrorSnapshotToLocalStorage(bytes, now) {
+  if (typeof localStorage === 'undefined') return;
+  // Desktop usa o vault em arquivo real; o localStorage deixa de ser necessário.
+  if (isDesktopVaultAvailable()) return;
+
+  const storageMode = localStorage.getItem('nexomente_storage_mode');
+  if (storageMode === 'indexeddb') return;
+
+  try {
+    const chunkSize = 0x8000; // 32KB chunks para evitar estouro da pilha de chamadas
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    const base64 = btoa(binary);
+    localStorage.setItem('nexomente_db', base64);
+    localStorage.setItem('nexomente_db_updated_at', String(now));
+  } catch (err) {
+    // [E1/E11] Cota excedida: remove o base64 legado e delega ao IndexedDB/vault.
+    try {
+      localStorage.removeItem('nexomente_db');
+      localStorage.removeItem('nexomente_db_updated_at');
+      localStorage.setItem('nexomente_storage_mode', 'indexeddb');
+    } catch { /* ignore */ }
+    console.warn('[wasmEngine] localStorage indisponível/quota excedida; usando IndexedDB/vault:', err?.name || err?.message);
+  }
+}
+
 export function saveDB() {
   if (!dbInstance) return;
   try {
@@ -314,22 +370,9 @@ export function saveDB() {
     const bytes = new Uint8Array(data);
     const now = Date.now();
 
-    // Persistência não-bloqueante espelhada no IndexedDB via DatabaseAdapter (com timestamp)
+    // Persistência não-bloqueante: IndexedDB (todos) + vault (desktop) via DatabaseAdapter.
     scheduleBackgroundPersist(() => bytes);
-
-    if (typeof localStorage !== 'undefined') {
-      const storageMode = localStorage.getItem('nexomente_storage_mode');
-      if (storageMode !== 'indexeddb') {
-        const chunkSize = 0x8000; // 32KB chunks para evitar estouro da pilha de chamadas
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += chunkSize) {
-          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-        }
-        const base64 = btoa(binary);
-        localStorage.setItem('nexomente_db', base64);
-        localStorage.setItem('nexomente_db_updated_at', String(now));
-      }
-    }
+    mirrorSnapshotToLocalStorage(bytes, now);
 
     setTimeout(() => {
       if (typeof onSaveCallback === 'function') {
@@ -338,18 +381,6 @@ export function saveDB() {
     }, 0);
   } catch (err) {
     console.error('Erro crítico ao salvar banco de dados:', err);
-    if (err?.name === 'QuotaExceededError' || (typeof err?.message === 'string' && err.message.includes('Quota'))) {
-      // [E1] Se localStorage estourar a cota de 5MB:
-      // Remove com segurança a chave base64 corrompida/antiga e delega exclusivamente ao IndexedDB
-      try {
-        if (typeof localStorage !== 'undefined') {
-          localStorage.removeItem('nexomente_db');
-          localStorage.removeItem('nexomente_db_updated_at');
-          localStorage.setItem('nexomente_storage_mode', 'indexeddb');
-        }
-      } catch { /* ignore */ }
-      scheduleBackgroundPersist(() => new Uint8Array(dbInstance.export()));
-    }
   }
 }
 

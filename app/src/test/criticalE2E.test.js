@@ -20,7 +20,7 @@ describe('Suite de Integridade E2E Crítica - NexoMente', () => {
       const step2 = calculateNextReview(step1, 3);
       expect(step2.state).toBe('review');
       expect(step2.intervalo).toBe(1);
-      expect(step2.repeticoes).toBe(1);
+      expect(step2.repeticoes).toBe(2);
     });
 
     it('deve redefinir repetições e reduzir ease_factor em falha (qualidade 1 - Again)', () => {

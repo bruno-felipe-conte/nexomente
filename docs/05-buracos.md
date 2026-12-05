@@ -4,10 +4,10 @@
 
 | ID | Origem | Descrição | Dono | Etapa-Alvo | Status |
 |---|---|---|---|---|---|
-| `BUR-01` | `AUD-01` | `DatabaseAdapter` verificava `window.electronAPI?.db` ausente no preload; implementar ponte de arquivo `vault:load`/`vault:save`/`vault:purge` no desktop | Agente PDCA | `E11` | Aberto |
-| `BUR-02` | `AUD-02` | Streaming IPC de IA local (`embeddedService.js`) usava `window.electronAPI.on` ausente no preload | Agente PDCA | `E11` | Aberto |
-| `BUR-03` | `AUD-03` | Divergência entre `sm2.js` (legado nativo) e `ankiSrsEngine.js` (renderer) — testar paridade/documentar na E11 e remover `sm2.js` legado na E13 | Agente PDCA | `E11`/`E13` | Aberto |
-| `BUR-04` | `AUD-04` | Fallback e backup/restore em Base64 no `localStorage` com risco de `QuotaExceededError` (>5MB) | Agente PDCA | `E11` | Aberto |
+| `BUR-01` | `AUD-01` | `DatabaseAdapter` verificava `window.electronAPI?.db` ausente no preload; implementar ponte de arquivo `vault:load`/`vault:save`/`vault:purge` no desktop | Agente PDCA | `E11` | ✅ Resolvido (E11) |
+| `BUR-02` | `AUD-02` | Streaming IPC de IA local (`embeddedService.js`) usava `window.electronAPI.on` ausente no preload | Agente PDCA | `E11` | ✅ Resolvido (E11) |
+| `BUR-03` | `AUD-03` | Divergência entre `sm2.js` (legado nativo) e `ankiSrsEngine.js` (renderer) — testar paridade/documentar na E11 e remover `sm2.js` legado na E13 | Agente PDCA | `E11`/`E13` | ✅ Paridade resolvida (E11); remoção física do shim na E13 |
+| `BUR-04` | `AUD-04` | Fallback e backup/restore em Base64 no `localStorage` com risco de `QuotaExceededError` (>5MB) | Agente PDCA | `E11` | ✅ Resolvido (E11) |
 | `BUR-05` | `AUD-14` | Working tree pendente da Kora (`Sidebar.jsx`, `BasicSettingsView.jsx`, `KoraProfileModal.jsx`) fora de tag fechada | Agente PDCA | `E10.1` | ✅ Fechado (`e10.1-fechada`) |
 | `BUR-06` | `AUD-05` | Electron sem `sandbox: true`, `setWindowOpenHandler` e guarda `will-navigate` | Agente PDCA | `E12` | Aberto |
 | `BUR-07` | `AUD-06` | CSP com `unpkg.com`, Google Fonts e falta de `https:` em `connect-src`; avaliar remoção de `'unsafe-eval'` | Agente PDCA | `E12` | Aberto |

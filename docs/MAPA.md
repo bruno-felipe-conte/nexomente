@@ -334,6 +334,9 @@
 | `ai:embeddedChat` | `embeddedService.js:38` | `electron/ipc/aiHandlers.js:306` | `{ success: boolean, response: string, tokens: number, modelFile: string }` |
 | `ai:getHardwareInfo` | `electron/preload.js:64` *(Interface declarada)* | `electron/ipc/aiHandlers.js:311` | `{ cpu: string, ram: number, gpu: string, vram: number }` |
 | `ai:getContextStats` | `electron/preload.js:65` *(Interface declarada)* | `electron/ipc/aiHandlers.js:323` | `{ activeTokens: number, maxTokens: number }` |
+| `vault:load` | `electron/preload.js:66` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:16` | `{ success: boolean, bytes: Uint8Array \| null, size: number, source: string \| null }` |
+| `vault:save` | `electron/preload.js:67` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:34` | `{ success: boolean, size: number }` |
+| `vault:purge` | `electron/preload.js:68` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:42` | `{ success: boolean, directory: string \| null, moved: string[] }` |
 | `audio:synthesizeSpeech` | `electron/preload.js:68` *(Interface nativa)* | `electron/ipc/audioHandlers.js:28` | `{ success: boolean, audioBase64?: string, error?: string }` |
 | `db-notas:getAll` | `electron/preload.js:18` *(Interface nativa)* | `electron/ipc/dbHandlers.js:8` | `Array<Nota>` (com tags parsed) |
 | `db-notas:getById` | `electron/preload.js:19` *(Interface nativa)* | `electron/ipc/dbHandlers.js:29` | `Nota \| null` |
@@ -384,11 +387,11 @@
 | **`useStudyTimerStore.js`** *(Timer, Estados de Estudo e Sessões)* | `Study.jsx`, `MiniTimerWidget.jsx`, `CircularTimer.jsx`, `App.jsx`, `Statistics.jsx`, teste `resilienceEdgeCases.test.js`, `miniTimer.test.jsx`, `behavioralScreen.test.jsx`. |
 | **`useUIStore.jsx`** *(Abas, Ações Pendentes, Categorias, Nome)* | `App.jsx`, `Sidebar.jsx`, `Header.jsx`, `Dashboard.jsx`, `Notas.jsx`, `Graph.jsx`, `Statistics.jsx`, `Settings.jsx`, `AIChat.jsx`, `Onboarding.jsx`, teste `useUIStore.test.js`. |
 | **`useNotes.js`** *(CRUD de Notas e Tags)* | `Notas.jsx`, `NotaLista.jsx`, `CategoriaSelector.jsx`, `BibliotecaPanel.jsx`, `useNotaEditor.js`, `Graph.jsx`, `Statistics.jsx`, `Dashboard.jsx`, `Header.jsx`, teste `useNotes.test.js`, `smoke.test.jsx`. |
-| **`useFlashcards.js`** / **`ankiSrsEngine.js`** *(Algoritmo Anki SRS)* | `Flashcards.jsx`, `FlashcardViewer.jsx`, `useGerador.js`, `Statistics.jsx`, `Header.jsx`, teste `resilienceEdgeCases.test.js`, `sm2.test.js`. |
+| **`useFlashcards.js`** / **`ankiSrsEngine.js`** / **`hooks/sm2.js`** *(Algoritmo Anki SRS — `calculateNextReview` delega ao motor canônico)* | `Flashcards.jsx`, `FlashcardViewer.jsx`, `useGerador.js`, `Statistics.jsx`, `Header.jsx`, `electron/ipc/db/flashcardsHandlers.js`, testes `resilienceEdgeCases.test.js`, `sm2.test.js`, `srsParity.test.js`. |
 | **`CosmicGraphCanvas.jsx` / `clusterGeometry.js`** *(Grafo Cósmico LearnHarness)* | `Graph.jsx`, teste `socraticDLC.test.js`. |
 | **`tagQueueService.js` / `tagsQueueRepo.js`** *(Fila de Auto-Tagging Offline/Online)* | `useNotes.js`, `useNotaEditor.js`, `wasmEngine.js`, `useDBStore.js`, teste `tagQueue.test.js`. |
 | **`MermaidViewer.jsx`** *(Diagramas Mermaid Socráticos)* | `CopilotMessageContent.jsx`, `socraticPrompts.js`, teste `mermaidViewer.test.jsx`. |
-| **`electron/preload.js`** / **Handlers IPC** | `electron/main.js`, `electron/ipc/dbHandlers.js`, `electron/ipc/aiHandlers.js` (`AsyncMutex`), `electron/ipc/windowHandlers.js`, `Header.jsx`, `embeddedService.js`, teste `resilienceEdgeCases.test.js`. |
+| **`electron/preload.js`** / **Handlers IPC** | `electron/main.js`, `electron/ipc/dbHandlers.js`, `electron/ipc/aiHandlers.js` (`AsyncMutex`), `electron/ipc/vaultHandlers.js`, `electron/ipc/vaultStorage.js`, `electron/ipc/windowHandlers.js`, `Header.jsx`, `embeddedService.js`, `DatabaseAdapter.js`, `wasmEngine.js`, `DataBackupSettings.jsx`, testes `resilienceEdgeCases.test.js`, `preloadContract.test.js`, `vaultPersistence.test.js`. |
 
 ---
 

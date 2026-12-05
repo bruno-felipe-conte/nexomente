@@ -6,6 +6,7 @@ import { registerWindowHandlers } from './ipc/windowHandlers.js';
 import { registerDbHandlers } from './ipc/dbHandlers.js';
 import { registerAiHandlers } from './ipc/aiHandlers.js';
 import { registerAudioHandlers } from './ipc/audioHandlers.js';
+import { registerVaultHandlers } from './ipc/vaultHandlers.js';
 
 process.on('uncaughtException', (err) => {
   console.error('[MAIN] Excecao nao capturada:', err);
@@ -140,6 +141,7 @@ async function bootstrap() {
     registerDbHandlers();
     registerAiHandlers();
     registerAudioHandlers();
+    registerVaultHandlers();
     createWindow();
   } catch (error) {
     console.error('[BOOTSTRAP] Falha critica na inicializacao:', error);

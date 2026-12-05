@@ -129,6 +129,8 @@
         "electron/main.js",
         "electron/ipc/aiHandlers.js",
         "electron/ipc/dbHandlers.js",
+        "electron/ipc/vaultHandlers.js",
+        "electron/ipc/vaultStorage.js",
         "electron/ipc/windowHandlers.js",
         "electron/db/database.js"
       ],
@@ -137,7 +139,7 @@
         "app/src/lib/ai/embeddedService.js",
         "app/src/pages/Settings.jsx"
       ],
-      "impacto_falha": "Modo desktop perde controle de janela, aceleração nativa de IA fica desativada e chamadas nativas falham."
+      "impacto_falha": "Modo desktop perde controle de janela, aceleração nativa de IA, persistência em arquivo (vault) e chamadas nativas falham."
     },
     {
       "id": "fsrs-config-engine",
@@ -512,6 +514,9 @@
     { "canal": "ai:embeddedChat", "chama": "app/src/lib/ai/embeddedService.js", "trata": "electron/ipc/aiHandlers.js", "retorno": "{ success: boolean, response: string, tokens: number }" },
     { "canal": "ai:getHardwareInfo", "chama": "electron/preload.js", "trata": "electron/ipc/aiHandlers.js", "retorno": "{ cpu: string, ram: number, gpu: string, vram: number }" },
     { "canal": "ai:getContextStats", "chama": "electron/preload.js", "trata": "electron/ipc/aiHandlers.js", "retorno": "{ activeTokens: number, maxTokens: number }" },
+    { "canal": "vault:load", "chama": "electron/preload.js", "trata": "electron/ipc/vaultHandlers.js", "retorno": "{ success: boolean, bytes: Uint8Array | null, size: number, source: string | null }" },
+    { "canal": "vault:save", "chama": "electron/preload.js", "trata": "electron/ipc/vaultHandlers.js", "retorno": "{ success: boolean, size: number }" },
+    { "canal": "vault:purge", "chama": "electron/preload.js", "trata": "electron/ipc/vaultHandlers.js", "retorno": "{ success: boolean, directory: string | null, moved: string[] }" },
     { "canal": "db-notas:getAll", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Array<Nota>" },
     { "canal": "db-notas:getById", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "Nota | null" },
     { "canal": "db-notas:create", "chama": "electron/preload.js", "trata": "electron/ipc/dbHandlers.js", "retorno": "string" },

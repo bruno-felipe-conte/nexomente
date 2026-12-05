@@ -4,8 +4,37 @@ import { Database, Trash2, Download, Upload, AlertTriangle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import Card from '../ui/Card';
-import { purgeAllStorage, saveSnapshotToIndexedDB, loadSnapshotFromIndexedDB } from '../../infra/db/DatabaseAdapter';
+import { purgeAllStorage, saveSnapshotToIndexedDB, loadSnapshotFromIndexedDB, loadSnapshotFromVault, saveSnapshotToVault } from '../../infra/db/DatabaseAdapter';
 import { getDB, useDBStore } from '../../store/useDBStore';
+
+const SQLITE_HEADER = 'SQLite format 3\u0000';
+
+function bytesToBase64(bytes) {
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function isValidSqliteHeader(bytes) {
+  if (!bytes || bytes.length < SQLITE_HEADER.length) return false;
+  let header = '';
+  for (let i = 0; i < SQLITE_HEADER.length; i++) {
+    header += String.fromCharCode(bytes[i]);
+  }
+  return header === SQLITE_HEADER;
+}
 
 export default function DataBackupSettings({ onModalOpenChange }) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -42,28 +71,21 @@ export default function DataBackupSettings({ onModalOpenChange }) {
 
   const handleBackup = async () => {
     try {
-      let base64 = localStorage.getItem('nexomente_db') || '';
+      let bytes = null;
 
       const db = getDB();
       if (db && typeof db.export === 'function') {
-        const bytes = db.export();
-        const chunkSize = 0x8000;
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += chunkSize) {
-          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-        }
-        base64 = btoa(binary);
-      } else {
-        const idbBytes = await loadSnapshotFromIndexedDB();
-        if (idbBytes && idbBytes.byteLength > 0) {
-          const chunkSize = 0x8000;
-          let binary = '';
-          for (let i = 0; i < idbBytes.length; i += chunkSize) {
-            binary += String.fromCharCode.apply(null, idbBytes.subarray(i, i + chunkSize));
-          }
-          base64 = btoa(binary);
-        }
+        bytes = new Uint8Array(db.export());
       }
+
+      if (!bytes || bytes.byteLength === 0) {
+        bytes = await loadSnapshotFromVault();
+      }
+      if (!bytes || bytes.byteLength === 0) {
+        bytes = await loadSnapshotFromIndexedDB();
+      }
+
+      const base64 = bytes && bytes.byteLength > 0 ? bytesToBase64(bytes) : '';
 
       const notas = useDBStore.getState().Notas?.getAll?.() || [];
       const flashcards = useDBStore.getState().Flashcards?.getAll?.() || [];
@@ -115,20 +137,14 @@ export default function DataBackupSettings({ onModalOpenChange }) {
         }
 
         if (parsed?.sqliteBase64) {
-          const base64 = parsed.sqliteBase64;
-          localStorage.setItem('nexomente_db', base64);
-          localStorage.setItem('nexomente_db_updated_at', String(Date.now() + 5000));
+          const bytes = base64ToBytes(String(parsed.sqliteBase64).trim());
 
-          try {
-            const binary = atob(base64);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) {
-              bytes[i] = binary.charCodeAt(i);
-            }
-            await saveSnapshotToIndexedDB(bytes, { updatedAt: Date.now() + 5000 });
-          } catch {
-            // Espelhamento em IndexedDB é melhor esforço após gravar localStorage
+          if (!isValidSqliteHeader(bytes)) {
+            throw new Error('Arquivo de backup nao contem um banco SQLite valido');
           }
+
+          await saveSnapshotToIndexedDB(bytes, { updatedAt: Date.now() + 5000 });
+          await saveSnapshotToVault(bytes);
         } else if (Array.isArray(parsed?.notas)) {
           localStorage.setItem('nexomente_notas', JSON.stringify(parsed.notas));
         }
