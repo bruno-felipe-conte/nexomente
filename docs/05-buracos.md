@@ -9,15 +9,15 @@
 | `BUR-03` | `AUD-03` | Divergência entre `sm2.js` (legado nativo) e `ankiSrsEngine.js` (renderer) — testar paridade/documentar na E11 e remover `sm2.js` legado na E13 | Agente PDCA | `E11`/`E13` | ✅ Paridade resolvida (E11); remoção física do shim na E13 |
 | `BUR-04` | `AUD-04` | Fallback e backup/restore em Base64 no `localStorage` com risco de `QuotaExceededError` (>5MB) | Agente PDCA | `E11` | ✅ Resolvido (E11) |
 | `BUR-05` | `AUD-14` | Working tree pendente da Kora (`Sidebar.jsx`, `BasicSettingsView.jsx`, `KoraProfileModal.jsx`) fora de tag fechada | Agente PDCA | `E10.1` | ✅ Fechado (`e10.1-fechada`) |
-| `BUR-06` | `AUD-05` | Electron sem `sandbox: true`, `setWindowOpenHandler` e guarda `will-navigate` | Agente PDCA | `E12` | Aberto |
-| `BUR-07` | `AUD-06` | CSP com `unpkg.com`, Google Fonts e falta de `https:` em `connect-src`; avaliar remoção de `'unsafe-eval'` | Agente PDCA | `E12` | Aberto |
-| `BUR-08` | `AUD-07` | API keys (`nexomente_ai_http_api_key`, `nexomente_gemini_key`) em texto puro no `localStorage` | Agente PDCA | `E12` | Aberto |
-| `BUR-09` | `AUD-08` | `config:set/get` e `app:getPath` sem allowlist nem validação de tamanho/tipo | Agente PDCA | `E12` | Aberto |
-| `BUR-10` | `AUD-09` | Caminho padrão relativo em `nexomente_embedded_path` e falta de confinamento de diretórios em `resolveEmbeddedModelPath` | Agente PDCA | `E12` | Aberto |
-| `BUR-11` | `AUD-10` | Ofensiva duplicada no corpo do `Dashboard.jsx` vs `Header.jsx` (violação Diretriz 1) | Agente PDCA | `E12` | Aberto |
-| `BUR-12` | `AUD-11` | Atalhos globais `Ctrl+3/5/7/9` apontando para rotas legadas e `ShortcutsReference.jsx` desatualizado | Agente PDCA | `E12` | Aberto |
-| `BUR-13` | `AUD-12` | Textos hardcoded sem `useTranslation()` em shell e telas principais (demais telas secundárias ficam registradas para etapa futura pós-E13) | Agente PDCA | `E12` | Aberto |
-| `BUR-14` | `AUD-13` | Fallback de nome de usuário hardcoded `'Bruno'` em `Header.jsx` | Agente PDCA | `E12` | Aberto |
+| `BUR-06` | `AUD-05` | Electron sem `sandbox: true`, `setWindowOpenHandler` e guarda `will-navigate` | Agente PDCA | `E12` | ✅ Resolvido (E12) |
+| `BUR-07` | `AUD-06` | CSP com `unpkg.com`, Google Fonts e falta de `https:` em `connect-src`; avaliar remoção de `'unsafe-eval'` | Agente PDCA | `E12` | ✅ Resolvido (E12) |
+| `BUR-08` | `AUD-07` | API keys (`nexomente_ai_http_api_key`, `nexomente_gemini_key`) em texto puro no `localStorage` | Agente PDCA | `E12` | ✅ Resolvido (E12) |
+| `BUR-09` | `AUD-08` | `config:set/get` e `app:getPath` sem allowlist nem validação de tamanho/tipo | Agente PDCA | `E12` | ✅ Resolvido (E12) |
+| `BUR-10` | `AUD-09` | Caminho padrão relativo em `nexomente_embedded_path` e falta de confinamento de diretórios em `resolveEmbeddedModelPath` | Agente PDCA | `E12` | ✅ Resolvido (E12) |
+| `BUR-11` | `AUD-10` | Ofensiva duplicada no corpo do `Dashboard.jsx` vs `Header.jsx` (violação Diretriz 1) | Agente PDCA | `E12` | ✅ Resolvido (E12) |
+| `BUR-12` | `AUD-11` | Atalhos globais `Ctrl+3/5/7/9` apontando para rotas legadas e `ShortcutsReference.jsx` desatualizado | Agente PDCA | `E12` | ✅ Resolvido (E12) |
+| `BUR-13` | `AUD-12` | Textos hardcoded sem `useTranslation()` em shell e telas principais (demais telas secundárias ficam registradas para etapa futura pós-E13) | Agente PDCA | `E12` | ✅ Resolvido escopo D-05C (E12); telas secundárias → `BUR-24` |
+| `BUR-14` | `AUD-13` | Fallback de nome de usuário hardcoded `'Bruno'` em `Header.jsx` | Agente PDCA | `E12` | ✅ Resolvido (E12) |
 | `BUR-15` | `AUD-15` | Páginas legadas órfãs (`AIChat`, `Study`, `Gerador`, `Statistics`, etc.) e entradas obsoletas no mapa | Agente PDCA | `E13` | Aberto |
 | `BUR-16` | `AUD-16` | Hooks/workers/serviços órfãos (`useWhisper`, `whisper.worker`, `useSpeechRecognition`, `GeneralSettings`, `syncService`, `turboQuant`) | Agente PDCA | `E13` | Aberto |
 | `BUR-17` | `AUD-17` | Dois `eventBus.js` e `pluginManager.js` desconectado | Agente PDCA | `E13` | Aberto |
@@ -27,3 +27,4 @@
 | `BUR-21` | `AUD-21` | 145 warnings ESLint (`no-console`) — criar logger central e reduzir para < 20 | Agente PDCA | `E13` | Aberto |
 | `BUR-22` | `AUD-22` | `docs/ARCHITECTURE.md` defasado | Agente PDCA | `E13` | Aberto |
 | `BUR-23` | `AUD-23` | Avisos `act(...)` em `settingsFocusMode.test.jsx` | Agente PDCA | `E13` | Aberto |
+| `BUR-24` | `AUD-12` | Migrar textos residuais de subcomponentes secundários (`NotaLista`, `PoemaRecitacao`, `Gerador*`, modais) para `i18n.js` (fora do escopo D-05C) | Agente PDCA | `E14+` | Aberto |

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import * as aiProvider from '../lib/ai/aiProvider';
+import { getSecretSync, setSecret } from '../lib/storage/secureStorage';
 
 export const useAIStore = create((set, get) => ({
   status: 'checking',
@@ -7,7 +8,7 @@ export const useAIStore = create((set, get) => ({
   modelos: [],
   modeloAtual: localStorage.getItem('nexomente_ai_model') || 'gemma-4-E2B-it (Motor Interno)',
   temperatura: parseFloat(localStorage.getItem('nexomente_ai_temp')) || 0.7,
-  apiKey: localStorage.getItem('nexomente_gemini_key') || '',
+  apiKey: getSecretSync('nexomente_gemini_key'),
   loading: false,
 
   setStatus: (status) => set({ status }),
@@ -30,7 +31,7 @@ export const useAIStore = create((set, get) => ({
   },
 
   setApiKey: (key) => {
-    localStorage.setItem('nexomente_gemini_key', key);
+    setSecret('nexomente_gemini_key', key).catch(() => {});
     set({ apiKey: key });
   },
 

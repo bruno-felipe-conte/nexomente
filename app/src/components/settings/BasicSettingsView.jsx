@@ -15,7 +15,7 @@ const LANGUAGES = [
 
 export default function BasicSettingsView({ onOpenAdvanced }) {
   const { userName: globalUserName, setUserName: setGlobalUserName, theme, toggleTheme } = useUIStore();
-  const { locale, setLocale } = useTranslation();
+  const { locale, setLocale, t } = useTranslation();
 
   const [userName, setUserName] = useState(() => globalUserName);
   const [notifStudy, setNotifStudy] = useState(() => localStorage.getItem('nexomente_notif_study') === 'true');
@@ -42,9 +42,9 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
       <div className="max-w-2xl mx-auto w-full px-4 pt-3 pb-28 md:px-6 md:pt-4 lg:pb-10 space-y-3">
         {/* Cabeçalho Compacto */}
         <header className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
-          <h2 className="text-lg font-serif font-bold text-nx-bright tracking-tight">Configurações</h2>
+          <h2 className="text-lg font-serif font-bold text-nx-bright tracking-tight">{t('settings.title', 'Configurações')}</h2>
           <p className="text-xs text-nx-dim">
-            Preferências essenciais do seu ambiente de estudos.
+            {t('settings.basic.subtitle', 'Preferências essenciais do seu ambiente de estudos.')}
           </p>
         </header>
 
@@ -52,15 +52,15 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         <section className="p-3.5 md:p-4 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
             <User size={16} className="text-nx-primary" />
-            <span>Perfil</span>
+            <span>{t('settings.profile.title', 'Perfil')}</span>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
-              aria-label="Seu Nome / Apelido"
+              aria-label={t('settings.profile.label', 'Seu Nome / Apelido')}
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
-              placeholder="Seu nome ou apelido..."
+              placeholder={t('settings.profile.placeholder', 'Seu nome ou apelido...')}
               className="flex-1 bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2 text-xs text-nx-bright focus:border-nx-primary focus:outline-none"
             />
             <button
@@ -68,7 +68,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
               onClick={handleSaveProfile}
               className="px-4 py-2 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer shrink-0"
             >
-              Salvar Perfil
+              {t('settings.profile.save', 'Salvar Perfil')}
             </button>
           </div>
         </section>
@@ -77,7 +77,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         <section className="p-3.5 md:p-4 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
             <Palette size={16} className="text-nx-primary" />
-            <span>Aparência</span>
+            <span>{t('settings.appearance.title', 'Aparência')}</span>
           </div>
           <div className="p-3 rounded-xl bg-nx-depth/50 border border-nx-border flex items-center justify-between gap-3">
             <div>
@@ -95,7 +95,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
               onClick={toggleTheme}
               className="nx-btn-primary px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0"
             >
-              Alternar Tema
+              {t('settings.appearance.toggle', 'Alternar Tema')}
             </button>
           </div>
         </section>
@@ -104,7 +104,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         <section className="p-3.5 md:p-4 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-bold text-nx-bright">
             <Globe size={16} className="text-nx-secondary" />
-            <span>Idioma</span>
+            <span>{t('settings.language.title', 'Idioma')}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {LANGUAGES.map((item) => {
@@ -150,7 +150,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
             <button
               type="button"
               onClick={handleToggleNotif}
-              aria-label="Alternar lembretes de revisão"
+              aria-label={t('settings.reminders.label', 'Alternar lembretes de revisão')}
               aria-pressed={notifStudy}
               className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
                 notifStudy ? 'bg-nx-primary' : 'bg-nx-border'

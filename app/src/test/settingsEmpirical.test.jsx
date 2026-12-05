@@ -6,6 +6,7 @@ import Settings from '../pages/Settings';
 import { httpProvider } from '../lib/ai/httpProvider';
 import * as aiProvider from '../lib/ai/aiProvider';
 import { useUIStore } from '../store/useUIStore';
+import { clearSecretCache, secureStorage } from '../lib/storage/secureStorage';
 
 vi.mock('framer-motion', () => ({
   motion: new Proxy({}, {
@@ -28,12 +29,14 @@ async function renderAdvancedSettings() {
 describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
   beforeEach(() => {
     localStorage.clear();
+    clearSecretCache();
     useUIStore.getState().closeAdvancedSettings();
     vi.restoreAllMocks();
   });
 
   afterEach(() => {
     localStorage.clear();
+    clearSecretCache();
     useUIStore.getState().closeAdvancedSettings();
     vi.restoreAllMocks();
   });
@@ -142,7 +145,11 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
       });
 
       expect(localStorage.getItem('nexomente_ai_http_url')).toBe('https://api.groq.com/openai/v1');
-      expect(localStorage.getItem('nexomente_ai_http_api_key')).toBe('gsk-123456789abcdef');
+      await waitFor(async () => {
+        const storedRaw = localStorage.getItem('nexomente_ai_http_api_key');
+        expect(storedRaw).toMatch(/^enc:v1:/);
+        expect(await secureStorage.getItem('nexomente_ai_http_api_key')).toBe('gsk-123456789abcdef');
+      });
       expect(localStorage.getItem('nexomente_ai_http_model')).toBe('llama3-70b-8192');
     });
 
@@ -163,7 +170,11 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
       });
 
       expect(localStorage.getItem('nexomente_ai_http_url')).toBe('http://localhost:1234/v1');
-      expect(localStorage.getItem('nexomente_ai_http_api_key')).toBe('sk-padded-key');
+      await waitFor(async () => {
+        const storedRaw = localStorage.getItem('nexomente_ai_http_api_key');
+        expect(storedRaw).toMatch(/^enc:v1:/);
+        expect(await secureStorage.getItem('nexomente_ai_http_api_key')).toBe('sk-padded-key');
+      });
       expect(localStorage.getItem('nexomente_ai_http_model')).toBe('gpt-4o-mini');
     });
   });

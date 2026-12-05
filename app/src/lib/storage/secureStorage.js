@@ -117,3 +117,70 @@ export const secureStorage = {
     localStorage.removeItem(key);
   },
 };
+
+const secretCache = new Map();
+
+export function getSecretSync(key) {
+  if (typeof localStorage === "undefined") {
+    const cached = secretCache.get(key);
+    return cached?.plain || "";
+  }
+  const raw = localStorage.getItem(key);
+  if (!raw) {
+    secretCache.delete(key);
+    return "";
+  }
+  if (!raw.startsWith(ENCRYPTION_PREFIX)) {
+    secretCache.set(key, { raw, plain: raw });
+    // Migração silenciosa para armazenamento cifrado em background
+    setSecret(key, raw).catch(() => {});
+    return raw;
+  }
+  const cached = secretCache.get(key);
+  if (cached && cached.raw === raw) {
+    return cached.plain || "";
+  }
+  return "";
+}
+
+export async function hydrateSecret(key) {
+  if (typeof localStorage === "undefined") return "";
+  const raw = localStorage.getItem(key);
+  if (!raw) {
+    secretCache.delete(key);
+    return "";
+  }
+  if (!raw.startsWith(ENCRYPTION_PREFIX)) {
+    secretCache.set(key, { raw, plain: raw });
+    await setSecret(key, raw);
+    return raw;
+  }
+  const decrypted = await decryptSensitiveData(raw);
+  const value = typeof decrypted === "string" ? decrypted : "";
+  secretCache.set(key, { raw, plain: value });
+  return value;
+}
+
+export async function setSecret(key, value) {
+  const clean = typeof value === "string" ? value.trim() : "";
+  if (!clean) {
+    secretCache.delete(key);
+    if (typeof localStorage !== "undefined") localStorage.removeItem(key);
+    return "";
+  }
+  if (typeof localStorage !== "undefined") {
+    // Atualiza cache antes da escrita assíncrona para leitura síncrona imediata
+    secretCache.set(key, { raw: clean, plain: clean });
+    const encrypted = await encryptSensitiveData(clean);
+    localStorage.setItem(key, encrypted);
+    secretCache.set(key, { raw: encrypted, plain: clean });
+    return encrypted;
+  }
+  secretCache.set(key, { raw: clean, plain: clean });
+  return clean;
+}
+
+export function clearSecretCache(key) {
+  if (key) secretCache.delete(key);
+  else secretCache.clear();
+}

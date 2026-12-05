@@ -7,6 +7,7 @@ import AIProviderSettings from './AIProviderSettings';
 import FSRSSettings from './FSRSSettings';
 import DataBackupSettings from './DataBackupSettings';
 import ShortcutsReference from './ShortcutsReference';
+import { useTranslation } from '../../lib/i18n';
 
 // Slot de extensão declarativo para seções avançadas (sem barra de abas)
 export const ADVANCED_SECTIONS = [
@@ -37,6 +38,7 @@ export const ADVANCED_SECTIONS = [
 ];
 
 export default function AdvancedSettingsFocusView({ onClose }) {
+  const { t } = useTranslation();
   const [openSections, setOpenSections] = useState({
     ai: true,
     fsrs: false,
@@ -86,7 +88,7 @@ export default function AdvancedSettingsFocusView({ onClose }) {
           type="button"
           onClick={onClose}
           data-testid="close-advanced-settings"
-          aria-label="Voltar para configurações básicas"
+          aria-label={t('settings.advanced.back', 'Voltar para configurações básicas')}
           title="Voltar (Esc)"
           style={{ WebkitAppRegion: 'no-drag' }}
           className="w-11 h-11 rounded-xl flex items-center justify-center text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nx-primary"
@@ -99,10 +101,10 @@ export default function AdvancedSettingsFocusView({ onClose }) {
       <div className="max-w-3xl mx-auto w-full px-4 md:px-6 pt-2 pb-16 space-y-4">
         <div className="pb-2">
           <h2 className="text-2xl font-serif font-bold text-nx-bright tracking-tight">
-            Configurações Avançadas
+            {t('settings.advanced.title', 'Configurações Avançadas')}
           </h2>
           <p className="text-xs text-nx-dim mt-1">
-            Controles técnicos do motor neural, algoritmo FSRS, integridade de dados e atalhos.
+            {t('settings.advanced.subtitle', 'Controles técnicos do motor neural, algoritmo FSRS, integridade de dados e atalhos.')}
           </p>
         </div>
 

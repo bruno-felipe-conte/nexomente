@@ -3,6 +3,7 @@
  * Desacopla as responsabilidades de bootstrap do componente de visualização App.jsx.
  */
 import { DEFAULT_COPILOT_SYSTEM_PROMPT } from "../ai/aiProvider.js";
+import { hydrateSecret } from "../storage/secureStorage.js";
 
 export const APP_DEFAULTS = {
   nexomente_ai_provider: "embedded",
@@ -10,7 +11,7 @@ export const APP_DEFAULTS = {
   nexomente_tema: "dark",
   nexomente_ai_temp: "0.35",
   nexomente_ai_max_tokens: "800",
-  nexomente_embedded_path: "./electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf",
+  nexomente_embedded_path: "",
   nexomente_ai_system_prompt: DEFAULT_COPILOT_SYSTEM_PROMPT,
 };
 
@@ -52,6 +53,10 @@ export function initAppDefaults() {
       APP_DEFAULTS.nexomente_embedded_path
     );
   }
+
+  // Garante hidratação de chaves de API cifradas (AUD-07)
+  hydrateSecret("nexomente_ai_http_api_key").catch(() => {});
+  hydrateSecret("nexomente_gemini_key").catch(() => {});
 
   // Aplica tema
   const savedTema = localStorage.getItem("nexomente_tema") || "dark";

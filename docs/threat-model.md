@@ -17,3 +17,14 @@
 | **Exposição de eventos internos IPC no renderer (`electronAPI.on`)** | Elevation of Privilege / Info Disclosure | Médio | `preload.js` restringe `on(channel, cb)` por allowlist estrita (`channel.startsWith('ai:stream:')`) e devolve função de cleanup (`removeListener`). |
 | **Restauração de backup JSON/SQLite corrompido ou malformado** | Tampering / DoS | Alto | Validar cabeçalho `"SQLite format 3"` antes de gravar no IndexedDB/vault e rejeitar arquivo inválido sem sobrescrever base existente. |
 | **Perda de dados por `QuotaExceededError` no `localStorage`** | Availability / DoS | Alto | Export/Restore removem dependência obrigatória do `localStorage`; `saveDB` trata `QuotaExceededError` e delega a IndexedDB + vault. |
+
+---
+
+# Threat Model — Etapa E12: Sandbox Electron, CSP, Chaves Cifradas & Allowlists IPC
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Abertura de janelas ou navegação para origem externa no Electron** | Elevation of Privilege / Spoofing | Alto | `sandbox: true` ativo em `webPreferences`, `setWindowOpenHandler` nega popups e encaminha apenas `http(s)://` ao `shell.openExternal`, e `will-navigate` bloqueia origens externas. |
+| **Execução de código remoto ou CDN na CSP (`unpkg.com` / `unsafe-eval`)** | Tampering / XSS | Alto | Removidos `unpkg.com`, Google Fonts e `'unsafe-eval'` (substituído por `'wasm-unsafe-eval'` para `sql.js`/`vosk`); `connect-src` liberado para `https:` de provedores LLM em nuvem. |
+| **Leitura de chaves de API em texto puro no `localStorage`** | Information Disclosure | Médio | `nexomente_ai_http_api_key` e `nexomente_gemini_key` cifrados via `secureStorage` (`enc:v1:` AES-GCM) com migração automática do legado. |
+| **Adulteração de `config.json`, divulgação de caminhos ou Path Traversal de modelo GGUF** | Tampering / Info Disclosure | Médio | `config:get/set` restritos a `ALLOWED_CONFIG_KEYS` (<= 64 KB), `app:getPath` restrito a `['userData','documents','downloads']`, e `resolveEmbeddedModelPath` confinado a diretórios permitidos. |

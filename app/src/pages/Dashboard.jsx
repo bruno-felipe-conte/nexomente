@@ -24,7 +24,6 @@ import { usePoemas } from '../hooks/useMaterias';
 import { useFlashcards } from '../hooks/useFlashcards';
 import { useDBStore } from '../store/useDBStore';
 import { useUIStore } from '../store/useUIStore';
-import { useTamagotchiStore } from '../store/useTamagotchiStore';
 import { useTranslation } from '../lib/i18n';
 import ActivityHeatmap from '../components/gamification/ActivityHeatmap';
 import PoemaRecitacao from '../components/poemas/PoemaRecitacao';
@@ -37,7 +36,6 @@ export default function Dashboard() {
   const { SessoesEstudo } = useDBStore();
   const { setActiveTab, setPendingNoteAction } = useUIStore();
   const { t } = useTranslation();
-  const tamagotchiStreak = useTamagotchiStore((s) => s.player?.streak || 0);
 
   const [showAnual, setShowAnual] = useState(() => {
     const pedido = sessionStorage.getItem('nexomente_dashboard_anual') === '1';
@@ -80,44 +78,23 @@ export default function Dashboard() {
 
   const dominadosCount = useMemo(() => (getDominados ? getDominados().length : 0), [getDominados]);
 
-  const { streakAtual, recordeStreak } = useMemo(() => {
+  const recordeStreak = useMemo(() => {
     const datas = Array.from(
       new Set(sessoes.filter((s) => s.concluida && s.started_at).map((s) => s.started_at.split('T')[0]))
-    )
-      .sort()
-      .reverse();
-
-    let sessoesAtual = 0;
-    const dHoje = new Date();
-    const hoje = dHoje.toISOString().split('T')[0];
-    const dOntem = new Date(dHoje.getTime() - 86400000);
-    const ontem = dOntem.toISOString().split('T')[0];
-
-    if (datas.length > 0 && (datas[0] === hoje || datas[0] === ontem)) {
-      sessoesAtual = 1;
-      for (let i = 1; i < datas.length; i++) {
-        const diff = (new Date(datas[i - 1]) - new Date(datas[i])) / 86400000;
-        if (Math.round(diff) === 1) sessoesAtual++;
-        else break;
-      }
-    }
+    ).sort();
 
     let max = 0;
-    const datasCrescentes = [...datas].reverse();
-    let temp = datasCrescentes.length > 0 ? 1 : 0;
-    for (let i = 1; i < datasCrescentes.length; i++) {
-      const diff = (new Date(datasCrescentes[i]) - new Date(datasCrescentes[i - 1])) / 86400000;
+    let temp = datas.length > 0 ? 1 : 0;
+    for (let i = 1; i < datas.length; i++) {
+      const diff = (new Date(datas[i]) - new Date(datas[i - 1])) / 86400000;
       if (Math.round(diff) === 1) temp++;
       else {
         max = Math.max(max, temp);
         temp = 1;
       }
     }
-    const finalAtual = Math.max(tamagotchiStreak, sessoesAtual);
-    max = Math.max(max, temp, finalAtual);
-
-    return { streakAtual: finalAtual, recordeStreak: max };
-  }, [sessoes, tamagotchiStreak]);
+    return Math.max(max, temp);
+  }, [sessoes]);
 
   const [currentPoemIndex, setCurrentPoemIndex] = useState(() => {
     const saved = localStorage.getItem('nexomente_dashboard_poem_idx');
@@ -650,8 +627,7 @@ export default function Dashboard() {
                 </h3>
               </div>
               <span className="text-xs font-mono text-nx-dim">
-                {t('dash.annual.streakActive')}: <strong className="text-nx-accent">{streakAtual} {t('header.streak.days')}</strong> • {t('dash.annual.streakRecord')}:{' '}
-                {recordeStreak}
+                {t('dash.annual.streakRecord')}: <strong className="text-nx-accent">{recordeStreak} {t('header.streak.days')}</strong>
               </span>
             </div>
             <ActivityHeatmap sessoes={sessoes} />
@@ -694,8 +670,8 @@ export default function Dashboard() {
                 <span className="text-xs font-display font-bold text-nx-bright">Próximos Marcos</span>
               </div>
               <p className="text-xs text-nx-dim">
-                Maratonista: <strong className="font-mono text-nx-text">{streakAtual}/7 dias</strong> •
-                Polímata: <strong className="font-mono text-nx-text">{notas.length}/50 notas</strong>
+                Polímata: <strong className="font-mono text-nx-text">{notas.length}/50 notas</strong> •
+                Foco: <strong className="font-mono text-nx-text">{sessoes.filter((s) => s.concluida).length} sessões</strong>
               </p>
             </div>
           </div>

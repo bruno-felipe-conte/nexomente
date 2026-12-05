@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { X, Sparkles, Zap, Heart, Shield, Layers, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTamagotchiStore, getLevelData, getLevelProgress } from '../../store/useTamagotchiStore';
+import { useTranslation } from '../../lib/i18n';
 
 function getMultiplier(streak) {
   if (streak >= 30) return 3;
@@ -13,6 +14,7 @@ function getMultiplier(streak) {
 }
 
 export default function KoraProfileModal({ isOpen, onClose, onNavigate }) {
+  const { t } = useTranslation();
   const { player } = useTamagotchiStore();
   const safeXp = player?.xp || 0;
   const levelData = getLevelData(safeXp);
@@ -48,7 +50,7 @@ export default function KoraProfileModal({ isOpen, onClose, onNavigate }) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Apresentação e funções da Kora"
+          aria-label={t('kora.modal.aria', 'Apresentação e funções da Kora')}
           data-testid="kora-profile-modal"
           className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
           onClick={onClose}
@@ -76,14 +78,14 @@ export default function KoraProfileModal({ isOpen, onClose, onNavigate }) {
                   </div>
                   <p className="text-xs text-nx-dim mt-0.5 flex items-center gap-1">
                     <Sparkles size={12} className="text-nx-secondary shrink-0" />
-                    <span>Quem é a Kora?</span>
+                    <span>{t('kora.modal.who', 'Quem é a Kora?')}</span>
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Fechar apresentação da Kora"
+                aria-label={t('kora.modal.close', 'Fechar apresentação da Kora')}
                 className="w-9 h-9 rounded-xl flex items-center justify-center text-nx-dim hover:text-nx-bright hover:bg-nx-overlay transition-colors cursor-pointer shrink-0"
               >
                 <X size={18} />
@@ -102,7 +104,7 @@ export default function KoraProfileModal({ isOpen, onClose, onNavigate }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="p-3 rounded-xl bg-nx-depth/50 border border-nx-border space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] font-mono uppercase text-nx-dim">
-                    <span>Experiência (XP)</span>
+                    <span>{t('kora.modal.xp', 'Experiência (XP)')}</span>
                     <span className="text-nx-primary font-bold">{Math.round(progressPct)}%</span>
                   </div>
                   <div className="text-xs font-mono font-bold text-nx-bright">

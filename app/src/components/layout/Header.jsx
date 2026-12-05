@@ -56,8 +56,9 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
     return `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
   };
 
-  const displayName = (userName && userName !== 'Visitante') ? userName : (player?.name || 'Bruno');
-  const userInitial = displayName ? displayName.charAt(0).toUpperCase() : 'B';
+  const guestName = t('header.guest', 'Visitante');
+  const displayName = (userName && userName !== 'Visitante') ? userName : (player?.name && player.name !== 'Visitante' ? player.name : guestName);
+  const userInitial = displayName ? displayName.charAt(0).toUpperCase() : 'V';
   const cardsPendentes = getParaRevisao();
 
   const getGreetingText = () => {
@@ -77,8 +78,8 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
       subtitle: t('dojo.header.sub'),
     },
     flashcards: {
-      heading: 'Flashcards & Forja IA',
-      subtitle: 'Repetição espaçada FSRS-5, gerador neural e curva de retenção',
+      heading: t('header.flashcards.title', 'Flashcards & Forja IA'),
+      subtitle: t('header.flashcards.sub', 'Repetição espaçada FSRS-5, gerador neural e curva de retenção'),
     },
     graph: {
       heading: t('graph.header.title'),
@@ -86,7 +87,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
     },
     notes: {
       heading: t('nav.notes'),
-      subtitle: `${(notas || []).length} notas salvas no Vault Markdown local`,
+      subtitle: `${(notas || []).length} ${t('header.notes.sub', 'notas salvas no Vault Markdown local')}`,
     },
     settings: {
       heading: t('nav.settings'),

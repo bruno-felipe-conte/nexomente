@@ -115,13 +115,42 @@ function isValidTextGguf(filename) {
   );
 }
 
+function isInsideAllowedDir(targetPath, allowedDirs) {
+  const normalizedTarget = path.resolve(targetPath);
+  return allowedDirs.some((baseDir) => {
+    if (!baseDir) return false;
+    const normalizedBase = path.resolve(baseDir);
+    const rel = path.relative(normalizedBase, normalizedTarget);
+    return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  });
+}
+
 export function resolveEmbeddedModelPath(requestedPath) {
   const internalModelsDir = app?.isPackaged
     ? path.join(process.resourcesPath, "models")
     : path.join(__dirname, "..", "models");
 
+  let userDataModelsDir = null;
+  try {
+    const userData = app?.getPath?.("userData");
+    if (userData) userDataModelsDir = userData;
+  } catch { /* ignore */ }
+
+  const allowedDirs = [internalModelsDir, DEFAULT_GEMMA_DIR, userDataModelsDir].filter(Boolean);
+
+  let safeRequestedPath = null;
+  if (typeof requestedPath === "string" && requestedPath.trim()) {
+    const trimmed = requestedPath.trim();
+    const resolvedReq = path.isAbsolute(trimmed)
+      ? path.resolve(trimmed)
+      : path.resolve(process.cwd(), trimmed);
+    if (isInsideAllowedDir(resolvedReq, allowedDirs)) {
+      safeRequestedPath = resolvedReq;
+    }
+  }
+
   const candidatePaths = [
-    requestedPath,
+    safeRequestedPath,
     path.join(internalModelsDir, "gemma-4-E2B-it-GGUF", "gemma-4-E2B-it-Q4_K_M.gguf"),
     path.join(internalModelsDir, "gemma-4-E2B-it-GGUF"),
     DEFAULT_GEMMA_FILE,

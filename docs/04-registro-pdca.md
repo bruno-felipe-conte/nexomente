@@ -18,8 +18,14 @@
 |---|---|---|---|---|
 | `E10.1` | Build/Check/Act | 2026-12-04 | ✅ Concluída | `e10.1-fechada` (Kora Sidebar Modal + docs PDCA) |
 | `E11` | P → D → C → A | 2026-12-04 | ✅ Concluída | `e11-fechada` (relatório: `docs/retro/etapa-11.md`) |
-| `E12` | P → D → C → A | 2026-12-04 | Pendente | `e12-fechada` |
-| `E13` | P → D → C → A | 2026-12-04 | Pendente | `e13-fechada` |
+| `E12` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e12-fechada` (relatório: `docs/retro/etapa-12.md`) |
+| `E13` | P → D → C → A | 2026-12-05 | Em andamento | `e13-fechada` |
+
+## Evidências de Check — `E12` (2026-12-05)
+- `npm run mapa:check`: 70 arquivos e 42 canais IPC sincronizados.
+- `npx eslint app/src/ electron/ --quiet`: 0 erros.
+- `npx vitest run --maxWorkers=2`: 51 arquivos / 487 testes verdes (novos: `i18nParity.test.js`, `securityE12.test.js`).
+- `npx vite build`: concluído em 3,54 s.
 
 ## Evidências de Check — `E11` (2026-12-04)
 - `npm run mapa:check`: 70 arquivos e 42 canais IPC (inclui `vault:load|save|purge`) sincronizados com `docs/MAPA.md`.

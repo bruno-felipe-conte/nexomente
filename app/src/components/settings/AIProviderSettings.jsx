@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   Cpu, Cloud, Sparkles, Server, Eye, EyeOff,
@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import AIPerformancePanel from '../ai/AIPerformancePanel';
 import { httpProvider } from '../../lib/ai/httpProvider';
 import { setActiveProvider } from '../../lib/ai/aiProvider';
+import { getSecretSync, hydrateSecret, setSecret } from '../../lib/storage/secureStorage';
 
 const PRESET_OPTIONS = [
   { id: 'gemini', label: '✨ Google Gemini', badge: 'Recomendado' },
@@ -19,7 +20,7 @@ const PRESET_OPTIONS = [
 
 export default function AIProviderSettings() {
   const [embeddedPath, setEmbeddedPath] = useState(
-    () => localStorage.getItem('nexomente_embedded_path') || './electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf'
+    () => localStorage.getItem('nexomente_embedded_path') || ''
   );
   const [aiProviderMode, setAiProviderMode] = useState(
     () => localStorage.getItem('nexomente_ai_provider') || 'embedded'
@@ -28,8 +29,16 @@ export default function AIProviderSettings() {
     () => localStorage.getItem('nexomente_ai_http_url') || 'http://localhost:1234/v1'
   );
   const [httpApiKey, setHttpApiKey] = useState(
-    () => localStorage.getItem('nexomente_ai_http_api_key') || ''
+    () => getSecretSync('nexomente_ai_http_api_key')
   );
+
+  useEffect(() => {
+    let active = true;
+    hydrateSecret('nexomente_ai_http_api_key').then((val) => {
+      if (active && val) setHttpApiKey(val);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   // Sempre inicia mascarado ao montar o componente (RNF-01)
   const [showApiKey, setShowApiKey] = useState(false);
   const [httpModel, setHttpModel] = useState(
@@ -54,13 +63,13 @@ export default function AIProviderSettings() {
     toast.success(`Provedor ativo alterado para ${mode === 'embedded' ? 'Motor Interno (GGUF)' : 'Provedores Externos / Nuvem (HTTP)'}`);
   };
 
-  const handleSaveHttpConfig = () => {
+  const handleSaveHttpConfig = async () => {
     const cleanUrl = httpUrl.trim() || 'http://localhost:1234/v1';
     const cleanKey = httpApiKey.trim();
     const cleanModel = httpModel.trim();
 
     localStorage.setItem('nexomente_ai_http_url', cleanUrl);
-    localStorage.setItem('nexomente_ai_http_api_key', cleanKey);
+    await setSecret('nexomente_ai_http_api_key', cleanKey);
     localStorage.setItem('nexomente_ai_http_model', cleanModel);
 
     setAiProviderMode('http');
@@ -74,7 +83,7 @@ export default function AIProviderSettings() {
     setConnectionStatus(null);
     try {
       localStorage.setItem('nexomente_ai_http_url', httpUrl.trim() || 'http://localhost:1234/v1');
-      localStorage.setItem('nexomente_ai_http_api_key', httpApiKey.trim());
+      await setSecret('nexomente_ai_http_api_key', httpApiKey.trim());
       if (httpModel.trim()) {
         localStorage.setItem('nexomente_ai_http_model', httpModel.trim());
       }

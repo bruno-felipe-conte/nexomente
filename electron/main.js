@@ -1,4 +1,4 @@
-import { app, BrowserWindow, session, screen } from 'electron';
+import { app, BrowserWindow, session, screen, shell } from 'electron';
 import path, { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { initDB, closeDB } from './db/database.js';
@@ -50,11 +50,11 @@ app.whenReady().then(() => {
 
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com blob: data:",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:",
+      "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
-      "font-src 'self' https://fonts.gstatic.com data:",
-      `connect-src 'self' https://unpkg.com http://localhost:1234 http://localhost:11434 http://localhost:${DEV_PORT} ws://localhost:${DEV_PORT} http://localhost:5173 ws://localhost:5173 data: blob:`,
+      "font-src 'self' data:",
+      `connect-src 'self' https: http://localhost:1234 http://localhost:11434 http://localhost:${DEV_PORT} ws://localhost:${DEV_PORT} http://localhost:5173 ws://localhost:5173 data: blob:`,
       "worker-src 'self' blob: data:",
       "media-src 'self' blob: data: mediastream:",
       "object-src 'none'",
@@ -110,8 +110,25 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
     backgroundColor: '#0F0E17',
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) {
+      shell.openExternal(url).catch(() => {});
+    }
+    return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const isAllowedNav = isDev
+      ? url.startsWith(`http://localhost:${DEV_PORT}`) || url.startsWith(`http://127.0.0.1:${DEV_PORT}`)
+      : url.startsWith('file://');
+    if (!isAllowedNav) {
+      event.preventDefault();
+    }
   });
 
   if (isDev) {

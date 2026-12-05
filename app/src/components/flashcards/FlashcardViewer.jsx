@@ -11,6 +11,7 @@ import PropTypes from 'prop-types';
 import { parseCloze } from '../../features/flashcards/domain/ankiSrsEngine';
 import { previewIntervalo } from '../../hooks/sm2';
 import EmptyState from '../ui/EmptyState';
+import { useTranslation } from '../../lib/i18n';
 
 export default function FlashcardViewer({
   cardAtual,
@@ -26,6 +27,7 @@ export default function FlashcardViewer({
   onForjar,
   _contadoresAnki = { novos: 0, aprendendo: 0, devidos: 0 },
 }) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!cardAtual) return;
     const handleKey = (e) => {
@@ -97,8 +99,8 @@ export default function FlashcardViewer({
       <div className="flex flex-col items-center justify-center min-h-[360px] w-full max-w-2xl mx-auto">
         <EmptyState
           icon={<span className="text-4xl select-none">🎉</span>}
-          title="Baralho em dia! 🎉"
-          description="Você revisou todos os cartões agendados para hoje."
+          title={t('flashcards.empty.done', 'Baralho em dia! 🎉')}
+          description={t('flashcards.empty.doneSub', 'Você revisou todos os cartões agendados para hoje.')}
           action={
             <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
               <button
@@ -113,7 +115,7 @@ export default function FlashcardViewer({
                 }}
                 className="px-5 py-2.5 bg-nx-primary hover:bg-nx-primary-hover text-white rounded-xl text-xs font-semibold shadow-sm transition-all cursor-pointer"
               >
-                Forjar Novos Cards
+                {t('flashcards.empty.forgeCta', 'Forjar Novos Cards')}
               </button>
               <button
                 type="button"

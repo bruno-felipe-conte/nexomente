@@ -1,6 +1,7 @@
 /**
  * Provedor HTTP local e remoto compatível com OpenAI (LM Studio / Ollama / OpenRouter / Groq / OpenAI)
  */
+import { getSecretSync } from '../storage/secureStorage.js';
 
 export const httpProvider = {
   name: 'http',
@@ -28,7 +29,7 @@ export const httpProvider = {
   },
 
   getApiKey() {
-    return localStorage.getItem('nexomente_ai_http_api_key') || '';
+    return getSecretSync('nexomente_ai_http_api_key');
   },
 
   _buildHeaders(customApiKey, baseUrl) {

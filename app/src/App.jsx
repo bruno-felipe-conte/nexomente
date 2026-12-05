@@ -16,6 +16,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import LevelUpOverlay from "./components/gamification/LevelUpOverlay";
 import BottomNav from "./components/layout/BottomNav";
 import { useTamagotchiStore } from "./store/useTamagotchiStore";
+import { useTranslation } from "./lib/i18n";
 
 // Code Splitting — cada página carrega só quando necessária (Tarefa 5.1)
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -49,6 +50,7 @@ PageLoader.propTypes = {
 };
 
 function App() {
+  const { t } = useTranslation();
   const {
     sidebarOpen,
     toggleSidebar,
@@ -144,14 +146,10 @@ function App() {
     const ATALHOS = {
       "1": "dashboard",
       "2": "notes",
-      "3": "study",
-      "4": "flashcards",
-      "5": "gerador",
-      "6": "poemas",
-      "7": "ai",
-      "8": "graph",
-      "9": "statistics",
-      "0": "settings",
+      "3": "flashcards",
+      "4": "poemas",
+      "5": "graph",
+      "6": "settings",
     };
     const handler = (e) => {
       if (isImmersiveSettingsFocus) return;
@@ -193,7 +191,7 @@ function App() {
       <div className="flex h-full w-full bg-nx-void items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-nx-primary border-t-transparent rounded-full animate-spin mx-auto mb-4 shadow-glow-primary"></div>
-          <p className="text-nx-dim font-mono text-[10px] uppercase tracking-widest">Iniciando Rede Neural...</p>
+          <p className="text-nx-dim font-mono text-[10px] uppercase tracking-widest">{t('app.loading', 'Iniciando Rede Neural...')}</p>
         </div>
       </div>
     );

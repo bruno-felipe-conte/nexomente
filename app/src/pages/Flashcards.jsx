@@ -581,21 +581,21 @@ export default function FlashcardsPage() {
             <div className="nx-sheet rounded-2xl p-10 max-w-2xl mx-auto shadow-sm">
               <EmptyState
                 icon={<span className="text-4xl select-none">🎉</span>}
-                title="Baralho em dia! 🎉"
-                description="Você revisou todos os cartões agendados para hoje."
+                title={t('flashcards.empty.done', 'Baralho em dia! 🎉')}
+                description={t('flashcards.empty.doneSub', 'Você revisou todos os cartões agendados para hoje.')}
                 action={
                   <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
                     <button
                       onClick={() => setModo('forja')}
                       className="px-5 py-2.5 bg-nx-primary hover:bg-nx-primary-hover text-white rounded-xl text-xs font-semibold shadow-sm transition-all cursor-pointer"
                     >
-                      Forjar Novos Cards
+                      {t('flashcards.empty.forgeCta', 'Forjar Novos Cards')}
                     </button>
                     <button
                       onClick={() => window.dispatchEvent(new CustomEvent('navigate', { detail: 'dashboard' }))}
                       className="px-5 py-2.5 bg-nx-surface border border-nx-border hover:bg-nx-depth text-nx-bright rounded-xl text-xs font-semibold transition-all cursor-pointer"
                     >
-                      Ir para o Dashboard
+                      {t('flashcards.empty.dashboardCta', 'Ir para o Dashboard')}
                     </button>
                   </div>
                 }
@@ -867,7 +867,7 @@ export default function FlashcardsPage() {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 aria-label="Buscar flashcards"
-                placeholder="Buscar cards..."
+                placeholder={t('flashcards.search.placeholder', 'Buscar cards...')}
                 className="flex-1 min-w-[160px] bg-nx-surface border border-nx-border rounded-xl px-3.5 py-2 text-sm text-nx-bright focus:border-[var(--nx-accent)] focus:outline-none"
               />
               <select
@@ -875,9 +875,9 @@ export default function FlashcardsPage() {
                 onChange={(e) => setFiltro(e.target.value)}
                 className="bg-nx-surface border border-nx-border rounded-xl px-3 py-2 text-sm text-nx-bright cursor-pointer"
               >
-                <option value="todos">Todos os status</option>
-                <option value="revisar">Para revisar</option>
-                <option value="dominados">Dominados</option>
+                <option value="todos">{t('flashcards.filter.all', 'Todos os status')}</option>
+                <option value="revisar">{t('flashcards.filter.due', 'Para revisar')}</option>
+                <option value="dominados">{t('flashcards.filter.mastered', 'Dominados')}</option>
               </select>
               {materiasDisponiveis.length > 0 && (
                 <select
@@ -885,7 +885,7 @@ export default function FlashcardsPage() {
                   onChange={(e) => setFiltroMateria(e.target.value)}
                   className="bg-nx-surface border border-nx-border rounded-xl px-3 py-2 text-sm text-nx-bright cursor-pointer"
                 >
-                  <option value="todas">Todas as matérias</option>
+                  <option value="todas">{t('flashcards.filter.allSubjects', 'Todas as matérias')}</option>
                   {materiasDisponiveis.map((m) => (
                     <option key={m} value={m}>
                       {m}

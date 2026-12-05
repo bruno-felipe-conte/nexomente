@@ -1,0 +1,11 @@
+# ADR-0009: Segurança Desktop, Chaves Cifradas, Atalhos Canônicos e Escopo i18n (Etapa E12)
+
+- **Data:** 2026-12-05
+- **Status:** Aceito (Etapa E12)
+- **Contexto:** Na auditoria 360° (`AUD-05`..`AUD-13`), identificamos superfícies de segurança no Electron (`sandbox: false`, ausência de guarda de navegação/janelas, CSP com `unpkg.com` e sem `https:` para provedores de nuvem), chaves de API em texto puro no `localStorage`, falta de allowlist em `config:*`/`app:getPath`, falta de confinamento de caminho em `resolveEmbeddedModelPath`, ofensiva duplicada no Dashboard, atalhos globais `Ctrl+3/5/7/9` apontando para rotas legadas e textos hardcoded no shell.
+- **Decisões:**
+  1. **Electron Hardening (`AUD-05`, `AUD-06`, `AUD-08`, `AUD-09`):** Ativar `sandbox: true`, `setWindowOpenHandler` com `shell.openExternal` apenas para `http(s)://`, bloqueio de navegação externa (`will-navigate`), CSP sem `unpkg.com`/Google Fonts (com `connect-src` permitindo `https:` para LLMs em nuvem e `'wasm-unsafe-eval'` em vez de `'unsafe-eval'`), allowlists em `config:get`/`config:set` (<= 64 KB) e `app:getPath`, e confinamento de modelos GGUF a `resourcesPath/models`, `electron/models` ou `userData`.
+  2. **Chaves de API Cifradas (`AUD-07`):** Migrar `nexomente_ai_http_api_key` e `nexomente_gemini_key` para `secureStorage` (`enc:v1:...` via Web Crypto AES-GCM + cache em memória para leitura síncrona no `httpProvider`). Em `app/src/test/settingsEmpirical.test.jsx`, atualizar as 2 asserções de persistência que verificavam texto puro no `localStorage` para validar armazenamento cifrado (`enc:v1:...`) e recuperação decriptada.
+  3. **Atalhos Canônicos (`AUD-11`):** Alinhar `Ctrl+1..6` exclusivamente às 6 páginas reais (`dashboard`, `notes`, `flashcards`, `poemas`, `graph`, `settings`), remover atalhos mortos `Ctrl+7..0` e atualizar `ShortcutsReference.jsx`.
+  4. **Ofensiva Única (`AUD-10`, D-04A) & i18n (`AUD-12`, D-05C):** Manter ofensiva apenas na Topbar (`Header.jsx`), remover fallback `'Bruno'` (`AUD-13`) e migrar shell + telas principais para chaves `pt-BR`/`en-US`/`es-ES` com teste de paridade.
+- **Consequências:** Maior aderência ao OWASP/STRIDE, conformidade com as 5 Diretrizes UI/UX e testes atualizados sob justificativa formal de segurança.

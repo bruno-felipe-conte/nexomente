@@ -17,7 +17,7 @@ export default function BottomNav({ currentPage, onNavigate }) {
 
   return (
     <nav
-      aria-label="Navegação Inferior Mobile"
+      aria-label={t('bottom.nav.aria', 'Navegação Inferior Mobile')}
       className="lg:hidden fixed bottom-0 left-0 right-0 z-[100] bg-nx-surface/95 backdrop-blur-md border-t border-nx-border shadow-[0_-4px_24px_rgba(44,38,35,0.08)] select-none"
     >
       <div className="w-full flex items-center justify-around px-2 pb-safe pt-1.5 h-16 max-w-lg mx-auto">
