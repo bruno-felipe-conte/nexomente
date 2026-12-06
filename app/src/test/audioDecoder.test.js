@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
   resampleAndGateAudio,
+  prepareAudioFrameForASR,
   downmixAntiPhase,
   normalizarTexto,
   codificarFoneticaPtBr,
   calcularSimilaridadeFonetica,
   extrairGramaticaContextual,
+  alinharTranscricaoVerso,
   RealtimeProsodyAnalyzer
 } from '../lib/audio/audioDecoder.js';
 
@@ -91,5 +93,76 @@ describe('audioDecoder - Telemetria de Prosódia em Tempo Real', () => {
     expect(telemetry).toHaveProperty('syllableRateHz');
     expect(telemetry).toHaveProperty('voicedRatio');
     expect(telemetry.audioLevel).toBeGreaterThan(0);
+  });
+});
+
+describe('audioDecoder - Correções de Captação e Alinhamento Dojo (E15)', () => {
+  it('prepareAudioFrameForASR preserva fala baixa e aplica ganho suave sem clipping', () => {
+    const falaBaixa = new Float32Array(480);
+    for (let i = 0; i < falaBaixa.length; i++) {
+      falaBaixa[i] = 0.02 * Math.sin((2 * Math.PI * 180 * i) / 48000);
+    }
+    const prepared = prepareAudioFrameForASR(falaBaixa, 48000, 16000);
+    expect(prepared.length).toBe(160);
+    const maxAbs = Math.max(...Array.from(prepared, (v) => Math.abs(v)));
+    expect(maxAbs).toBeGreaterThan(0.05);
+    expect(maxAbs).toBeLessThanOrEqual(0.95);
+  });
+
+  it('codificarFoneticaPtBr diferencia C duro de S e trata H mudo / Z final', () => {
+    expect(codificarFoneticaPtBr('canta')).not.toBe(codificarFoneticaPtBr('santa'));
+    expect(codificarFoneticaPtBr('hoje')).toBe(codificarFoneticaPtBr('oje'));
+    expect(codificarFoneticaPtBr('luz')).toBe(codificarFoneticaPtBr('lus'));
+    expect(codificarFoneticaPtBr('coração')).toBe(codificarFoneticaPtBr('corassao'));
+  });
+
+  it('extrairGramaticaContextual preserva acentos reais do Gr.fst, formas sem acento e palavras curtas', () => {
+    const g = extrairGramaticaContextual('Ó coração, não há lágrimas é amor!');
+    expect(g).toContain('coração');
+    expect(g).toContain('coracao');
+    expect(g).toContain('lágrimas');
+    expect(g).toContain('lagrimas');
+    expect(g).toContain('é');
+    expect(g).toContain('ó');
+    expect(g).toContain('[unk]');
+  });
+
+  it('alinharTranscricaoVerso lida com palavras divididas, artigos engolidos, [unk], recomeço e erro final', () => {
+    // 1. Palavra dividida ("des contente" -> "descontente") + [unk] ignorado
+    const verso1 = ['É', 'um', 'contentamento', 'descontente'];
+    const r1 = alinharTranscricaoVerso({
+      palavrasVerso: verso1,
+      texto: 'é [unk] um contentamento des contente',
+      isFinal: true,
+    });
+    expect(r1.novoStatus[0]).toBe('correta');
+    expect(r1.novoStatus[1]).toBe('correta');
+    expect(r1.novoStatus[2]).toBe('correta');
+    expect(r1.novoStatus[3]).toBe('correta');
+
+    // 2. Artigos curtos engolidos via lookahead sem penalizar
+    const verso2 = ['Amor', 'é', 'um', 'fogo', 'que', 'arde'];
+    const r2 = alinharTranscricaoVerso({
+      palavrasVerso: verso2,
+      texto: 'amor fogo arde',
+      isFinal: true,
+    });
+    expect(r2.novoStatus[0]).toBe('correta');
+    expect(r2.novoStatus[3]).toBe('correta');
+    expect(r2.novoStatus[5]).toBe('correta');
+    expect(r2.novoStatus[1]).not.toBe('errada');
+
+    // 3. Recomeço de frase no Web Speech não perde acertos e marca erro real no final
+    const verso3 = ['Minha', 'terra', 'tem', 'palmeiras'];
+    const r3 = alinharTranscricaoVerso({
+      palavrasVerso: verso3,
+      texto: 'minha terra xpto',
+      ponteiroAtual: 1,
+      statusAtual: { 0: 'correta' },
+      isFinal: true,
+    });
+    expect(r3.novoStatus[0]).toBe('correta');
+    expect(r3.novoStatus[1]).toBe('correta');
+    expect(r3.novoStatus[2]).toBe('errada');
   });
 });

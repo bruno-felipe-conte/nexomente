@@ -26,7 +26,7 @@
 
 ### HUB: db-store (WASM Engine, DatabaseAdapter & Repositórios Zustand)
 - **Arquivo**: `app/src/store/useDBStore.js:13`
-- **Implementação**: `app/src/lib/db/wasmEngine.js:19`, `app/src/infra/db/DatabaseAdapter.js:1`, repositórios em `app/src/lib/db/repositories/`
+- **Implementação**: `app/src/lib/db/wasmEngine.js:19`, `app/src/infra/db/DatabaseAdapter.js:1`, `app/src/lib/db/philosophySeed.js:1`, repositórios em `app/src/lib/db/repositories/`
 - **Descrição**: Motor central de persistência híbrida SQLite (WASM in-memory + espelhamento em IndexedDB snapshot com fallback em Base64 `localStorage('nexomente_db')`, reconciliação de notas pré-boot e purga completa `purgeAllStorage()`). Expõe repositórios para Notas, Pastas, Matérias, Sessões de Estudo, Flashcards, XP e Poemas.
 - **Usado por**:
   - `hook: useNotes` (`app/src/hooks/useNotes.js`)
@@ -106,9 +106,9 @@
   - `página: Settings` (`app/src/pages/Settings.jsx`)
 - **Se quebrar**: O agendador Anki SRS volta para intervalos estáticos padrão e as preferências de retenção não são respeitadas.
 
-### HUB: audio-decoder-engine (Decodificador Acústico, DSP Vocal, Anti-Cancelamento de Fase e Fonética PT-BR)
+### HUB: audio-decoder-engine (Decodificador Acústico, DSP Vocal, Motor Híbrido STT & Alinhamento PT-BR)
 - **Arquivo**: `app/src/lib/audio/audioDecoder.js:1`
-- **Implementação**: Filtros Web Audio (Highpass 85Hz + Boost Vocal 2.8kHz + Lowpass 7.2kHz + Compressor dinâmico), reamostragem 16kHz com Silence Gate (-50dBFS), proteção anti-fase para laptops, analisador de prosódia em tempo real e decodificador fonético PT-BR (Metaphone).
+- **Implementação**: Cadeia DSP transparente (`Highpass 70Hz + Lowpass 7600Hz + Gain 1.25 + Compressor leve`), reamostragem 16kHz adaptativa sem hard-gate destrutivo (`prepareAudioFrameForASR`), proteção anti-fase, analisador de prosódia, decodificador fonético PT-BR corrigido, alinhamento tolerante com lookahead/fusão (`alinharTranscricaoVerso`) e hook híbrido `useVosk.js` (Web Speech PT-BR com fallback automático para Vosk Offline + seleção de microfone).
 - **Descrição**: Central de processamento e decodificação acústica de áudio local. Transforma a voz captada do microfone em sinal limpo de 16.000 Hz nativo do Vosk Kaldi, extrai vocabulário para gramáticas dinâmicas contextuais e calcula cadência física e dicção sonoras.
 - **Usado por**:
   - `hook: useVosk` (`app/src/hooks/useVosk.js`)

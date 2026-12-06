@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useUIStore } from '../store/useUIStore';
+import { useDBStore } from '../store/useDBStore';
 import { useNotes } from '../hooks/useNotes';
 import { useTranslation } from '../lib/i18n';
 import cytoscape from 'cytoscape';
 import {
+  Compass,
   GitBranch,
   ZoomIn,
   ZoomOut,
@@ -90,15 +92,15 @@ export const graphStyle = () => [
     },
   },
 
-  // Arestas leves e limpas estilo Obsidian
+  // Arestas leves e curvas estilo Obsidian
   {
     selector: 'edge',
     style: {
       width: 1,
       'line-color': cssVar('--nx-border', '#D2C5B0'),
-      'line-opacity': 0.8,
-      'curve-style': 'haystack',
-      'haystack-radius': 0,
+      'line-opacity': 0.72,
+      'curve-style': 'bezier',
+      'control-point-step-size': 28,
       'transition-property': 'line-color, width, line-opacity',
       'transition-duration': '0.15s',
     },
@@ -146,14 +148,14 @@ export const forceLayout = (animate = true, shouldFit = true) => ({
   animationDuration: 500,
   randomize: false,
   fit: shouldFit,
-  padding: 48,
-  nodeRepulsion: () => 5000,
-  idealEdgeLength: () => 65,
+  padding: 56,
+  nodeRepulsion: () => 9500,
+  idealEdgeLength: () => 110,
   edgeElasticity: () => 60,
-  gravity: 1.2, // Gravidade reforçada para manter todos os clusters atraídos ao centro da visão
+  gravity: 0.9,
   gravityRange: 3.8,
   numIter: 1000,
-  componentSpacing: 60, // Mantém nós sem conexão orbitando perto do centro, sem sair da tela
+  componentSpacing: 80,
   coolingFactor: 0.95,
 });
 
@@ -209,7 +211,18 @@ const tipoCores = {
 };
 
 export default function Graph() {
-  const { notas } = useNotes();
+  useDBStore((s) => s.version);
+  const { Notas: dbNotasRepo, db, loading: dbLoading } = useDBStore();
+  const { notas: summaryNotas } = useNotes();
+
+  // Usa notas completas (getAll) para extrair todos os [[WikiLinks]], com fallback para useNotes()
+  const notas = useMemo(() => {
+    if (dbNotasRepo && !dbLoading && db && typeof dbNotasRepo.getAll === 'function') {
+      return dbNotasRepo.getAll() || [];
+    }
+    return summaryNotas || [];
+  }, [dbNotasRepo, dbLoading, db, summaryNotas]);
+
   const { t } = useTranslation();
   const setActiveTab = useUIStore((s) => s.setActiveTab);
   const setPendingNoteAction = useUIStore((s) => s.setPendingNoteAction);
@@ -305,6 +318,7 @@ export default function Graph() {
         id: nota.id,
         label: nota.titulo || 'Sem título',
         tipo: nota.tipo || 'nota',
+        materia: nota.materia || '',
         ghost: false,
         conteudo: nota.conteudo,
         tags,
@@ -584,7 +598,10 @@ export default function Graph() {
           });
         } else {
           const nota = notas.find((n) => n.id === matching.id);
-          if (nota) setNotaSelecionada(nota);
+          if (nota) {
+            setNotaSelecionada(nota);
+            cosmicRef.current?.focusNode?.(nota.id);
+          }
         }
       }
     }
@@ -604,166 +621,175 @@ export default function Graph() {
     return notas.filter((n) => filtros[n.tipo] !== false).length;
   }, [notas, filtros]);
 
+  const clustersDisponiveis = useMemo(() => {
+    const counts = new Map();
+    graphNodes.forEach((n) => {
+      if (n.ghost) return;
+      const tags = Array.isArray(n.tags) ? n.tags : [];
+      const fallbackTag = tags.length > 1 && String(tags[0]).toLowerCase() === 'filosofia'
+        ? tags[1]
+        : tags[0];
+      const cl = n.materia || fallbackTag || n.tipo;
+      if (cl) counts.set(cl, (counts.get(cl) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .map(([id, count]) => ({ id, label: `${id} (${count})` }))
+      .slice(0, 6);
+  }, [graphNodes]);
+
   const noInspecionado = notaSelecionada || notas[0] || null;
   const backlinksExtraidos = useMemo(() => {
     if (!noInspecionado) return [];
     return extrairLinks(noInspecionado.conteudo);
   }, [noInspecionado, extrairLinks]);
 
+  const incomingLinks = useMemo(() => {
+    if (!noInspecionado?.titulo) return [];
+    const targetLower = noInspecionado.titulo.trim().toLowerCase();
+    return notas
+      .filter((n) => {
+        if (n.id === noInspecionado.id) return false;
+        return extrairLinks(n.conteudo).some((l) => l.toLowerCase() === targetLower);
+      })
+      .map((n) => ({ id: n.id, titulo: n.titulo }));
+  }, [noInspecionado, notas, extrairLinks]);
+
+  const totalSinapsesNo = backlinksExtraidos.length + incomingLinks.length;
+
   const tagsInspecionadas = useMemo(() => {
     if (!noInspecionado) return [];
     return extrairTags(noInspecionado);
   }, [noInspecionado, extrairTags]);
 
+  const selecionarEFecharFoco = (notaAlvo) => {
+    if (!notaAlvo) return;
+    setNotaSelecionada(notaAlvo);
+    if (viewEngine === 'cosmic') {
+      cosmicRef.current?.focusNode?.(notaAlvo.id);
+    }
+  };
+
   return (
-    <div className="h-full flex flex-col bg-nx-void text-nx-bright font-ui p-4 sm:p-6 gap-4 overflow-auto pb-24 lg:pb-6">
-      {/* Header Principal */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 nx-sheet rounded-xl px-4 py-3 shrink-0">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold text-nx-bright font-display">
-            Grafo de Conhecimento
-          </h1>
-          <p className="text-xs text-nx-dim">
-            {totalNotas} notas visíveis • {totalArestas} conexões ativas • Topologia Zettelkasten
-          </p>
-        </div>
+    <div className="h-full flex flex-col bg-nx-void text-nx-bright font-ui p-3 sm:p-5 gap-4 overflow-auto pb-24 lg:pb-5">
+      {/* Layout Principal Amplo (8/4 cols em xl, 9/3 em 2xl) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1 min-h-[560px]">
+        {/* Canvas Interativo do Atlas de Conhecimento com Controles Editoriais Flutuantes */}
+        <div className="xl:col-span-8 2xl:col-span-9 nx-card bg-nx-depth border-nx-border relative flex flex-col overflow-hidden min-h-[520px]">
+          {/* Ilha Superior Flutuante (Papel & Café / Café Torrado) */}
+          <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            {/* Esquerda: Motor + Agrupamentos */}
+            <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+              <div className="flex items-center bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl p-0.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => handleToggleEngine('cosmic')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    viewEngine === 'cosmic'
+                      ? 'bg-[var(--nx-primary)] text-[#FDFBF7] shadow-xs'
+                      : 'text-nx-dim hover:text-nx-bright hover:bg-nx-overlay'
+                  }`}
+                  title="Visualizador Atlas 2D Canvas (LearnHarness)"
+                >
+                  <Compass size={12} />
+                  <span className="hidden sm:inline">Atlas</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleEngine('cytoscape')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    viewEngine === 'cytoscape'
+                      ? 'bg-[var(--nx-primary)] text-[#FDFBF7] shadow-xs'
+                      : 'text-nx-dim hover:text-nx-bright hover:bg-nx-overlay'
+                  }`}
+                  title="Visualizador Clássico (Cytoscape)"
+                >
+                  <GitBranch size={12} />
+                  <span className="hidden sm:inline">Clássico</span>
+                </button>
+              </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Alternador de Motor: Cósmico 2D Canvas (LearnHarness) vs Cytoscape Clássico */}
-          <div className="flex items-center bg-nx-depth border border-nx-border rounded-lg p-0.5">
-            <button
-              type="button"
-              onClick={() => handleToggleEngine('cosmic')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
-                viewEngine === 'cosmic'
-                  ? 'nx-btn-primary shadow-xs'
-                  : 'text-nx-dim hover:text-nx-bright'
-              }`}
-              title="Visualizador 2D Canvas Cósmico (LearnHarness)"
-            >
-              <span>🌌</span>
-              <span className="hidden sm:inline">Cósmico</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleEngine('cytoscape')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
-                viewEngine === 'cytoscape'
-                  ? 'nx-btn-primary shadow-xs'
-                  : 'text-nx-dim hover:text-nx-bright'
-              }`}
-              title="Visualizador Clássico (Cytoscape)"
-            >
-              <span>🕸️</span>
-              <span className="hidden sm:inline">Clássico</span>
-            </button>
-          </div>
-
-          <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-2.5 text-nx-dim" />
-            <input
-              type="text"
-              placeholder="Buscar nó..."
-              value={buscaNo}
-              onChange={(e) => handleBuscarNo(e.target.value)}
-              className="pl-8 pr-3 py-1.5 bg-nx-depth border border-nx-border rounded-lg text-xs text-nx-bright placeholder-nx-dim focus:outline-none focus:border-[var(--nx-accent)] w-36 md:w-48 transition-all"
-            />
-          </div>
-
-          {viewEngine === 'cytoscape' && (
-            <select
-              value={layout}
-              onChange={(e) => setLayout(e.target.value)}
-              aria-label="Layout do grafo"
-              className="px-3 py-1.5 bg-nx-depth border border-nx-border rounded-lg text-xs text-nx-bright focus:outline-none cursor-pointer"
-            >
-              <option value="cose">COSE (Força Gravitacional)</option>
-              <option value="circle">Círculo</option>
-              <option value="grid">Grade</option>
-              <option value="concentric">Concêntrico</option>
-              <option value="breadthfirst">Hierarquia (Árvore)</option>
-            </select>
-          )}
-
-          <button
-            onClick={zoomIn}
-            aria-label="Aumentar zoom"
-            title="Aumentar zoom"
-            className="px-2.5 py-1.5 nx-btn-secondary text-xs font-medium flex items-center gap-1 cursor-pointer"
-          >
-            <ZoomIn size={15} />
-            <span className="hidden sm:inline">Zoom +</span>
-          </button>
-          <button
-            onClick={zoomOut}
-            aria-label="Diminuir zoom"
-            title="Diminuir zoom"
-            className="px-2.5 py-1.5 nx-btn-secondary text-xs font-medium flex items-center gap-1 cursor-pointer"
-          >
-            <ZoomOut size={15} />
-            <span className="hidden sm:inline">Zoom -</span>
-          </button>
-          <button
-            onClick={reset}
-            aria-label="Centralizar visão"
-            title="Centralizar visão"
-            className="px-2.5 py-1.5 nx-btn-secondary text-xs font-medium flex items-center gap-1 cursor-pointer"
-          >
-            <Maximize2 size={15} />
-            <span className="hidden sm:inline">Ajustar</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Layout Principal de 2 Colunas */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 flex-1 min-h-[540px]">
-        {/* Coluna Esquerda (7 cols): Canvas Interativo do Grafo Neural */}
-        <div className="xl:col-span-7 nx-sheet rounded-2xl relative flex flex-col overflow-hidden min-h-[480px]">
-          {/* Barra Superior Flutuante de Clusters & Tipos */}
-          <div className="p-3.5 border-b border-nx-border bg-nx-surface/90 flex flex-wrap items-center justify-between gap-2 z-10">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[
-                { id: 'todos', label: `${t('graph.all_clusters')} (${totalNotas})` },
-              ].map((cl) => {
-                const ativo = clusterAtivo === cl.id;
-                return (
+              <div className="flex flex-wrap items-center gap-1 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl px-1.5 py-1 shadow-sm max-w-full overflow-x-auto scrollbar-none">
+                <button
+                  type="button"
+                  onClick={() => setClusterAtivo('todos')}
+                  className={`px-2.5 py-0.5 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer shrink-0 ${
+                    clusterAtivo === 'todos'
+                      ? 'bg-[var(--nx-primary)] text-[#FDFBF7]'
+                      : 'text-nx-dim hover:text-nx-bright hover:bg-nx-overlay'
+                  }`}
+                >
+                  {t('graph.all_clusters')} ({totalNotas})
+                </button>
+                {clustersDisponiveis.map((cl) => (
                   <button
                     key={cl.id}
                     type="button"
                     onClick={() => setClusterAtivo(cl.id)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
-                      ativo
-                        ? 'nx-btn-primary'
-                        : 'bg-nx-depth border border-nx-border text-nx-dim hover:text-nx-bright'
+                    className={`px-2 py-0.5 rounded-lg text-[10.5px] font-medium transition-all cursor-pointer shrink-0 ${
+                      clusterAtivo === cl.id
+                        ? 'bg-[var(--nx-accent)] text-[#FDFBF7]'
+                        : 'text-nx-dim hover:text-nx-bright hover:bg-nx-overlay'
                     }`}
                   >
                     {cl.label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
 
-            {/* Filtros por Tipo de Nota */}
-            <div className="flex items-center gap-1">
-              <Filter size={12} className="text-nx-dim mr-1" />
-              {Object.keys(filtros).map((tipo) => (
-                <button
-                  key={tipo}
-                  onClick={() => setFiltros((f) => ({ ...f, [tipo]: !f[tipo] }))}
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all cursor-pointer ${
-                    filtros[tipo] ? 'text-white shadow-xs' : 'opacity-40 text-nx-dim bg-nx-depth'
-                  }`}
-                  style={{
-                    backgroundColor: filtros[tipo] ? tipoCores[tipo] || 'var(--nx-accent)' : undefined,
-                  }}
+            {/* Direita: Busca + Tipos */}
+            <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+              <div className="relative">
+                <Search size={13} className="absolute left-2.5 top-2 text-nx-dim" />
+                <input
+                  type="text"
+                  placeholder="Buscar nó..."
+                  value={buscaNo}
+                  onChange={(e) => handleBuscarNo(e.target.value)}
+                  className="pl-7 pr-2.5 py-1.5 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl text-[11px] text-nx-bright placeholder:text-nx-dim focus:outline-none focus:border-[var(--nx-primary)] w-32 md:w-44 shadow-sm"
+                />
+              </div>
+
+              {viewEngine === 'cytoscape' && (
+                <select
+                  value={layout}
+                  onChange={(e) => setLayout(e.target.value)}
+                  aria-label="Layout do grafo"
+                  className="px-2.5 py-1.5 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl text-[11px] text-nx-bright focus:outline-none focus:border-[var(--nx-primary)] cursor-pointer shadow-sm"
                 >
-                  {tipo.charAt(0).toUpperCase() + tipo.slice(1)}
-                </button>
-              ))}
+                  <option value="cose">COSE (Força)</option>
+                  <option value="circle">Círculo</option>
+                  <option value="grid">Grade</option>
+                  <option value="concentric">Concêntrico</option>
+                  <option value="breadthfirst">Hierarquia</option>
+                </select>
+              )}
+
+              <div className="hidden md:flex items-center gap-1 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl px-2 py-1 shadow-sm">
+                <Filter size={11} className="text-nx-dim mr-0.5" />
+                {Object.keys(filtros).map((tipo) => (
+                  <button
+                    key={tipo}
+                    type="button"
+                    onClick={() => setFiltros((f) => ({ ...f, [tipo]: !f[tipo] }))}
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold flex items-center gap-1 border transition-all cursor-pointer ${
+                      filtros[tipo]
+                        ? 'bg-nx-depth border-nx-border text-nx-bright'
+                        : 'bg-transparent border-transparent opacity-45 text-nx-dim hover:opacity-75'
+                    }`}
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: tipoCores[tipo] || 'var(--nx-accent)' }}
+                    />
+                    <span>{tipo.charAt(0).toUpperCase() + tipo.slice(1)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Renderização Condicional do Motor de Grafo (Cósmico LearnHarness vs Cytoscape) */}
+          {/* Motor de Renderização Principal */}
           {notas.length === 0 ? (
             <div className="flex-1 relative flex flex-col items-center justify-center bg-nx-depth/40 p-8 text-center">
               <div className="w-14 h-14 rounded-2xl bg-nx-depth border border-nx-border flex items-center justify-center mb-3 text-[var(--nx-accent)]">
@@ -815,42 +841,79 @@ export default function Graph() {
               activeTag={clusterAtivo}
             />
           ) : (
-            <div ref={containerRef} className="flex-1 nx-graph-canvas min-h-[380px] transition-colors" />
+            <div ref={containerRef} className="flex-1 nx-graph-canvas min-h-[480px] transition-colors" />
           )}
 
-          {/* HUD Inferior do Grafo */}
-          <div className="px-4 py-2.5 bg-nx-surface border-t border-nx-border flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-nx-dim">
-            <span>
-              Nós: {totalNotas} • Conexões: {totalArestas} • Motor: {viewEngine === 'cosmic' ? '🌌 Cósmico 2D Canvas' : '🕸️ Cytoscape'}
+          {/* Ilha Inferior Esquerda: Telemetria Discreta */}
+          <div className="absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-xl bg-nx-surface/92 backdrop-blur-md border border-nx-border text-[11px] font-mono text-nx-dim shadow-sm pointer-events-none flex items-center gap-2">
+            <span className="text-nx-bright font-semibold">
+              {totalNotas} nós • {totalArestas} conexões
             </span>
-            <span className="text-[var(--nx-accent)]">
-              {notas.length > 0
-                ? viewEngine === 'cosmic'
-                  ? 'Dica: Arraste nós/câmera, scroll para zoom centrado, nós dourados = conceitos socráticos'
-                  : 'Dica: Passe o mouse para focar conexões ou arraste para reorganizar'
-                : 'Aguardando criação de notas'}
+            <span className="text-nx-border hidden sm:inline">•</span>
+            <span className="text-[var(--nx-primary)] hidden sm:inline">
+              {viewEngine === 'cosmic' ? 'Passe o mouse para iluminar sinapses' : 'Cytoscape Clássico'}
             </span>
+          </div>
+
+          {/* Ilha Inferior Direita: Controles de Zoom */}
+          <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={zoomIn}
+              aria-label="Aumentar zoom"
+              title="Aumentar zoom"
+              className="p-1.5 rounded-lg text-nx-text hover:bg-nx-overlay hover:text-nx-bright transition-colors cursor-pointer"
+            >
+              <ZoomIn size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={zoomOut}
+              aria-label="Diminuir zoom"
+              title="Diminuir zoom"
+              className="p-1.5 rounded-lg text-nx-text hover:bg-nx-overlay hover:text-nx-bright transition-colors cursor-pointer"
+            >
+              <ZoomOut size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={reset}
+              aria-label="Centralizar visão"
+              title="Ajustar visão ao grafo"
+              className="px-2 py-1.5 rounded-lg text-[11px] font-medium text-nx-text hover:bg-nx-overlay hover:text-nx-bright flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <Maximize2 size={13} />
+              <span className="hidden sm:inline">Ajustar</span>
+            </button>
           </div>
         </div>
 
-        {/* Coluna Direita (5 cols): Inspetor do Nó Selecionado + Backlinks */}
-        <div className="xl:col-span-5 flex flex-col gap-5">
-          {/* Card 1: Inspetor de Nó & Backlinks Bidirecionais */}
-          <div className="nx-sheet rounded-2xl p-6">
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div>
-                <span
-                  className={`inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-1.5 border ${
-                    noInspecionado?.ghost
-                      ? 'bg-nx-depth text-nx-dim border-nx-border border-dashed'
-                      : 'bg-[var(--nx-accent)]/15 text-[var(--nx-accent)] border-[var(--nx-accent)]/30'
-                  }`}
-                >
-                  {noInspecionado?.ghost ? 'Nó Fantasma (Referenciado)' : t('graph.selected_node')}
-                </span>
-                <h3 className="text-lg font-bold text-nx-bright font-display">
+        {/* Coluna Direita (Inspetor Unificado Editorial) */}
+        <aside className="xl:col-span-4 2xl:col-span-3 nx-sheet rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-4 overflow-y-auto pr-0.5 scrollbar-thin">
+            {/* Cabeçalho do Nó */}
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-nx-border">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
+                      noInspecionado?.ghost
+                        ? 'bg-nx-depth text-nx-dim border-nx-border border-dashed'
+                        : 'bg-[var(--nx-accent)]/15 text-[var(--nx-accent)] border-[var(--nx-accent)]/30'
+                    }`}
+                  >
+                    {noInspecionado?.ghost ? 'Nó Fantasma' : t('graph.selected_node')}
+                  </span>
+                  <span className="text-[10px] font-mono text-nx-dim">
+                    {totalSinapsesNo} sinapses
+                  </span>
+                </div>
+                <h2 className="text-lg font-bold text-nx-bright font-display leading-snug">
                   {noInspecionado ? noInspecionado.titulo || 'Sem título' : 'Nenhum nó selecionado'}
-                </h3>
+                </h2>
+                {noInspecionado?.materia && (
+                  <p className="text-[11px] text-nx-dim mt-0.5">{noInspecionado.materia}</p>
+                )}
               </div>
 
               <button
@@ -859,28 +922,25 @@ export default function Graph() {
                 className="px-3 py-1.5 rounded-xl nx-btn-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <ExternalLink size={13} />
-                <span>{noInspecionado?.ghost ? '+ Criar Esta Nota' : noInspecionado ? t('graph.open_note') : '+ Nova Nota'}</span>
+                <span>{noInspecionado?.ghost ? '+ Criar' : noInspecionado ? t('graph.open_note') : '+ Nota'}</span>
               </button>
             </div>
 
-            <p className="text-xs text-nx-dim leading-relaxed line-clamp-3 mb-4 font-display">
+            {/* Resumo textual limpo */}
+            <p className="text-xs text-nx-dim leading-relaxed line-clamp-4 font-display">
               {noInspecionado
-                ? (noInspecionado.conteudo || '').replace(/<[^>]*>/g, '').substring(0, 220) || 'Nota sem conteúdo textual.'
-                : 'Crie ou selecione uma nota no grafo para inspecionar seu conteúdo e suas conexões.'}
+                ? (noInspecionado.conteudo || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 260) || 'Nota sem conteúdo textual.'
+                : 'Selecione uma nota no grafo para inspecionar seu resumo e conexões.'}
             </p>
 
-            {/* Backlinks Bidirecionais [[WikiLinks]] */}
+            {/* Citações diretas (Saída) */}
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-nx-dim mb-2 flex items-center gap-1">
                 <Link2 size={11} />
-                <span>
-                  {t('graph.backlinks')} ({backlinksExtraidos.length})
-                </span>
+                <span>Citações diretas ({backlinksExtraidos.length})</span>
               </p>
               {backlinksExtraidos.length === 0 ? (
-                <p className="text-[11px] text-nx-dim italic">
-                  Nenhum [[WikiLink]] encontrado nesta nota.
-                </p>
+                <p className="text-[11px] text-nx-dim italic">Nenhum [[WikiLink]] de saída nesta nota.</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {backlinksExtraidos.map((link) => (
@@ -893,12 +953,12 @@ export default function Graph() {
                           (n) => (n.titulo || '').trim().toLowerCase() === linkLower
                         );
                         if (encontrada) {
-                          setNotaSelecionada(encontrada);
+                          selecionarEFecharFoco(encontrada);
                         } else {
                           toast(`WikiLink [[${link}]] ainda não possui nota criada`, { icon: '🔗' });
                         }
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-nx-depth hover:bg-nx-surface border border-nx-border text-[var(--nx-accent)] text-[11px] font-mono transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-nx-depth hover:bg-nx-overlay border border-nx-border text-[var(--nx-accent)] text-[11px] font-mono transition-colors cursor-pointer"
                     >
                       [[{link}]]
                     </button>
@@ -906,83 +966,71 @@ export default function Graph() {
                 </div>
               )}
             </div>
-          </div>
 
-          {/* Card 2: Painel de Sinapses & Conexões Zettelkasten */}
-          <div className="nx-sheet rounded-2xl p-6 flex-1 flex flex-col justify-between">
+            {/* Referenciado por (Entrada) */}
             <div>
-              <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-nx-border">
-                <div className="flex items-center gap-2">
-                  <GitBranch size={16} className="text-[var(--nx-accent)]" />
-                  <div>
-                    <h3 className="text-sm font-bold text-nx-bright font-display">
-                      Sinapses & Topologia da Rede
-                    </h3>
-                    <p className="text-[11px] text-nx-dim">
-                      {noInspecionado
-                        ? `Exploração do nó [[${noInspecionado.titulo || 'Sem título'}]]`
-                        : 'Topologia em tempo real'}
-                    </p>
-                  </div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-nx-dim mb-2 flex items-center gap-1">
+                <GitBranch size={11} />
+                <span>Referenciado por ({incomingLinks.length})</span>
+              </p>
+              {incomingLinks.length === 0 ? (
+                <p className="text-[11px] text-nx-dim italic">Nenhuma outra nota aponta para este nó ainda.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {incomingLinks.map((src) => (
+                    <button
+                      key={src.id}
+                      type="button"
+                      onClick={() => {
+                        const encontrada = notas.find((n) => n.id === src.id);
+                        if (encontrada) selecionarEFecharFoco(encontrada);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-nx-depth hover:bg-nx-overlay border border-nx-border text-nx-bright text-[11px] font-medium transition-colors cursor-pointer"
+                    >
+                      ← {src.titulo}
+                    </button>
+                  ))}
                 </div>
-                <span className="px-2 py-0.5 rounded bg-[var(--nx-accent)]/15 text-[var(--nx-accent)] border border-[var(--nx-accent)]/30 text-[10px] font-mono font-bold">
-                  {backlinksExtraidos.length} SINAPSES
-                </span>
-              </div>
-
-              <div className="space-y-3 mb-4 text-xs text-nx-dim leading-relaxed">
-                <div className="p-3 rounded-xl bg-nx-depth border border-nx-border">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-nx-dim block mb-1">
-                    Densidade Conceitual
-                  </span>
-                  <p className="text-nx-bright">
-                    {noInspecionado ? (
-                      <>
-                        Este nó possui <strong>{backlinksExtraidos.length} conexões diretas</strong> na sua base de conhecimento.
-                      </>
-                    ) : (
-                      'Adicione notas para calcular a densidade conceitual.'
-                    )}
-                  </p>
-                </div>
-
-                <div className="p-3 rounded-xl bg-nx-depth border border-nx-border">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-nx-dim block mb-1">
-                    Tags Semânticas
-                  </span>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {tagsInspecionadas.length > 0 ? (
-                      tagsInspecionadas.map((tag) => (
-                        <span key={tag} className="px-2 py-0.5 rounded-md bg-nx-surface border border-nx-border text-nx-dim text-[10px] font-mono">
-                          #{tag}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-[11px] text-nx-dim italic">Sem tags cadastradas</span>
-                    )}
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
 
-            {/* Ação rápida para o Copiloto Global */}
-            <div className="pt-3 border-t border-nx-border flex items-center justify-between">
-              <span className="text-[11px] text-nx-dim">
-                Deseja aprofundar com IA? Use <kbd className="px-1.5 py-0.5 rounded bg-nx-depth border border-nx-border text-nx-bright font-mono text-[10px]">Ctrl+J</kbd>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent('toggle-copilot'));
-                }}
-                className="px-3.5 py-2 rounded-xl nx-btn-secondary text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Sparkles size={13} className="text-[var(--nx-accent)]" />
-                <span>Consultar Copiloto</span>
-              </button>
+            {/* Tags semânticas */}
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-nx-dim mb-2">
+                Tags Semânticas
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {tagsInspecionadas.length > 0 ? (
+                  tagsInspecionadas.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-2 py-0.5 rounded-md bg-nx-depth border border-nx-border text-nx-dim text-[10px] font-mono"
+                    >
+                      #{tag}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-[11px] text-nx-dim italic">Sem tags cadastradas</span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+
+          {/* Rodapé do Inspetor */}
+          <div className="pt-3 border-t border-nx-border flex items-center justify-between gap-2 shrink-0">
+            <span className="text-[11px] text-nx-dim">
+              IA: <kbd className="px-1.5 py-0.5 rounded bg-nx-depth border border-nx-border text-nx-bright font-mono text-[10px]">Ctrl+J</kbd>
+            </span>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('toggle-copilot'))}
+              className="px-3.5 py-2 rounded-xl nx-btn-secondary text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles size={13} className="text-[var(--nx-accent)]" />
+              <span>Consultar Copiloto</span>
+            </button>
+          </div>
+        </aside>
       </div>
     </div>
   );

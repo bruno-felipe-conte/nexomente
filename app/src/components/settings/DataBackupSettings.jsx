@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { Database, Trash2, Download, Upload, AlertTriangle } from 'lucide-react';
+import { Database, Trash2, Download, Upload, AlertTriangle, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import Card from '../ui/Card';
 import { purgeAllStorage, saveSnapshotToIndexedDB, loadSnapshotFromIndexedDB, loadSnapshotFromVault, saveSnapshotToVault } from '../../infra/db/DatabaseAdapter';
-import { getDB, useDBStore } from '../../store/useDBStore';
+import { getDB, saveDB, useDBStore } from '../../store/useDBStore';
+import { seedPhilosophyPack, PHILOSOPHY_SEED_FLAG } from '../../lib/db/philosophySeed';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 
@@ -68,6 +69,21 @@ export default function DataBackupSettings({ onModalOpenChange }) {
     window.addEventListener('keydown', handleEsc, true);
     return () => window.removeEventListener('keydown', handleEsc, true);
   }, [showDeleteModal, onModalOpenChange]);
+
+  const handleLoadPhilosophySeed = () => {
+    const db = getDB();
+    if (!db) {
+      toast.error('Banco de dados ainda não inicializado');
+      return;
+    }
+    const summary = seedPhilosophyPack(db);
+    saveDB();
+    try {
+      localStorage.setItem(PHILOSOPHY_SEED_FLAG, 'applied');
+    } catch { /* ignore */ }
+    useDBStore.getState().incrementVersion?.();
+    toast.success(`Pacote carregado: ${summary.notas} notas, ${summary.flashcards} cards e ${summary.poemas} textos de filósofos!`);
+  };
 
   const handleBackup = async () => {
     try {
@@ -212,6 +228,14 @@ export default function DataBackupSettings({ onModalOpenChange }) {
               className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
             >
               <Upload size={14} /> Restaurar Backup
+            </button>
+            <button
+              type="button"
+              data-testid="load-philosophy-seed"
+              onClick={handleLoadPhilosophySeed}
+              className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
+            >
+              <Sparkles size={14} className="text-nx-primary" /> Carregar 20 Filósofos
             </button>
             <input
               type="file"

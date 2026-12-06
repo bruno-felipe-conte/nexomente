@@ -13,55 +13,46 @@ import { log } from '../../core/log.js';
 
 // ── 1. CADEIA DSP VOCAL (Web Audio API) ──────────────────────────────────────
 
-const ANTIALIAS_STAGES = 3;
-const ANTIALIAS_CUTOFF_RATIO = 0.45; // 0.45 * 16000 = 7200Hz (dentro do limite do mfcc.conf: 7600Hz)
-
 /**
  * Cria a cadeia completa de tratamento de estúdio para voz falada.
- * Corta ruído mecânico, amplifica frequências de articulação de consoantes e nivela a dinâmica.
+ * Corta apenas rumble mecânico/DC, protege contra aliasing (>7.6kHz) e nivela picos suavemente.
  */
 export function createVoiceDSPChain(audioContext, sourceNode) {
   if (!audioContext || !sourceNode) return { outputNode: sourceNode, nodes: [] };
 
   const nodes = [];
 
-  // A. High-pass filter (85Hz): corta ruído de cooler, vibração de mesa e sopro de ar
+  // A. High-pass suave (70Hz): remove apenas rumble mecânico/DC sem cortar corpo da voz
   const highpass = audioContext.createBiquadFilter();
   highpass.type = 'highpass';
-  highpass.frequency.value = 85;
+  highpass.frequency.value = 70;
   highpass.Q.value = Math.SQRT1_2;
   nodes.push(highpass);
 
-  // B. Vocal Presence Peaking EQ (2800Hz, +3.2dB, Q=1.2):
-  // Realça consoantes fricativas e oclusivas do português (s, z, f, v, t, d, p, b)
-  const presence = audioContext.createBiquadFilter();
-  presence.type = 'peaking';
-  presence.frequency.value = 2800;
-  presence.gain.value = 3.2;
-  presence.Q.value = 1.2;
-  nodes.push(presence);
+  // B. Low-pass único de proteção anti-aliasing (7600Hz alinhado ao mfcc.conf do Vosk)
+  const lowpass = audioContext.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = 7600;
+  lowpass.Q.value = Math.SQRT1_2;
+  nodes.push(lowpass);
 
-  // C. Filtro Low-pass Anti-Aliasing cascateado (~36dB/oitava):
-  // Bloqueia qualquer frequência acima de 7.2kHz para evitar folding de frequências no Kaldi
-  for (let i = 0; i < ANTIALIAS_STAGES; i++) {
-    const lowpass = audioContext.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = ANTIALIAS_CUTOFF_RATIO * 16000;
-    lowpass.Q.value = Math.SQRT1_2;
-    nodes.push(lowpass);
+  // C. Ganho suave de compensação (1.25x) para microfones de notebook com nível baixo
+  if (typeof audioContext.createGain === 'function') {
+    const makeupGain = audioContext.createGain();
+    makeupGain.gain.value = 1.25;
+    nodes.push(makeupGain);
   }
 
-  // D. Compressor Dinâmico Vocal:
-  // Nivela automaticamente versos recitados com intensidades variáveis
+  // D. Compressor leve apenas para evitar clipping em picos fortes
   const compressor = audioContext.createDynamicsCompressor();
-  compressor.threshold.value = -22.0; // dB
-  compressor.knee.value = 8.0;
-  compressor.ratio.value = 4.0;
-  compressor.attack.value = 0.003; // 3ms
-  compressor.release.value = 0.080; // 80ms
+  compressor.threshold.value = -12.0; // dB
+  compressor.knee.value = 12.0;
+  compressor.ratio.value = 2.5;
+  compressor.attack.value = 0.005; // 5ms
+  compressor.release.value = 0.120; // 120ms
   nodes.push(compressor);
 
-  // Conexão linear em cascata: source -> HP -> Presence -> LP x3 -> Comp
+  // Conexão linear em cascata: source -> HP -> LP -> Gain -> Comp
   let currentNode = sourceNode;
   for (const nextNode of nodes) {
     try {
@@ -168,6 +159,54 @@ export function resampleAndGateAudio(audioBuffer, sourceRate, targetRate = 16000
     const highIdx = Math.min(lowIdx + 1, inputLength - 1);
     const frac = srcPos - lowIdx;
     output[outIdx] = audioBuffer[lowIdx] + (audioBuffer[highIdx] - audioBuffer[lowIdx]) * frac;
+  }
+
+  return output;
+}
+
+/**
+ * Reamostra PCM para 16000Hz preservando voz baixa (sem hard-gate destrutivo)
+ * e aplica ganho adaptativo suave com limiter para alimentar o VAD do Kaldi/Vosk.
+ */
+export function prepareAudioFrameForASR(audioBuffer, sourceRate, targetRate = 16000) {
+  if (!audioBuffer || audioBuffer.length === 0) return new Float32Array(0);
+
+  const inputLength = audioBuffer.length;
+  const outputLength = sourceRate === targetRate
+    ? inputLength
+    : Math.max(1, Math.round((inputLength * targetRate) / sourceRate));
+  const output = new Float32Array(outputLength);
+
+  if (sourceRate === targetRate) {
+    output.set(audioBuffer);
+  } else {
+    const step = sourceRate / targetRate;
+    for (let outIdx = 0; outIdx < outputLength; outIdx++) {
+      const srcPos = outIdx * step;
+      const lowIdx = Math.min(Math.floor(srcPos), inputLength - 1);
+      const highIdx = Math.min(lowIdx + 1, inputLength - 1);
+      const frac = srcPos - lowIdx;
+      output[outIdx] = audioBuffer[lowIdx] + (audioBuffer[highIdx] - audioBuffer[lowIdx]) * frac;
+    }
+  }
+
+  let peak = 0;
+  for (let i = 0; i < outputLength; i++) {
+    const abs = Math.abs(output[i]);
+    if (abs > peak) peak = abs;
+  }
+
+  if (peak > 0.004 && peak < 0.18) {
+    const gain = Math.min(4.0, 0.25 / peak);
+    for (let i = 0; i < outputLength; i++) {
+      const amplified = output[i] * gain;
+      output[i] = amplified > 0.95 ? 0.95 : amplified < -0.95 ? -0.95 : amplified;
+    }
+  } else if (peak > 0.95) {
+    const scale = 0.95 / peak;
+    for (let i = 0; i < outputLength; i++) {
+      output[i] *= scale;
+    }
   }
 
   return output;
@@ -284,6 +323,14 @@ export function codificarFoneticaPtBr(palavra) {
     .trim();
   if (!w) return '';
 
+  // 0. 'h' inicial mudo (ex: 'hoje' -> 'oje', 'há' -> 'a')
+  w = w.replace(/^h(?=[a-z])/i, '');
+
+  // 0b. Terminação sem cedilha '-cao'/'-coes' em polissílabos equivale a '-ção'/'-ções'
+  if (w.length > 4) {
+    w = w.replace(/c(?=ao$|oes$)/g, 'S');
+  }
+
   // 1. Redução do 'r' final em verbos no infinitivo (ex: 'falar' -> 'fala', 'querer' -> 'quere')
   if (w.endsWith('r') && w.length > 2) {
     w = w.slice(0, -1);
@@ -296,19 +343,24 @@ export function codificarFoneticaPtBr(palavra) {
   // 3. Nasalização ('am' / 'an' / 'ão' -> 'AO')
   w = w.replace(/a[mn]$|ao$/g, 'AO');
 
-  // 4. Consoantes homófonas no PT-BR:
+  // 4. Consoantes homófonas e contextuais no PT-BR:
   // 'ch' -> 'X', 'x' -> 'X'
   w = w.replace(/ch/g, 'X');
   // 'lh' -> 'LI', 'nh' -> 'NI'
   w = w.replace(/lh/g, 'LI').replace(/nh/g, 'NI');
   // 'qu'/'gu' antes de e/i
   w = w.replace(/qu(?=[ei])/g, 'K').replace(/gu(?=[ei])/g, 'G');
-  // ç, sc, sç, xc, ss -> 'S' (som sibilante surdo)
-  w = w.replace(/s[cç]|xc|ç|ss/g, 'S');
-  // Normalização consistente de 'c' e 'ç' para tolerar digitação/reconhecimento com ou sem cedilha
-  w = w.replace(/c/g, 'S');
+  // 'g' antes de e/i -> 'J'
+  w = w.replace(/g(?=[ei])/g, 'J');
+  // ç, sc/sç antes de e/i, xc, ss -> 'S' (som sibilante surdo)
+  w = w.replace(/sc(?=[ei])|s[cç]|xc|ç|ss/g, 'S');
+  // 'c' antes de e/i -> 'S'; demais 'c' -> 'K' (evita transformar 'canta' em 'santa')
+  w = w.replace(/c(?=[ei])/g, 'S');
+  w = w.replace(/c/g, 'K');
   // 's' intervocálico -> 'Z' (apenas 's' simples entre vogais, não 'S' maiúsculo derivado de ss/ç)
   w = w.replace(/([aeiou])s([aeiou])/g, '$1Z$2');
+  // 'z' final -> 'S' (ex: 'luz' / 'lus')
+  w = w.replace(/z$/g, 'S');
   // Todos os 's' restantes viram 'S'
   w = w.replace(/s/g, 'S');
   // 'w' -> 'V', 'y' -> 'I'
@@ -407,21 +459,192 @@ export function calcularSimilaridadeFonetica(palavraOuvida, palavraEsperada) {
  */
 export function extrairGramaticaContextual(textoPoemaOuTexto) {
   if (!textoPoemaOuTexto) return null;
-  const palavras = textoPoemaOuTexto
+  const palavrasComAcento = textoPoemaOuTexto
     .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
     .split(/\s+/)
-    .map(p => p.trim())
-    .filter(p => p.length >= 2);
+    .map((p) => p.replace(/^-+|-+$/g, '').trim())
+    .filter((p) => p.length >= 1);
 
-  const setPalavras = new Set(palavras);
+  const setPalavras = new Set();
+  for (const palavra of palavrasComAcento) {
+    setPalavras.add(palavra);
+    const semAcento = normalizarTexto(palavra);
+    if (semAcento && semAcento !== palavra) {
+      setPalavras.add(semAcento);
+    }
+  }
+
   if (setPalavras.size === 0) return null;
 
   // Sempre adicionar token de palavras fora da gramática
   setPalavras.add('[unk]');
   return Array.from(setPalavras);
+}
+
+const HOMOFONOS_CURTOS = [
+  new Set(['e', 'é']),
+  new Set(['o', 'ou']),
+  new Set(['a', 'à', 'há', 'ha']),
+  new Set(['se', 'si']),
+  new Set(['de', 'di']),
+  new Set(['um', 'hum']),
+  new Set(['nao', 'não']),
+  new Set(['que', 'ki']),
+  new Set(['do', 'du']),
+  new Set(['no', 'nu']),
+];
+
+function saoPalavrasCompativeis(ouvida, esperada) {
+  const normA = normalizarTexto(ouvida);
+  const normB = normalizarTexto(esperada);
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+
+  const rawA = String(ouvida || '').toLowerCase().trim();
+  const rawB = String(esperada || '').toLowerCase().trim();
+  for (const grupo of HOMOFONOS_CURTOS) {
+    if ((grupo.has(rawA) || grupo.has(normA)) && (grupo.has(rawB) || grupo.has(normB))) {
+      return true;
+    }
+  }
+
+  const sim = calcularSimilaridadeFonetica(ouvida, esperada);
+  const limiar = normB.length >= 6 ? 0.60 : 0.65;
+  return sim >= limiar;
+}
+
+/**
+ * Alinha transcrição (parcial ou final) ao verso esperado usando lookahead,
+ * fusão de palavras compostas/divididas e tolerância para artigos engolidos.
+ */
+export function alinharTranscricaoVerso({
+  palavrasVerso = [],
+  texto = '',
+  statusAtual = {},
+  ponteiroAtual = 0,
+  isFinal = false,
+}) {
+  const novoStatus = { ...statusAtual };
+  const totalPalavras = palavrasVerso.length;
+  if (!texto || totalPalavras === 0) {
+    return {
+      novoStatus,
+      novoPonteiro: ponteiroAtual,
+      indiceEsperado: ponteiroAtual,
+      acertos: Object.values(novoStatus).filter((s) => s === 'correta').length,
+      avaliadas: Object.keys(novoStatus).length,
+    };
+  }
+
+  const ouvidas = texto
+    .trim()
+    .split(/\s+/)
+    .filter((w) => {
+      const clean = w.trim().toLowerCase();
+      return Boolean(clean) && clean !== '[unk]' && clean !== 'unk';
+    });
+
+  if (ouvidas.length === 0) {
+    return {
+      novoStatus,
+      novoPonteiro: ponteiroAtual,
+      indiceEsperado: ponteiroAtual,
+      acertos: Object.values(novoStatus).filter((s) => s === 'correta').length,
+      avaliadas: Object.keys(novoStatus).length,
+    };
+  }
+
+  // Se o reconhecedor reenviou desde o começo do verso enquanto o ponteiro avançou, re-sincroniza no índice 0
+  let cursor = ponteiroAtual;
+  if (cursor > 0 && cursor < totalPalavras) {
+    const casaInicio = saoPalavrasCompativeis(ouvidas[0], palavrasVerso[0]);
+    const casaAtual = saoPalavrasCompativeis(ouvidas[0], palavrasVerso[cursor]);
+    if (casaInicio && !casaAtual) {
+      cursor = 0;
+    }
+  }
+
+  for (let i = 0; i < ouvidas.length; i++) {
+    if (cursor >= totalPalavras) break;
+
+    const token = ouvidas[i];
+    const alvo = palavrasVerso[cursor];
+
+    // 1. Match direto na posição esperada
+    if (saoPalavrasCompativeis(token, alvo)) {
+      novoStatus[cursor] = 'correta';
+      cursor += 1;
+      continue;
+    }
+
+    // 2. Fusão 2 -> 1 (Vosk dividiu uma palavra longa/composta em duas, ex: "des contente")
+    if (i + 1 < ouvidas.length) {
+      const combinadoOuvido = `${normalizarTexto(token)}${normalizarTexto(ouvidas[i + 1])}`;
+      if (calcularSimilaridadeFonetica(combinadoOuvido, alvo) >= 0.72) {
+        novoStatus[cursor] = 'correta';
+        cursor += 1;
+        i += 1;
+        continue;
+      }
+    }
+
+    // 3. Fusão 1 -> 2 (falante aglutinou duas palavras curtas)
+    if (cursor + 1 < totalPalavras) {
+      const combinadoAlvo = `${normalizarTexto(alvo)}${normalizarTexto(palavrasVerso[cursor + 1])}`;
+      if (calcularSimilaridadeFonetica(token, combinadoAlvo) >= 0.75) {
+        novoStatus[cursor] = 'correta';
+        novoStatus[cursor + 1] = 'correta';
+        cursor += 2;
+        continue;
+      }
+    }
+
+    // 4. Lookahead (1 a 3 palavras à frente no verso)
+    let matchedLookahead = -1;
+    for (let k = 1; k <= 3 && cursor + k < totalPalavras; k++) {
+      const simAhead = calcularSimilaridadeFonetica(token, palavrasVerso[cursor + k]);
+      if (saoPalavrasCompativeis(token, palavrasVerso[cursor + k]) && (k === 1 || simAhead >= 0.72)) {
+        matchedLookahead = cursor + k;
+        break;
+      }
+    }
+
+    if (matchedLookahead >= 0) {
+      if (isFinal) {
+        for (let skip = cursor; skip < matchedLookahead; skip++) {
+          const cleanLen = normalizarTexto(palavrasVerso[skip]).length;
+          if (cleanLen >= 3 && novoStatus[skip] !== 'correta') {
+            novoStatus[skip] = 'errada';
+          }
+        }
+      }
+      novoStatus[matchedLookahead] = 'correta';
+      cursor = matchedLookahead + 1;
+      continue;
+    }
+
+    // 5. Nenhum match encontrado: em isFinal marca erro e avança o cursor
+    if (isFinal) {
+      if (novoStatus[cursor] !== 'correta') {
+        novoStatus[cursor] = 'errada';
+      }
+      cursor += 1;
+    }
+  }
+
+  const boundedCursor = Math.min(totalPalavras, Math.max(0, cursor));
+  const novoPonteiro = isFinal ? Math.max(ponteiroAtual, boundedCursor) : ponteiroAtual;
+  const acertos = Object.values(novoStatus).filter((s) => s === 'correta').length;
+  const avaliadas = Object.keys(novoStatus).length;
+
+  return {
+    novoStatus,
+    novoPonteiro,
+    indiceEsperado: boundedCursor,
+    acertos,
+    avaliadas,
+  };
 }
 
 /**

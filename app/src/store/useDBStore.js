@@ -2,6 +2,7 @@ import { log } from '../core/log.js';
 import { reportError } from '../core/errorCenter.js';
 import { create } from 'zustand';
 import { initDB, saveDB, getDB, createTables, dbPromise, setOnSaveCallback } from '../lib/db/wasmEngine.js';
+import { applyPhilosophySeedIfNeeded } from '../lib/db/philosophySeed.js';
 import { createNotasRepository } from '../lib/db/repositories/notasRepo.js';
 import { createPastasRepository } from '../lib/db/repositories/pastasRepo.js';
 import { createMateriasRepository } from '../lib/db/repositories/materiasRepo.js';
@@ -41,6 +42,10 @@ export const useDBStore = create((set, get) => {
         const db = await initDB();
         set({ db, loading: false });
         get().reconcileBootNotes();
+        const seeded = applyPhilosophySeedIfNeeded(db, saveDB);
+        if (seeded?.applied) {
+          get().incrementVersion();
+        }
         get().syncXP();
       } catch (error) {
         reportError({

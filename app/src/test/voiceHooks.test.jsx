@@ -117,5 +117,32 @@ describe('Voz — Testes de Interface e Hooks de Áudio', () => {
 
     expect(utils.queryByText('Erro')).toBeNull();
   });
+
+  it('PoemasPage avança automaticamente para o próximo verso ao acertar 100% das palavras', () => {
+    vi.useFakeTimers();
+    try {
+      const utils = render(<PoemasPage />);
+
+      // Verso 1: "Não sou nada."
+      expect(utils.getByText('VERSO 1/3')).toBeDefined();
+
+      act(() => {
+        capturedOnPartialResult?.('nao sou nada');
+      });
+
+      // Todas as 3 palavras marcadas como 100%
+      expect(utils.getAllByText('100%').length).toBeGreaterThanOrEqual(3);
+
+      // Aguarda transição automática (450ms)
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+
+      // Avançou para o verso 2: "Nunca serei nada."
+      expect(utils.getByText('VERSO 2/3')).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 

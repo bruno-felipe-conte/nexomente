@@ -9,8 +9,7 @@ import { toast } from 'react-hot-toast';
 import './PoemaRecitacao.css';
 
 import {
-  calcularSimilaridadeFonetica,
-  extrairGramaticaContextual,
+  alinharTranscricaoVerso,
 } from '../../lib/audio/audioDecoder';
 
 const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
@@ -18,7 +17,9 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
   const [partialTranscript, setPartialTranscript] = useState('');
   const [isFinished, setIsFinished] = useState(false);
   const [palavrasStatus, setPalavrasStatus] = useState({}); // { index: 'correta' | 'errada' }
-  const [indicePalavraLocal, setIndicePalavraLocal] = useState(0);
+
+  const ponteiroRef = useRef(0);
+  const palavrasStatusRef = useRef({});
 
   const lines = useMemo(() => {
     if (!poema?.corpo) return [];
@@ -34,65 +35,50 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
     currentLine.split(/\s+/).filter(w => w.length > 0)
   , [currentLine]);
 
-  const gramaticaVerso = useMemo(() => {
-    return extrairGramaticaContextual(currentLine);
-  }, [currentLine]);
-
-  // Processamento fonético fiel: partialresult marca verde em tempo real; result consolida e avança o ponteiro
+  // Alinhamento fonético robusto com lookahead, fusão e controle preciso de ponteiro
   const processarTranscricao = useCallback((texto, isFinal = false) => {
     if (!texto || isFinished) return;
     setPartialTranscript(texto);
 
-    const ouvidas = texto.trim().split(/\s+/).filter(Boolean);
-    if (ouvidas.length === 0) return;
-
-    setPalavrasStatus(prev => {
-      const novo = { ...prev };
-      let maiorIndice = indicePalavraLocal;
-
-      for (let i = 0; i < ouvidas.length; i++) {
-        const idxNoPoema = indicePalavraLocal + i;
-        if (idxNoPoema >= palavrasPoema.length) break;
-
-        const target = palavrasPoema[idxNoPoema];
-        const sim = calcularSimilaridadeFonetica(ouvidas[i], target);
-
-        if (sim >= 0.72) {
-          novo[idxNoPoema] = 'correta';
-          maiorIndice = Math.max(maiorIndice, idxNoPoema + 1);
-        } else if (idxNoPoema + 1 < palavrasPoema.length && calcularSimilaridadeFonetica(ouvidas[i], palavrasPoema[idxNoPoema + 1]) >= 0.78) {
-          // Tolerância caso um artigo curto tenha sido aglutinado na fala
-          if (isFinal && novo[idxNoPoema] !== 'correta') novo[idxNoPoema] = 'errada';
-          novo[idxNoPoema + 1] = 'correta';
-          maiorIndice = Math.max(maiorIndice, idxNoPoema + 2);
-        } else if (isFinal && novo[idxNoPoema] !== 'correta') {
-          novo[idxNoPoema] = 'errada';
-          maiorIndice = Math.max(maiorIndice, idxNoPoema + 1);
-        }
-      }
-      return novo;
+    const { novoStatus, novoPonteiro } = alinharTranscricaoVerso({
+      palavrasVerso: palavrasPoema,
+      texto,
+      statusAtual: palavrasStatusRef.current,
+      ponteiroAtual: ponteiroRef.current,
+      isFinal,
     });
 
+    palavrasStatusRef.current = novoStatus;
+    ponteiroRef.current = novoPonteiro;
+    setPalavrasStatus(novoStatus);
+
     if (isFinal) {
-      setIndicePalavraLocal(prev => Math.min(palavrasPoema.length, prev + 1));
       setPartialTranscript('');
     }
-  }, [palavrasPoema, indicePalavraLocal, isFinished]);
+  }, [palavrasPoema, isFinished]);
 
   const {
     isListening,
     isReady,
     status,
+    audioLevel = 0,
     startListening,
     stopListening,
     nextVerse,
     terminateAudio,
     loadVoskModel,
+    availableMics = [],
+    selectedMicId = '',
+    setSelectedMicId,
+    engineMode = 'auto',
+    setEngineMode,
+    activeEngine = 'vosk',
+    webSpeechSupported = false,
   } = useVosk({
     onResult: (text) => processarTranscricao(text, true),
     onPartialResult: (text) => processarTranscricao(text, false),
     onError: (msg) => toast.error(msg),
-    grammar: gramaticaVerso,
+    grammar: null,
     autoLoad: false,
   });
 
@@ -122,16 +108,18 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
 
   const handleNextLine = () => {
     setPartialTranscript('');
+    palavrasStatusRef.current = {};
+    ponteiroRef.current = 0;
     setPalavrasStatus({});
-    setIndicePalavraLocal(0);
     setCurrentLineIndex(prev => prev + 1);
     nextVerse();
   };
 
   const reiniciarVersoAtual = () => {
     setPartialTranscript('');
+    palavrasStatusRef.current = {};
+    ponteiroRef.current = 0;
     setPalavrasStatus({});
-    setIndicePalavraLocal(0);
     nextVerse();
     toast('Verso reiniciado para nova tomada', { icon: '🔄' });
   };
@@ -157,38 +145,38 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
     return Math.min(100, Math.max(70, scoreLinha));
   }, [palavrasStatus, palavrasPoema.length]);
 
-  // Verifica se a linha terminou com base em acerto real do verso
+  // Verifica se 100% das palavras do verso ativo foram acertadas para pular automaticamente
   useEffect(() => {
-    if (palavrasPoema.length === 0 || isFinished) return;
+    if (palavrasPoema.length === 0 || isFinished) return undefined;
 
-    const totalAcertos = Object.values(palavrasStatus).filter(s => s === 'correta').length;
     const todasCertas = palavrasPoema.every((_, i) => palavrasStatus[i] === 'correta');
-    const taxaAcerto = totalAcertos / palavrasPoema.length;
 
-    // Avança de linha apenas se o verso foi dominado (todas certas ou pelo menos 75% acertadas)
-    const versoDominado = todasCertas || (taxaAcerto >= 0.75 && totalAcertos >= 2);
-
-    if (versoDominado && !isTransitioningRef.current) {
+    if (todasCertas && !isTransitioningRef.current) {
       isTransitioningRef.current = true;
 
       const timer = setTimeout(() => {
+        isTransitioningRef.current = false;
         if (currentLineIndex < lines.length - 1) {
           handleNextLine();
-          isTransitioningRef.current = false;
         } else {
           finishDojo();
         }
-      }, 500);
+      }, 450);
 
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        isTransitioningRef.current = false;
+      };
     }
+    return undefined;
   }, [palavrasStatus, palavrasPoema, currentLineIndex, lines.length, isFinished]);
 
   const resetDojo = () => {
     setCurrentLineIndex(0);
     setPartialTranscript('');
+    palavrasStatusRef.current = {};
+    ponteiroRef.current = 0;
     setPalavrasStatus({});
-    setIndicePalavraLocal(0);
     setIsFinished(false);
     terminateAudio();
   };
@@ -405,6 +393,48 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                       Clique no microfone para iniciar a recitação vocal
                     </span>
                   )}
+                </div>
+
+                {/* Seletor de Microfone, Motor de Voz e Medidor RMS */}
+                <div className="w-full max-w-xl flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px]">
+                  <select
+                    aria-label="Selecionar microfone no estúdio"
+                    value={selectedMicId}
+                    onChange={(e) => setSelectedMicId?.(e.target.value)}
+                    disabled={isListening}
+                    className="max-w-[200px] bg-nx-depth border border-nx-border rounded-lg px-2 py-1 text-[11px] text-nx-bright focus:border-nx-primary focus:outline-none truncate disabled:opacity-60"
+                  >
+                    <option value="">Microfone padrão do sistema</option>
+                    {availableMics.map((mic) => (
+                      <option key={mic.deviceId} value={mic.deviceId}>
+                        {mic.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Selecionar motor de voz no estúdio"
+                    value={engineMode}
+                    onChange={(e) => setEngineMode?.(e.target.value)}
+                    disabled={isListening}
+                    className="bg-nx-depth border border-nx-border rounded-lg px-2 py-1 text-[11px] text-nx-bright focus:border-nx-primary focus:outline-none disabled:opacity-60"
+                  >
+                    <option value="auto">
+                      {webSpeechSupported ? 'Auto (Navegador + Offline)' : 'Vosk Offline'}
+                    </option>
+                    <option value="vosk">Vosk Offline</option>
+                    {webSpeechSupported && <option value="webspeech">Navegador (PT-BR)</option>}
+                  </select>
+
+                  <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-nx-depth border border-nx-border" title={`Nível de entrada (${activeEngine})`}>
+                    <span className="text-[10px] font-mono text-nx-dim">Mic</span>
+                    <div className="w-16 h-1.5 rounded-full bg-nx-surface overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--nx-secondary)] transition-all duration-75"
+                        style={{ width: `${Math.min(100, isListening ? Math.max(4, audioLevel) : 0)}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </>

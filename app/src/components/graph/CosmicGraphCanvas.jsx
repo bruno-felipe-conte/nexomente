@@ -1,45 +1,253 @@
 /**
  * app/src/components/graph/CosmicGraphCanvas.jsx
  *
- * Visualizador de Grafo Cósmico em HTML5 Canvas 2D nativo de alto desempenho (estilo LearnHarness):
- * - Renderização orientada a dirty-flag (0% CPU quando ocioso via cancelamento do RAF).
- * - Suporte nativo a telas Retina / DPR (devicePixelRatio).
- * - Câmera interativa com Pan e Zoom centrado no cursor do mouse.
- * - Nuvens de agrupamento translúcidas (Cluster Hulls com matiz estável HSL via djb2).
- * - Zoom-gated labels (títulos de galáxias com zoom afastado, notas individuais com zoom aproximado).
- * - Nós estelares socráticos com halo radiante âmbar/dourado (#f59e0b).
- * - Fallback elegante de campo estelar vazio ("Nenhum nó no campo de visão estelar").
+ * Visualizador Atlas Editorial em HTML5 Canvas 2D nativo de alto desempenho:
+ * - Paleta dinâmica sincronizada com os temas Papel & Café (vanilla) e Café Torrado (roasted).
+ * - Regiões de constelação em aquarela suave com curvas spline (sem polígonos duros).
+ * - Física pré-aquecida com resolução anti-sobreposição e auto-fit ao viewport.
+ * - Arestas curvas orgânicas (Bézier quadrática) e iluminação de vizinhança no hover.
+ * - Rótulos em pílulas editoriais com prevenção de colisão geométrica.
+ * - Renderização orientada a dirty-flag (0% CPU quando ocioso).
  */
 
 import React, { useRef, useEffect, useCallback, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { getClusterHue, computeClusterHull } from './clusterGeometry';
 import { Sparkles } from 'lucide-react';
 
-// Cores temáticas do NexoMente para tipos de notas
+// Paleta terrosa de fallback por tipo de nota
 const TIPO_COLORS = {
   nota: '#B85D43',
   livro: '#5A7D68',
   ideia: '#B8832E',
-  estudo: '#4A6B82',
-  biblia: '#825E3B',
+  estudo: '#53738A',
+  biblia: '#896043',
   diario: '#8C6D58',
   lembrete: '#A64B38',
   fantasma: '#7A7268',
 };
 
-// Gera estrelas de fundo estáticas para a atmosfera cósmica
-function generateAmbientStars(count = 140) {
-  const stars = [];
-  for (let i = 0; i < count; i++) {
-    stars.push({
-      x: (Math.random() - 0.5) * 4000,
-      y: (Math.random() - 0.5) * 4000,
-      radius: Math.random() * 1.4 + 0.4,
-      alpha: Math.random() * 0.45 + 0.15,
-      hue: Math.random() > 0.8 ? (Math.random() > 0.5 ? 45 : 210) : 0,
-    });
+const VANILLA_CONSTELLATIONS = [
+  { h: 14, s: 48, l: 49 },   // Terracota Editorial (#B85D43)
+  { h: 144, s: 17, l: 42 },  // Verde-Sálvia (#5A7D68)
+  { h: 37, s: 60, l: 45 },   // Mostarda / Cobre (#B8832E)
+  { h: 205, s: 25, l: 43 },  // Azul-Ardósia (#53738A)
+  { h: 26, s: 34, l: 40 },   // Sépia / Mogno (#896043)
+  { h: 82, s: 20, l: 41 },   // Oliva (#6A7E54)
+];
+
+const ROASTED_CONSTELLATIONS = [
+  { h: 14, s: 55, l: 58 },   // Terracota Aquecida (#CE7458)
+  { h: 144, s: 20, l: 54 },  // Verde-Sálvia Claro (#769E86)
+  { h: 35, s: 61, l: 56 },   // Âmbar / Cobre (#D49B4B)
+  { h: 204, s: 27, l: 56 },  // Azul-Ardósia Claro (#7295AD)
+  { h: 25, s: 36, l: 54 },   // Canela / Sépia (#B58261)
+  { h: 82, s: 22, l: 53 },   // Oliva Claro (#8CA06C)
+];
+
+function readCssToken(styles, name, fallback) {
+  const val = styles ? styles.getPropertyValue(name).trim() : '';
+  return val || fallback;
+}
+
+function readEditorialTheme() {
+  const isDoc = typeof document !== 'undefined' && document.documentElement;
+  const themeName = isDoc ? document.documentElement.getAttribute('data-theme') : 'vanilla';
+  const isRoasted = themeName === 'roasted';
+  const styles = isDoc && typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
+    ? window.getComputedStyle(document.documentElement)
+    : null;
+
+  if (isRoasted) {
+    return {
+      isRoasted: true,
+      bgCenter: '#26221E',
+      bgMid: readCssToken(styles, '--nx-depth', '#211D1A'),
+      bgEdge: readCssToken(styles, '--nx-void', '#1C1917'),
+      dotColor: 'rgba(179, 166, 152, 0.14)',
+      primary: readCssToken(styles, '--nx-primary', '#CE7458'),
+      primaryGlow: 'rgba(206, 116, 88, 0.28)',
+      primaryLine: 'rgba(220, 132, 104, 0.94)',
+      accent: readCssToken(styles, '--nx-accent', '#D49B4B'),
+      surface: readCssToken(styles, '--nx-depth', '#231F1C'),
+      border: readCssToken(styles, '--nx-border', '#423A33'),
+      text: readCssToken(styles, '--nx-text', '#DFD6C7'),
+      bright: readCssToken(styles, '--nx-bright', '#F4EFE6'),
+      dim: readCssToken(styles, '--nx-dim', '#B3A698'),
+      tagEdgeIdle: 'rgba(179, 166, 152, 0.16)',
+      tagEdgeActive: 'rgba(223, 214, 199, 0.52)',
+      tagEdgeDim: 'rgba(179, 166, 152, 0.04)',
+      wikiEdgeDim: 'rgba(206, 116, 88, 0.07)',
+      clusterFillAlpha: 0.095,
+      clusterStrokeAlpha: 0.26,
+      clusterLabelAlpha: 0.82,
+      pillBg: 'rgba(42, 37, 33, 0.92)',
+      pillHoverBg: 'rgba(53, 47, 42, 0.98)',
+      pillSelectedBg: readCssToken(styles, '--nx-primary', '#CE7458'),
+      pillBorder: 'rgba(66, 58, 51, 0.95)',
+      pillText: '#DFD6C7',
+      pillHoverText: '#F4EFE6',
+      pillSelectedText: '#FDFBF7',
+      constellations: ROASTED_CONSTELLATIONS,
+    };
   }
-  return stars;
+
+  return {
+    isRoasted: false,
+    bgCenter: '#FAF6EE',
+    bgMid: readCssToken(styles, '--nx-void', '#F4EFE6'),
+    bgEdge: readCssToken(styles, '--nx-depth', '#EAE2D2'),
+    dotColor: 'rgba(138, 126, 110, 0.24)',
+    primary: readCssToken(styles, '--nx-primary', '#B85D43'),
+    primaryGlow: 'rgba(184, 93, 67, 0.24)',
+    primaryLine: 'rgba(184, 93, 67, 0.92)',
+    accent: readCssToken(styles, '--nx-accent', '#B8832E'),
+    surface: readCssToken(styles, '--nx-surface', '#FFFFFF'),
+    border: readCssToken(styles, '--nx-border', '#D2C5B0'),
+    text: readCssToken(styles, '--nx-text', '#2E2722'),
+    bright: readCssToken(styles, '--nx-bright', '#1D1713'),
+    dim: readCssToken(styles, '--nx-dim', '#5C5144'),
+    tagEdgeIdle: 'rgba(138, 126, 110, 0.20)',
+    tagEdgeActive: 'rgba(92, 81, 68, 0.58)',
+    tagEdgeDim: 'rgba(138, 126, 110, 0.05)',
+    wikiEdgeDim: 'rgba(184, 93, 67, 0.08)',
+    clusterFillAlpha: 0.065,
+    clusterStrokeAlpha: 0.24,
+    clusterLabelAlpha: 0.78,
+    pillBg: 'rgba(255, 253, 249, 0.92)',
+    pillHoverBg: 'rgba(255, 255, 255, 0.98)',
+    pillSelectedBg: readCssToken(styles, '--nx-primary', '#B85D43'),
+    pillBorder: 'rgba(210, 197, 176, 0.92)',
+    pillText: '#2E2722',
+    pillHoverText: '#1D1713',
+    pillSelectedText: '#FDFBF7',
+    constellations: VANILLA_CONSTELLATIONS,
+  };
+}
+
+function getConstellationHsl(clusterName, theme) {
+  const palette = theme?.constellations || VANILLA_CONSTELLATIONS;
+  const hueIdx = getClusterHue(clusterName) % palette.length;
+  return palette[hueIdx];
+}
+
+function getConstellationColor(clusterName, fallbackTipo, theme) {
+  if (!clusterName) {
+    return TIPO_COLORS[fallbackTipo] || theme?.primary || '#B85D43';
+  }
+  const c = getConstellationHsl(clusterName, theme);
+  return `hsl(${c.h}, ${c.s}%, ${c.l}%)`;
+}
+
+function hashEdgeSign(str = '') {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (h * 31 + str.charCodeAt(i)) | 0;
+  }
+  return h % 2 === 0 ? 1 : -1;
+}
+
+function drawEditorialDotGrid(ctx, camX, camY, k, width, height, dotColor) {
+  const baseStep = k < 0.55 ? 88 : 44;
+  const minWX = (0 - camX) / k;
+  const maxWX = (width - camX) / k;
+  const minWY = (0 - camY) / k;
+  const maxWY = (height - camY) / k;
+
+  const startX = Math.floor(minWX / baseStep) * baseStep;
+  const endX = Math.ceil(maxWX / baseStep) * baseStep;
+  const startY = Math.floor(minWY / baseStep) * baseStep;
+  const endY = Math.ceil(maxWY / baseStep) * baseStep;
+
+  const cols = Math.max(1, Math.floor((endX - startX) / baseStep) + 1);
+  const rows = Math.max(1, Math.floor((endY - startY) / baseStep) + 1);
+  const stepFactor = cols * rows > 1600 ? Math.ceil(Math.sqrt((cols * rows) / 1600)) : 1;
+  const step = baseStep * stepFactor;
+
+  const sz = 1.6 / Math.max(0.5, k);
+  const half = sz / 2;
+  ctx.fillStyle = dotColor;
+
+  for (let gx = startX; gx <= endX; gx += step) {
+    for (let gy = startY; gy <= endY; gy += step) {
+      ctx.fillRect(gx - half, gy - half, sz, sz);
+    }
+  }
+}
+
+function drawSmoothClosedPath(ctx, points) {
+  if (!points || points.length < 3) return;
+  const hasQuad = typeof ctx.quadraticCurveTo === 'function';
+  ctx.beginPath();
+
+  if (!hasQuad) {
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.closePath();
+    return;
+  }
+
+  const firstMidX = (points[points.length - 1].x + points[0].x) / 2;
+  const firstMidY = (points[points.length - 1].y + points[0].y) / 2;
+  ctx.moveTo(firstMidX, firstMidY);
+
+  for (let i = 0; i < points.length; i++) {
+    const curr = points[i];
+    const next = points[(i + 1) % points.length];
+    const midX = (curr.x + next.x) / 2;
+    const midY = (curr.y + next.y) / 2;
+    ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+  }
+  ctx.closePath();
+}
+
+function drawCurvedEdge(ctx, a, b, curvature) {
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+
+  if (typeof ctx.quadraticCurveTo !== 'function' || Math.abs(curvature) < 0.5) {
+    ctx.lineTo(b.x, b.y);
+    return { midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 };
+  }
+
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const ctrlX = (a.x + b.x) / 2 + nx * curvature;
+  const ctrlY = (a.y + b.y) / 2 + ny * curvature;
+
+  ctx.quadraticCurveTo(ctrlX, ctrlY, b.x, b.y);
+  // Ponto médio real da curva quadrática para indicador sutil
+  const midX = 0.25 * a.x + 0.5 * ctrlX + 0.25 * b.x;
+  const midY = 0.25 * a.y + 0.5 * ctrlY + 0.25 * b.y;
+  return { midX, midY };
+}
+
+function drawRoundedPill(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, h / 2, w / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.arc(x + w - radius, y + radius, radius, -Math.PI / 2, 0);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.arc(x + w - radius, y + h - radius, radius, 0, Math.PI / 2);
+  ctx.lineTo(x + radius, y + h);
+  ctx.arc(x + radius, y + h - radius, radius, Math.PI / 2, Math.PI);
+  ctx.lineTo(x, y + radius);
+  ctx.arc(x + radius, y + radius, radius, Math.PI, Math.PI * 1.5);
+  ctx.closePath();
+}
+
+function boxesOverlap(a, b, margin = 4) {
+  return !(
+    a.x + a.w + margin < b.x ||
+    b.x + b.w + margin < a.x ||
+    a.y + a.h + margin < b.y ||
+    b.y + b.h + margin < a.y
+  );
 }
 
 const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
@@ -56,36 +264,10 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
 ) {
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
-
-  // Câmera 2D: x e y representam deslocamento da tela, k representa escala de zoom
   const cameraRef = useRef({ x: 0, y: 0, k: 1.0 });
+  const hasFittedOnceRef = useRef(false);
 
-  useImperativeHandle(ref, () => ({
-    zoomIn: () => {
-      cameraRef.current.k = Math.min(3.8, cameraRef.current.k * 1.25);
-      markDirty();
-    },
-    zoomOut: () => {
-      cameraRef.current.k = Math.max(0.18, cameraRef.current.k / 1.25);
-      markDirty();
-    },
-    reset: () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        cameraRef.current = {
-          x: rect.width / 2,
-          y: rect.height / 2,
-          k: normalizedNodes.length > 25 ? 0.75 : 1.0,
-        };
-        markDirty();
-      }
-    },
-  }));
-
-  // Posições e velocidades físicas dos nós no espaço mundial 2D
   const layoutNodesRef = useRef(new Map());
-
-  // Estado de interação do mouse
   const interactionRef = useRef({
     isDragging: false,
     dragMode: null, // 'pan' | 'node'
@@ -97,25 +279,38 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     hoveredNodeId: null,
   });
 
-  // Flag de dirty loop: RAF roda apenas enquanto dirty=true ou durante simulação física
   const isDirtyRef = useRef(true);
   const rafIdRef = useRef(null);
-  const simEnergyRef = useRef(1.0); // Energia cinética decrescente
-  const ambientStarsRef = useRef(generateAmbientStars(160));
+  const simEnergyRef = useRef(1.0);
+  const themeRef = useRef(null);
+  if (!themeRef.current) {
+    themeRef.current = readEditorialTheme();
+  }
 
-  /**
-   * Marca o canvas como sujo e desperta o loop de RAF se estiver dormindo
-   */
+  const renderLoopRef = useRef(null);
+
   const markDirty = useCallback(() => {
     isDirtyRef.current = true;
-    if (!rafIdRef.current) {
-      rafIdRef.current = requestAnimationFrame(renderLoop);
+    if (!rafIdRef.current && renderLoopRef.current) {
+      rafIdRef.current = requestAnimationFrame(renderLoopRef.current);
     }
   }, []);
 
-  /**
-   * Normaliza os nós recebidos para um formato canônico
-   */
+  useEffect(() => {
+    themeRef.current = readEditorialTheme();
+    markDirty();
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    const themeObserver = new MutationObserver(() => {
+      themeRef.current = readEditorialTheme();
+      markDirty();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class'],
+    });
+    return () => themeObserver.disconnect();
+  }, [markDirty]);
+
   const normalizedNodes = useMemo(() => {
     return (nodes || []).map((n) => {
       const data = n.data || n;
@@ -132,8 +327,11 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
         /socrát|socratic/i.test(label)
       );
 
-      // Determina o agrupamento (cluster) da nota: primeira tag ou tipo
-      const cluster = tags.length > 0 ? tags[0] : tipo;
+      // Agrupa por matéria quando disponível; senão pela tag específica mais representativa
+      const fallbackTag = tags.length > 1 && String(tags[0]).toLowerCase() === 'filosofia'
+        ? tags[1]
+        : tags[0];
+      const cluster = data.materia || fallbackTag || tipo;
 
       return {
         id,
@@ -148,9 +346,6 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     });
   }, [nodes]);
 
-  /**
-   * Normaliza arestas recebidas
-   */
   const normalizedEdges = useMemo(() => {
     return (edges || []).map((e) => {
       const data = e.data || e;
@@ -163,109 +358,131 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     });
   }, [edges]);
 
-  /**
-   * Agrupa nós por cluster para cálculo de nebulosas
-   */
   const clustersMap = useMemo(() => {
     const map = new Map();
     normalizedNodes.forEach((node) => {
       const cl = node.cluster || 'Cosmos';
-      if (!map.has(cl)) {
-        map.set(cl, []);
-      }
+      if (!map.has(cl)) map.set(cl, []);
       map.get(cl).push(node);
     });
     return map;
   }, [normalizedNodes]);
 
-  /**
-   * Inicializa ou atualiza posições espaciais dos nós com distribuição galáctica cósmica
-   */
-  useEffect(() => {
-    const layout = layoutNodesRef.current;
-    const currentIds = new Set(normalizedNodes.map((n) => n.id));
+  const nodeClusterLookup = useMemo(() => {
+    const map = new Map();
+    normalizedNodes.forEach((n) => map.set(n.id, n.cluster));
+    return map;
+  }, [normalizedNodes]);
 
-    // Remove nós que não existem mais
-    for (const [id] of layout.entries()) {
-      if (!currentIds.has(id)) {
-        layout.delete(id);
-      }
-    }
-
-    // Calcula distribuição em espiral para os clusters
-    const clusterNames = Array.from(clustersMap.keys());
-    const clusterCenters = new Map();
-    const totalClusters = Math.max(1, clusterNames.length);
-
-    clusterNames.forEach((name, idx) => {
-      const angle = (idx / totalClusters) * Math.PI * 2;
-      const radius = totalClusters > 1 ? 260 + (idx % 2) * 80 : 0;
-      clusterCenters.set(name, {
-        x: Math.cos(angle) * radius,
-        y: Math.sin(angle) * radius,
-      });
-    });
-
-    // Atribui posições iniciais aos nós não posicionados
-    normalizedNodes.forEach((node, idx) => {
-      if (!layout.has(node.id)) {
-        const center = clusterCenters.get(node.cluster) || { x: 0, y: 0 };
-        const localAngle = (idx * 137.5 * Math.PI) / 180; // Ângulo áureo
-        const localDist = 40 + Math.sqrt(idx + 1) * 26;
-
-        layout.set(node.id, {
-          id: node.id,
-          x: center.x + Math.cos(localAngle) * localDist,
-          y: center.y + Math.sin(localAngle) * localDist,
-          vx: 0,
-          vy: 0,
-          radius: node.isSocratic ? 14 : Math.min(18, Math.max(7, 8 + (node.tags?.length || 0) * 1.5)),
-          degree: 0,
-        });
-      }
-    });
-
-    // Atualiza graus (grau de conexões)
-    const degreeMap = new Map();
-    normalizedEdges.forEach((edge) => {
-      degreeMap.set(edge.source, (degreeMap.get(edge.source) || 0) + 1);
-      degreeMap.set(edge.target, (degreeMap.get(edge.target) || 0) + 1);
-    });
-
-    for (const [id, item] of layout.entries()) {
-      const deg = degreeMap.get(id) || 0;
-      item.degree = deg;
-      const node = normalizedNodes.find((n) => n.id === id);
-      if (node && !node.isSocratic) {
-        item.radius = Math.min(20, Math.max(7, 7 + Math.sqrt(deg) * 3));
-      }
-    }
-
-    // Acorda a física por alguns frames para relaxamento suave
-    simEnergyRef.current = 1.0;
-    markDirty();
-  }, [normalizedNodes, normalizedEdges, clustersMap, markDirty]);
+  const clusterCentroidsRef = useRef(new Map());
 
   /**
-   * Centraliza a câmera no início ou quando os nós mudam
+   * Calcula escala e deslocamento da câmera para enquadrar todos os nós visíveis com folga
    */
-  useEffect(() => {
+  const fitCameraToNodes = useCallback(() => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
+    const width = rect.width || 640;
+    const height = rect.height || 480;
+    const items = Array.from(layoutNodesRef.current.values());
+
+    if (items.length === 0) {
+      cameraRef.current = { x: width / 2, y: height / 2, k: 1.0 };
+      markDirty();
+      return;
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    for (const item of items) {
+      const pad = item.radius + 38;
+      if (item.x - pad < minX) minX = item.x - pad;
+      if (item.x + pad > maxX) maxX = item.x + pad;
+      if (item.y - pad < minY) minY = item.y - pad;
+      if (item.y + pad > maxY) maxY = item.y + pad;
+    }
+
+    const spanW = Math.max(180, maxX - minX);
+    const spanH = Math.max(180, maxY - minY);
+    const padX = 64;
+    const padTop = 88;
+    const padBottom = 56;
+    const availW = Math.max(120, width - padX * 2);
+    const availH = Math.max(120, height - padTop - padBottom);
+    const fitK = Math.min(1.18, Math.max(0.45, Math.min(availW / spanW, availH / spanH)));
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const screenCenterY = padTop + availH / 2;
+
     cameraRef.current = {
-      x: rect.width / 2,
-      y: rect.height / 2,
-      k: normalizedNodes.length > 25 ? 0.75 : 1.0,
+      x: width / 2 - centerX * fitK,
+      y: screenCenterY - centerY * fitK,
+      k: fitK,
     };
     markDirty();
-  }, [normalizedNodes.length, markDirty]);
+  }, [markDirty]);
+
+  useImperativeHandle(ref, () => ({
+    zoomIn: () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const cam = cameraRef.current;
+        const nextK = Math.min(3.8, cam.k * 1.25);
+        const wx = (cx - cam.x) / cam.k;
+        const wy = (cy - cam.y) / cam.k;
+        cam.x = cx - wx * nextK;
+        cam.y = cy - wy * nextK;
+        cam.k = nextK;
+      } else {
+        cameraRef.current.k = Math.min(3.8, cameraRef.current.k * 1.25);
+      }
+      markDirty();
+    },
+    zoomOut: () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const cam = cameraRef.current;
+        const nextK = Math.max(0.25, cam.k / 1.25);
+        const wx = (cx - cam.x) / cam.k;
+        const wy = (cy - cam.y) / cam.k;
+        cam.x = cx - wx * nextK;
+        cam.y = cy - wy * nextK;
+        cam.k = nextK;
+      } else {
+        cameraRef.current.k = Math.max(0.25, cameraRef.current.k / 1.25);
+      }
+      markDirty();
+    },
+    reset: () => {
+      fitCameraToNodes();
+    },
+    focusNode: (nodeId) => {
+      const pos = layoutNodesRef.current.get(String(nodeId));
+      if (!pos || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const targetK = Math.max(cameraRef.current.k, 1.05);
+      cameraRef.current = {
+        x: rect.width / 2 - pos.x * targetK,
+        y: rect.height / 2 - pos.y * targetK,
+        k: targetK,
+      };
+      markDirty();
+    },
+  }), [fitCameraToNodes, markDirty]);
 
   /**
-   * Passo da simulação física (relaxamento suave de forças que dissipa rapidamente)
+   * Um passo de simulação física (repulsão calibrada, colisão anti-sobreposição e molas por constelação)
    */
   const stepPhysics = useCallback(() => {
-    if (simEnergyRef.current <= 0.005) {
-      return false; // Estabilizado -> 0% CPU
+    if (simEnergyRef.current <= 0.004) {
+      return false;
     }
 
     const layout = layoutNodesRef.current;
@@ -277,18 +494,25 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     }
 
     let totalMovement = 0;
+    const energy = simEnergyRef.current;
 
-    // 1. Repulsão entre nós (Coulomb leve)
+    // 1. Repulsão de Coulomb calibrada + anti-colisão explícita para evitar bolos no centro
     for (let i = 0; i < count; i++) {
       const a = items[i];
       for (let j = i + 1; j < count; j++) {
         const b = items[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const distSq = dx * dx + dy * dy || 1;
-        if (distSq < 45000) {
-          const dist = Math.sqrt(distSq);
-          const force = (180 / (distSq + 200)) * simEnergyRef.current;
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let distSq = dx * dx + dy * dy;
+        if (distSq < 1) {
+          dx = (i % 2 === 0 ? 1 : -1) * 1.5;
+          dy = (j % 2 === 0 ? -1 : 1) * 1.5;
+          distSq = dx * dx + dy * dy;
+        }
+
+        const dist = Math.sqrt(distSq);
+        if (distSq < 190000) {
+          const force = (5400 / (distSq + 420)) * energy;
           const fx = (dx / dist) * force;
           const fy = (dy / dist) * force;
           a.vx -= fx;
@@ -296,58 +520,162 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
           b.vx += fx;
           b.vy += fy;
         }
+
+        // Separação mínima garantida para respirar nós e rótulos
+        const minDist = a.radius + b.radius + 54;
+        if (dist < minDist) {
+          const push = ((minDist - dist) / minDist) * 1.35 * Math.max(0.35, energy);
+          const px = (dx / dist) * push;
+          const py = (dy / dist) * push;
+          a.vx -= px;
+          a.vy -= py;
+          b.vx += px;
+          b.vy += py;
+        }
       }
     }
 
-    // 2. Atração por arestas (Molas)
+    // 2. Atração por arestas (mais curta dentro do mesmo cluster, mais longa entre constelações)
     normalizedEdges.forEach((edge) => {
       const a = layout.get(edge.source);
       const b = layout.get(edge.target);
-      if (a && b) {
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const targetLen = 85;
-        const force = (dist - targetLen) * 0.035 * simEnergyRef.current;
-        const fx = (dx / dist) * force;
-        const fy = (dy / dist) * force;
-        a.vx += fx;
-        a.vy += fy;
-        b.vx -= fx;
-        b.vy -= fy;
-      }
+      if (!a || !b) return;
+
+      const sameCluster = nodeClusterLookup.get(edge.source) === nodeClusterLookup.get(edge.target);
+      const targetLen = edge.tipo === 'wikilink'
+        ? (sameCluster ? 115 : 195)
+        : (sameCluster ? 140 : 235);
+      const stiffness = edge.tipo === 'wikilink' ? 0.028 : 0.01;
+
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const force = (dist - targetLen) * stiffness * energy;
+      const fx = (dx / dist) * force;
+      const fy = (dy / dist) * force;
+      a.vx += fx;
+      a.vy += fy;
+      b.vx -= fx;
+      b.vy -= fy;
     });
 
-    // 3. Gravidade central em direção a (0, 0)
+    // 3. Atração gentil ao centro da constelação + gravidade global fraca
+    const centers = clusterCentroidsRef.current;
     for (let i = 0; i < count; i++) {
       const a = items[i];
-      // Ignora nó sendo ativamente arrastado
       if (interactionRef.current.isDragging && interactionRef.current.draggedNodeId === a.id) {
         continue;
       }
-      const distCenter = Math.hypot(a.x, a.y) || 1;
-      a.vx -= (a.x / distCenter) * 0.12 * simEnergyRef.current;
-      a.vy -= (a.y / distCenter) * 0.12 * simEnergyRef.current;
 
-      // Amortecimento
-      a.vx *= 0.82;
-      a.vy *= 0.82;
+      const clName = nodeClusterLookup.get(a.id);
+      const clCenter = centers.get(clName);
+      if (clCenter) {
+        a.vx += (clCenter.x - a.x) * 0.012 * energy;
+        a.vy += (clCenter.y - a.y) * 0.012 * energy;
+      }
+
+      a.vx -= a.x * 0.0022 * energy;
+      a.vy -= a.y * 0.0022 * energy;
+
+      a.vx *= 0.8;
+      a.vy *= 0.8;
 
       a.x += a.vx;
       a.y += a.vy;
-
       totalMovement += Math.abs(a.vx) + Math.abs(a.vy);
     }
 
-    // Decaimento de energia exponencial
-    simEnergyRef.current *= 0.94;
-    if (totalMovement < 0.05 || simEnergyRef.current < 0.005) {
+    simEnergyRef.current *= 0.945;
+    if (totalMovement < 0.06 || simEnergyRef.current < 0.004) {
       simEnergyRef.current = 0;
       return false;
     }
 
     return true;
-  }, [normalizedEdges]);
+  }, [normalizedEdges, nodeClusterLookup]);
+
+  /**
+   * Inicializa posições por constelação e executa pré-aquecimento para surgir já organizado
+   */
+  useEffect(() => {
+    const layout = layoutNodesRef.current;
+    const currentIds = new Set(normalizedNodes.map((n) => n.id));
+    let hasNewNodes = false;
+
+    for (const [id] of layout.entries()) {
+      if (!currentIds.has(id)) {
+        layout.delete(id);
+      }
+    }
+
+    const clusterNames = Array.from(clustersMap.keys());
+    const clusterCenters = new Map();
+    const totalClusters = Math.max(1, clusterNames.length);
+
+    clusterNames.forEach((name, idx) => {
+      const angle = (idx / totalClusters) * Math.PI * 2 - Math.PI / 4;
+      const radius = totalClusters > 1 ? 235 + (idx % 2) * 55 : 0;
+      clusterCenters.set(name, {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius,
+      });
+    });
+    clusterCentroidsRef.current = clusterCenters;
+
+    // Distribuição em espiral áurea dentro da constelação
+    const clusterOffsets = new Map();
+    normalizedNodes.forEach((node) => {
+      const localIdx = clusterOffsets.get(node.cluster) || 0;
+      clusterOffsets.set(node.cluster, localIdx + 1);
+
+      if (!layout.has(node.id)) {
+        hasNewNodes = true;
+        const center = clusterCenters.get(node.cluster) || { x: 0, y: 0 };
+        const goldenAngle = localIdx * 2.3999632; // Ângulo áureo em radianos
+        const localDist = 42 + Math.sqrt(localIdx + 1) * 44;
+
+        layout.set(node.id, {
+          id: node.id,
+          x: center.x + Math.cos(goldenAngle) * localDist,
+          y: center.y + Math.sin(goldenAngle) * localDist,
+          vx: 0,
+          vy: 0,
+          radius: node.isSocratic ? 14 : Math.min(18, Math.max(8, 8 + (node.tags?.length || 0) * 1.2)),
+          degree: 0,
+        });
+      }
+    });
+
+    const degreeMap = new Map();
+    normalizedEdges.forEach((edge) => {
+      degreeMap.set(edge.source, (degreeMap.get(edge.source) || 0) + 1);
+      degreeMap.set(edge.target, (degreeMap.get(edge.target) || 0) + 1);
+    });
+
+    for (const [id, item] of layout.entries()) {
+      const deg = degreeMap.get(id) || 0;
+      item.degree = deg;
+      const node = normalizedNodes.find((n) => n.id === id);
+      if (node && !node.isSocratic) {
+        item.radius = Math.min(21, Math.max(8, 8 + Math.sqrt(deg) * 2.7));
+      }
+    }
+
+    // Pré-aquecimento síncrono para o grafo já aparecer desembaraçado no 1º frame
+    if (hasNewNodes && normalizedNodes.length > 1) {
+      simEnergyRef.current = 1.0;
+      for (let step = 0; step < 75; step++) {
+        if (!stepPhysics()) break;
+      }
+    }
+
+    simEnergyRef.current = 0.25;
+    if (!hasFittedOnceRef.current || hasNewNodes) {
+      hasFittedOnceRef.current = true;
+      fitCameraToNodes();
+    }
+    markDirty();
+  }, [normalizedNodes, normalizedEdges, clustersMap, stepPhysics, fitCameraToNodes, markDirty]);
 
   /**
    * Renderização principal no Canvas 2D
@@ -361,53 +689,43 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     const dpr = window.devicePixelRatio || 1;
     const width = canvas.width / dpr;
     const height = canvas.height / dpr;
+    const theme = themeRef.current || readEditorialTheme();
 
-    // Executa física
     const isSimulating = stepPhysics();
 
     ctx.save();
-    // Limpeza com fundo cósmico profundo
-    ctx.fillStyle = '#0c0e14';
+    // Fundo editorial quente (Papel & Café ou Café Torrado)
+    ctx.fillStyle = theme.bgEdge;
     ctx.fillRect(0, 0, width, height);
 
-    // Efeito de vinheta radial estelar
     const bgGrad = ctx.createRadialGradient(
-      width / 2,
-      height / 2,
-      Math.min(width, height) * 0.1,
-      width / 2,
-      height / 2,
-      Math.max(width, height) * 0.8
+      width * 0.5,
+      height * 0.45,
+      Math.min(width, height) * 0.08,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.85
     );
-    bgGrad.addColorStop(0, 'rgba(23, 27, 38, 0.85)');
-    bgGrad.addColorStop(0.65, 'rgba(12, 14, 20, 0.95)');
-    bgGrad.addColorStop(1, '#08090d');
+    bgGrad.addColorStop(0, theme.bgCenter);
+    bgGrad.addColorStop(0.62, theme.bgMid);
+    bgGrad.addColorStop(1, theme.bgEdge);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Caso de Fallback Estelar Vazio
+    // Estado vazio canônico
     if (normalizedNodes.length === 0) {
-      // Estrelas ambientais estáticas
-      ambientStarsRef.current.forEach((s) => {
-        const sx = ((s.x % width) + width) % width;
-        const sy = ((s.y % height) + height) % height;
-        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha * 0.7})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, s.radius, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      drawEditorialDotGrid(ctx, 0, 0, 1, width, height, theme.dotColor);
 
-      // Mensagem canônica de estado vazio
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+      ctx.fillStyle = theme.primary;
       ctx.font = 'bold 16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText('Nenhum nó no campo de visão estelar', width / 2, height / 2 - 12);
 
-      ctx.fillStyle = 'rgba(160, 165, 180, 0.7)';
+      ctx.fillStyle = theme.dim;
       ctx.font = '12px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(
-        'Crie notas no Vault ou conecte conceitos usando [[WikiLinks]] para expandir seu cosmos',
+        'Crie notas no Vault ou conecte conceitos usando [[WikiLinks]] para expandir seu atlas',
         width / 2,
         height / 2 + 16
       );
@@ -418,30 +736,17 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     }
 
     const { x: camX, y: camY, k } = cameraRef.current;
-
-    // Transforma para coordenadas de mundo
     ctx.translate(camX, camY);
     ctx.scale(k, k);
 
-    // 1. Estrelas de fundo com paralaxe suave
-    ambientStarsRef.current.forEach((s) => {
-      ctx.fillStyle =
-        s.hue === 45
-          ? `rgba(251, 191, 36, ${s.alpha * 0.6})`
-          : s.hue === 210
-          ? `rgba(147, 197, 253, ${s.alpha * 0.6})`
-          : `rgba(255, 255, 255, ${s.alpha * 0.4})`;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.radius / Math.max(0.6, k * 0.5), 0, Math.PI * 2);
-      ctx.fill();
-    });
+    // 1. Grade pontilhada editorial em coordenadas de mundo
+    drawEditorialDotGrid(ctx, camX, camY, k, width, height, theme.dotColor);
 
     const layout = layoutNodesRef.current;
     const hoveredId = interactionRef.current.hoveredNodeId;
     const selectedId = selectedNodeId ? String(selectedNodeId) : null;
-
-    // Calcula nós vizinhos do hovered ou selected para dimming inteligente
     const activeFocusId = hoveredId || selectedId;
+
     const connectedNodeIds = new Set();
     if (activeFocusId) {
       connectedNodeIds.add(activeFocusId);
@@ -451,7 +756,8 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       });
     }
 
-    // 2. Nuvens de Agrupamento Orgânicas (Cluster Hulls com matiz HSL determinístico)
+    // 2. Áreas de Constelação em Aquarela Suave (curvas spline + tracejado editorial)
+    const totalClustersCount = clustersMap.size;
     for (const [clusterName, clNodes] of clustersMap.entries()) {
       if (clNodes.length === 0) continue;
 
@@ -472,117 +778,167 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       centroidX /= points.length;
       centroidY /= points.length;
 
-      const hue = getClusterHue(clusterName);
+      const { h, s, l } = getConstellationHsl(clusterName, theme);
       const isClusterFiltered = activeTag !== 'todos' && clusterName !== activeTag;
-      const baseAlpha = isClusterFiltered ? 0.03 : 0.12;
-      const borderAlpha = isClusterFiltered ? 0.1 : 0.35;
+      const washAlpha = isClusterFiltered ? 0.015 : theme.clusterFillAlpha;
 
-      const hull = computeClusterHull(points, 38);
-
-      if (hull.length >= 2) {
-        ctx.beginPath();
-        ctx.moveTo(hull[0].x, hull[0].y);
-        for (let i = 1; i < hull.length; i++) {
-          ctx.lineTo(hull[i].x, hull[i].y);
-        }
-        ctx.closePath();
-
-        ctx.fillStyle = `hsla(${hue}, 70%, 55%, ${baseAlpha})`;
-        ctx.fill();
-        ctx.strokeStyle = `hsla(${hue}, 75%, 65%, ${borderAlpha})`;
-        ctx.lineWidth = 1.4 / k;
-        ctx.stroke();
+      let maxR = 90;
+      for (const p of points) {
+        const d = Math.hypot(p.x - centroidX, p.y - centroidY) + 52;
+        if (d > maxR) maxR = d;
       }
 
-      // Rótulos de Galáxia / Cluster (Zoom-Gated: visíveis com zoom afastado k < 1.0)
-      const galaxyOpacity = Math.max(0, Math.min(1, (1.2 - k) / 0.6));
-      if (galaxyOpacity > 0.05 && !isClusterFiltered) {
+      const washGrad = ctx.createRadialGradient(centroidX, centroidY, 10, centroidX, centroidY, maxR * 1.15);
+      washGrad.addColorStop(0, `hsla(${h}, ${s}%, ${l}%, ${washAlpha})`);
+      washGrad.addColorStop(0.68, `hsla(${h}, ${s}%, ${l}%, ${washAlpha * 0.45})`);
+      washGrad.addColorStop(1, `hsla(${h}, ${s}%, ${l}%, 0)`);
+
+      if (totalClustersCount > 1) {
+        const hull = computeClusterHull(points, 48);
+        if (hull.length >= 3) {
+          drawSmoothClosedPath(ctx, hull);
+          ctx.fillStyle = washGrad;
+          ctx.fill();
+          const strokeL = theme.isRoasted ? Math.min(72, l + 8) : Math.max(30, l - 6);
+          ctx.strokeStyle = `hsla(${h}, ${s}%, ${strokeL}%, ${isClusterFiltered ? 0.05 : theme.clusterStrokeAlpha})`;
+          ctx.lineWidth = 1.05 / k;
+          ctx.setLineDash([4 / k, 4 / k]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else {
+        ctx.fillStyle = washGrad;
+        ctx.beginPath();
+        ctx.arc(centroidX, centroidY, maxR * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Título editorial do agrupamento quando zoom afastado e múltiplos clusters
+      const galaxyOpacity = Math.max(0, Math.min(1, (1.05 - k) / 0.5));
+      if (totalClustersCount > 1 && galaxyOpacity > 0.05 && !isClusterFiltered) {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `bold ${Math.max(12, 16 / Math.sqrt(k))}px "Plus Jakarta Sans", sans-serif`;
-        ctx.fillStyle = `hsla(${hue}, 85%, 78%, ${galaxyOpacity * 0.9})`;
-        ctx.shadowColor = `hsla(${hue}, 90%, 50%, 0.8)`;
-        ctx.shadowBlur = 8;
-        ctx.fillText(clusterName.toUpperCase(), centroidX, centroidY);
+        ctx.font = `600 ${Math.max(11, 13 / Math.sqrt(k))}px "Lora", Georgia, serif`;
+        const titleL = theme.isRoasted ? Math.min(78, l + 14) : Math.max(28, l - 10);
+        ctx.fillStyle = `hsla(${h}, ${s}%, ${titleL}%, ${galaxyOpacity * theme.clusterLabelAlpha})`;
+        ctx.fillText(String(clusterName).toUpperCase(), centroidX, centroidY - maxR * 0.65);
         ctx.restore();
       }
     }
 
-    // 3. Arestas (Sinapses Cósmicas)
+    // 3. Arestas Curvas Orgânicas com Iluminação de Hover
     normalizedEdges.forEach((edge) => {
       const a = layout.get(edge.source);
       const b = layout.get(edge.target);
       if (!a || !b) return;
 
+      const sourceNode = normalizedNodes.find((n) => n.id === edge.source);
+      const targetNode = normalizedNodes.find((n) => n.id === edge.target);
+      const isClusterMuted =
+        activeTag !== 'todos' &&
+        sourceNode?.cluster !== activeTag &&
+        targetNode?.cluster !== activeTag;
+
       const isConnected =
         !activeFocusId ||
         (connectedNodeIds.has(edge.source) && connectedNodeIds.has(edge.target));
+      const isDimmed = isClusterMuted || (activeFocusId && !isConnected);
 
-      const isDimmed = activeFocusId && !isConnected;
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const curveMag = Math.min(36, Math.max(8, dist * 0.12)) * hashEdgeSign(edge.id);
 
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      const { midX, midY } = drawCurvedEdge(ctx, a, b, curveMag);
 
       if (edge.tipo === 'wikilink') {
-        ctx.strokeStyle = isDimmed
-          ? 'rgba(184, 93, 67, 0.08)'
-          : isConnected && activeFocusId
-          ? 'rgba(245, 158, 11, 0.85)'
-          : 'rgba(184, 93, 67, 0.45)';
-        ctx.lineWidth = (isConnected && activeFocusId ? 2.0 : 1.2) / k;
+        if (isConnected && activeFocusId && !isDimmed) {
+          // Primeiro passe: halo quente ao redor da conexão ativa
+          ctx.strokeStyle = theme.primaryGlow;
+          ctx.lineWidth = 5.5 / k;
+          ctx.stroke();
+
+          // Segundo passe: traço nítido terracota
+          drawCurvedEdge(ctx, a, b, curveMag);
+          ctx.strokeStyle = theme.primaryLine;
+          ctx.lineWidth = 2.2 / k;
+          ctx.stroke();
+
+          // Ponto sináptico no ponto médio da aresta destacada
+          ctx.beginPath();
+          ctx.arc(midX, midY, 2.8 / k, 0, Math.PI * 2);
+          ctx.fillStyle = theme.primary;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(midX, midY, 1.1 / k, 0, Math.PI * 2);
+          ctx.fillStyle = theme.surface;
+          ctx.fill();
+        } else if (isDimmed) {
+          ctx.strokeStyle = theme.wikiEdgeDim;
+          ctx.lineWidth = 0.9 / k;
+          ctx.stroke();
+        } else {
+          const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+          const colA = getConstellationColor(sourceNode?.cluster, sourceNode?.tipo, theme);
+          const colB = getConstellationColor(targetNode?.cluster, targetNode?.tipo, theme);
+          grad.addColorStop(0, colA);
+          grad.addColorStop(1, colB);
+          ctx.save();
+          ctx.globalAlpha = 0.42;
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.35 / k;
+          ctx.stroke();
+          ctx.restore();
+        }
       } else {
         ctx.strokeStyle = isDimmed
-          ? 'rgba(150, 160, 180, 0.05)'
+          ? theme.tagEdgeDim
           : isConnected && activeFocusId
-          ? 'rgba(180, 200, 240, 0.7)'
-          : 'rgba(150, 160, 180, 0.22)';
-        ctx.lineWidth = (isConnected && activeFocusId ? 1.4 : 0.8) / k;
+          ? theme.tagEdgeActive
+          : theme.tagEdgeIdle;
+        ctx.lineWidth = (isConnected && activeFocusId ? 1.5 : 0.75) / k;
+        ctx.stroke();
       }
-      ctx.stroke();
     });
 
-    // 4. Rótulos de Nós Individuais (Zoom-Gated: visíveis com zoom aproximado k >= 0.75)
-    const noteOpacity = Math.max(0, Math.min(1, (k - 0.7) / 0.5));
-    const showNoteLabels = k >= 0.75 && noteOpacity > 0.05;
-
-    // 5. Nós (Corpos Celestes e Estrelas Socráticas)
+    // 4. Nós Editoriais Táteis com Iluminação da Vizinhança Conectada
     normalizedNodes.forEach((node) => {
       const pos = layout.get(node.id);
       if (!pos) return;
 
       const isHovered = hoveredId === node.id;
       const isSelected = selectedId === node.id;
-      const isFocused = !activeFocusId || connectedNodeIds.has(node.id);
+      const isClusterFiltered = activeTag !== 'todos' && node.cluster !== activeTag;
+      const isFocused = !isClusterFiltered && (!activeFocusId || connectedNodeIds.has(node.id));
+      const isConnectedNeighbor = Boolean(
+        activeFocusId && connectedNodeIds.has(node.id) && !isHovered && !isSelected
+      );
       const isMatchingSearch =
         Boolean(searchFilter.trim()) &&
         node.label.toLowerCase().includes(searchFilter.toLowerCase().trim());
 
       const r = pos.radius;
-      const alpha = isFocused ? 1.0 : 0.18;
+      const alpha = isFocused ? 1.0 : 0.16;
 
       if (node.isSocratic) {
-        // NÓ SOCRÁTICO DOURADO: Estrela radiante com halo âmbar (#f59e0b)
-        // 1. Halo âmbar difuso
-        const glowGrad = ctx.createRadialGradient(pos.x, pos.y, 1, pos.x, pos.y, r * 2.8);
-        glowGrad.addColorStop(0, `rgba(245, 158, 11, ${0.75 * alpha})`);
-        glowGrad.addColorStop(0.5, `rgba(251, 191, 36, ${0.35 * alpha})`);
-        glowGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        ctx.fillStyle = glowGrad;
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, r * 2.8, 0, Math.PI * 2);
-        ctx.fill();
+        if (isHovered || isSelected || isConnectedNeighbor) {
+          const glowGrad = ctx.createRadialGradient(pos.x, pos.y, r * 0.2, pos.x, pos.y, r * 2.7);
+          glowGrad.addColorStop(0, theme.primaryGlow);
+          glowGrad.addColorStop(1, 'rgba(184, 131, 46, 0)');
+          ctx.fillStyle = glowGrad;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r * 2.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
-        // 2. Estrela de 4 pontas afiada
         ctx.save();
         ctx.translate(pos.x, pos.y);
-        ctx.fillStyle = isSelected ? '#ffffff' : `rgba(251, 191, 36, ${alpha})`;
-        ctx.strokeStyle = '#f59e0b';
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = isSelected ? theme.primary : theme.accent;
+        ctx.strokeStyle = theme.surface;
         ctx.lineWidth = 1.6 / k;
 
-        const starR = r * 1.35;
-        const innerR = starR * 0.32;
+        const starR = r * 1.28;
+        const innerR = starR * 0.36;
         ctx.beginPath();
         for (let s = 0; s < 8; s++) {
           const currentRadius = s % 2 === 0 ? starR : innerR;
@@ -596,77 +952,181 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
         ctx.fill();
         ctx.stroke();
 
-        // Núcleo branco reluzente
-        ctx.fillStyle = '#fffdf0';
+        ctx.fillStyle = theme.surface;
         ctx.beginPath();
-        ctx.arc(0, 0, innerR * 0.8, 0, Math.PI * 2);
+        ctx.arc(0, 0, innerR * 0.68, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       } else if (node.ghost) {
-        // Nó Fantasma (WikiLink não materializado)
+        ctx.save();
+        ctx.globalAlpha = alpha;
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(90, 85, 78, ${0.35 * alpha})`;
+        ctx.fillStyle = theme.surface;
         ctx.fill();
-        ctx.strokeStyle = `rgba(180, 170, 155, ${0.7 * alpha})`;
-        ctx.lineWidth = 1.4 / k;
+        ctx.strokeStyle = theme.dim;
+        ctx.lineWidth = 1.3 / k;
         ctx.setLineDash([3 / k, 3 / k]);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
       } else {
-        // Nó Regular Cósmico
-        const color = TIPO_COLORS[node.tipo] || `hsl(${getClusterHue(node.cluster)}, 65%, 55%)`;
+        const { h, s, l } = getConstellationHsl(node.cluster, theme);
 
-        // Brilho exterior suave
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, r + (isHovered || isSelected ? 4 : 2), 0, Math.PI * 2);
-        ctx.fillStyle = isSelected
-          ? 'rgba(184, 93, 67, 0.45)'
-          : isHovered
-          ? 'rgba(255, 255, 255, 0.25)'
-          : 'rgba(0, 0, 0, 0.2)';
-        ctx.fill();
-
-        // Corpo do nó
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.globalAlpha = alpha;
-        ctx.fill();
-        ctx.globalAlpha = 1.0;
-
-        // Anel de seleção ou destaque de busca
-        if (isSelected || isMatchingSearch) {
+        // Halo apenas quando há hover, seleção ou vizinho conectado em foco
+        if (isHovered || isSelected) {
+          const haloR = r * 2.5;
+          const haloGrad = ctx.createRadialGradient(pos.x, pos.y, r * 0.35, pos.x, pos.y, haloR);
+          haloGrad.addColorStop(0, theme.primaryGlow);
+          haloGrad.addColorStop(1, 'rgba(184, 93, 67, 0)');
+          ctx.fillStyle = haloGrad;
           ctx.beginPath();
-          ctx.arc(pos.x, pos.y, r + 4 / k, 0, Math.PI * 2);
-          ctx.strokeStyle = isMatchingSearch ? '#38bdf8' : '#f59e0b';
-          ctx.lineWidth = 2.4 / k;
+          ctx.arc(pos.x, pos.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (isConnectedNeighbor && isFocused) {
+          const haloR = r * 2.1;
+          const haloGrad = ctx.createRadialGradient(pos.x, pos.y, r * 0.35, pos.x, pos.y, haloR);
+          haloGrad.addColorStop(0, `hsla(${h}, ${s}%, ${l}%, 0.34)`);
+          haloGrad.addColorStop(1, `hsla(${h}, ${s}%, ${l}%, 0)`);
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Anel discreto para hubs altamente conectados
+        if (pos.degree >= 4) {
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 4.5 / k, 0, Math.PI * 2);
+          ctx.strokeStyle = `hsla(${h}, ${s}%, ${l}%, ${0.32 * alpha})`;
+          ctx.lineWidth = 0.9 / k;
           ctx.stroke();
         }
-      }
 
-      // Rótulo da nota individual
-      if ((showNoteLabels || isHovered || isSelected || isMatchingSearch) && isFocused) {
-        const effectiveOpacity = isHovered || isSelected ? 1.0 : noteOpacity;
+        // Disco editorial fosco com nuance quente sutil (sem brilho plástico 3D)
+        const discGrad = ctx.createRadialGradient(
+          pos.x - r * 0.25,
+          pos.y - r * 0.25,
+          r * 0.1,
+          pos.x,
+          pos.y,
+          r
+        );
+        discGrad.addColorStop(0, `hsla(${h}, ${s}%, ${Math.min(78, l + 6)}%, ${alpha})`);
+        discGrad.addColorStop(1, `hsla(${h}, ${s}%, ${Math.max(24, l - 4)}%, ${alpha})`);
+
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = discGrad;
+        ctx.fill();
+
+        // Anel de recorte na cor de superfície para separação limpa das arestas
         ctx.save();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.font = `${isHovered || isSelected ? 'bold' : '600'} ${11 / Math.sqrt(Math.max(0.7, k))}px "Plus Jakarta Sans", sans-serif`;
-        ctx.fillStyle = isHovered || isSelected
-          ? '#ffffff'
-          : `rgba(235, 230, 225, ${effectiveOpacity * 0.92})`;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(node.label, pos.x, pos.y + r + 4 / k);
+        ctx.globalAlpha = isFocused ? 0.95 : 0.25;
+        ctx.strokeStyle = theme.surface;
+        ctx.lineWidth = 2.0 / k;
+        ctx.stroke();
         ctx.restore();
+
+        // Anel externo de foco, seleção, busca ou vizinho iluminado
+        if (isHovered || isSelected || isMatchingSearch) {
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 4.5 / k, 0, Math.PI * 2);
+          ctx.strokeStyle = isMatchingSearch ? theme.accent : theme.primary;
+          ctx.lineWidth = 2.2 / k;
+          ctx.stroke();
+        } else if (isConnectedNeighbor && isFocused) {
+          ctx.save();
+          ctx.globalAlpha = 0.68;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 3.2 / k, 0, Math.PI * 2);
+          ctx.strokeStyle = theme.primary;
+          ctx.lineWidth = 1.4 / k;
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     });
 
+    // 5. Rótulos em Pílulas Editoriais com Anti-Sobreposição
+    const showNoteLabels = k >= 0.42;
+    const placedLabels = [];
+    const prioritizedNodes = [...normalizedNodes].sort((a, b) => {
+      const score = (n) => {
+        if (selectedId === n.id) return 10000;
+        if (hoveredId === n.id) return 9000;
+        if (searchFilter.trim() && n.label.toLowerCase().includes(searchFilter.toLowerCase().trim())) return 8000;
+        if (connectedNodeIds.has(n.id)) return 1000 + (layout.get(n.id)?.degree || 0);
+        return layout.get(n.id)?.degree || 0;
+      };
+      return score(b) - score(a);
+    });
+
+    for (const node of prioritizedNodes) {
+      const pos = layout.get(node.id);
+      if (!pos) continue;
+
+      const isHovered = hoveredId === node.id;
+      const isSelected = selectedId === node.id;
+      const isClusterFiltered = activeTag !== 'todos' && node.cluster !== activeTag;
+      const isFocused = !isClusterFiltered && (!activeFocusId || connectedNodeIds.has(node.id));
+      const isMatchingSearch =
+        Boolean(searchFilter.trim()) &&
+        node.label.toLowerCase().includes(searchFilter.toLowerCase().trim());
+
+      const forceLabel = isHovered || isSelected || isMatchingSearch;
+      if ((!showNoteLabels && !forceLabel) || !isFocused) continue;
+
+      const fontSize = (forceLabel ? 11.5 : 10.2) / Math.sqrt(Math.max(0.6, k));
+      ctx.save();
+      ctx.font = `${forceLabel ? '700' : '600'} ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+      const textWidth = ctx.measureText(node.label)?.width || node.label.length * fontSize * 0.55;
+      const padX = 7 / Math.max(0.65, k);
+      const padY = 3 / Math.max(0.65, k);
+      const pillW = textWidth + padX * 2;
+      const pillH = fontSize + padY * 2;
+      const pillX = pos.x - pillW / 2;
+      const pillY = pos.y + pos.radius + 5 / k;
+
+      const box = { x: pillX, y: pillY, w: pillW, h: pillH };
+      const collides = !forceLabel && placedLabels.some((prev) => boxesOverlap(box, prev, 4 / k));
+      if (collides) {
+        ctx.restore();
+        continue;
+      }
+
+      placedLabels.push(box);
+
+      // Pílula editorial sob o rótulo alinhada aos tokens Vanilla/Roasted
+      drawRoundedPill(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+      ctx.fillStyle = isSelected
+        ? theme.pillSelectedBg
+        : isHovered
+        ? theme.pillHoverBg
+        : theme.pillBg;
+      ctx.fill();
+
+      ctx.strokeStyle = isSelected || isHovered ? theme.primary : theme.pillBorder;
+      ctx.lineWidth = (isSelected || isHovered ? 1.25 : 0.9) / k;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isSelected
+        ? theme.pillSelectedText
+        : isHovered
+        ? theme.pillHoverText
+        : theme.pillText;
+      ctx.fillText(node.label, pos.x, pillY + pillH / 2);
+      ctx.restore();
+    }
+
     ctx.restore();
 
-    // Se continuar simulando ou animando, requisita próximo frame; senão, dorme (0% CPU)
     if (isSimulating) {
-      rafIdRef.current = requestAnimationFrame(renderLoop);
+      if (renderLoopRef.current) {
+        rafIdRef.current = requestAnimationFrame(renderLoopRef.current);
+      }
     } else {
       isDirtyRef.current = false;
       rafIdRef.current = null;
@@ -681,19 +1141,17 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     activeTag,
   ]);
 
-  /**
-   * Função executada pelo RAF
-   */
   const renderLoop = useCallback(() => {
     rafIdRef.current = null;
-    if (isDirtyRef.current || simEnergyRef.current > 0.005) {
+    if (isDirtyRef.current || simEnergyRef.current > 0.004) {
       render();
     }
   }, [render]);
 
-  /**
-   * Redimensionamento com DPR/Retina e sincronização de tamanho
-   */
+  useEffect(() => {
+    renderLoopRef.current = renderLoop;
+  }, [renderLoop]);
+
   useEffect(() => {
     const handleResize = () => {
       const container = containerRef.current;
@@ -712,7 +1170,7 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       if (ctx) {
         ctx.scale(dpr, dpr);
       }
-      markDirty();
+      fitCameraToNodes();
     };
 
     handleResize();
@@ -728,11 +1186,8 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
         rafIdRef.current = null;
       }
     };
-  }, [markDirty]);
+  }, [fitCameraToNodes]);
 
-  /**
-   * Converte coordenadas de tela para espaço do mundo do grafo
-   */
   const screenToWorld = useCallback((screenX, screenY) => {
     const { x: camX, y: camY, k } = cameraRef.current;
     return {
@@ -741,9 +1196,6 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     };
   }, []);
 
-  /**
-   * Encontra nó sob a coordenada de tela
-   */
   const findNodeAt = useCallback(
     (screenX, screenY) => {
       const world = screenToWorld(screenX, screenY);
@@ -754,7 +1206,7 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
         const node = normalizedNodes[i];
         const pos = layout.get(node.id);
         if (pos) {
-          const hitRadius = Math.max(12, pos.radius + 6 / k);
+          const hitRadius = Math.max(14, pos.radius + 7 / k);
           const dist = Math.hypot(pos.x - world.x, pos.y - world.y);
           if (dist <= hitRadius) {
             return node;
@@ -766,9 +1218,6 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     [screenToWorld, normalizedNodes]
   );
 
-  /**
-   * Eventos de Mouse e Câmera
-   */
   const handleMouseDown = useCallback(
     (e) => {
       const rect = canvasRef.current?.getBoundingClientRect();
@@ -812,30 +1261,27 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
 
       if (interaction.isDragging) {
         if (interaction.dragMode === 'pan') {
-          // Pan na câmera
           cameraRef.current.x += dx;
           cameraRef.current.y += dy;
           markDirty();
         } else if (interaction.dragMode === 'node' && interaction.draggedNodeId) {
-          // Arrasto físico de um nó
           const pos = layoutNodesRef.current.get(interaction.draggedNodeId);
           if (pos) {
             pos.x += dx / cameraRef.current.k;
             pos.y += dy / cameraRef.current.k;
             pos.vx = 0;
             pos.vy = 0;
-            simEnergyRef.current = Math.max(simEnergyRef.current, 0.4);
+            simEnergyRef.current = Math.max(simEnergyRef.current, 0.35);
             markDirty();
           }
         }
       } else {
-        // Hover sobre nó
         const hitNode = findNodeAt(mouseX, mouseY);
         const newHoveredId = hitNode ? hitNode.id : null;
         if (newHoveredId !== interaction.hoveredNodeId) {
           interaction.hoveredNodeId = newHoveredId;
           if (canvasRef.current) {
-            canvasRef.current.style.cursor = hitNode ? 'pointer' : 'default';
+            canvasRef.current.style.cursor = hitNode ? 'pointer' : 'grab';
           }
           markDirty();
         }
@@ -849,22 +1295,17 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       const rect = canvasRef.current?.getBoundingClientRect();
       const interaction = interactionRef.current;
 
-      if (rect) {
+      if (rect && interaction.isDragging) {
         const mouseX = e.clientX - rect.left;
         const mouseY = e.clientY - rect.top;
         const distDragged = Math.hypot(mouseX - interaction.startX, mouseY - interaction.startY);
 
-        // Se moveu menos que 4 pixels, considera clique
         if (distDragged < 4) {
           const hitNode = findNodeAt(mouseX, mouseY);
           if (hitNode) {
-            if (onSelectNode) {
-              onSelectNode(hitNode.original || hitNode);
-            }
+            onSelectNode?.(hitNode.original || hitNode);
           } else {
-            if (onSelectNode) {
-              onSelectNode(null);
-            }
+            onSelectNode?.(null);
           }
         }
       }
@@ -892,7 +1333,7 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       };
 
       const zoomFactor = Math.exp(-e.deltaY * 0.0018);
-      const nextK = Math.max(0.18, Math.min(3.8, cam.k * zoomFactor));
+      const nextK = Math.max(0.25, Math.min(3.8, cam.k * zoomFactor));
 
       cam.x = mouseX - worldBefore.x * nextK;
       cam.y = mouseY - worldBefore.y * nextK;
@@ -906,7 +1347,7 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full flex-1 overflow-hidden select-none bg-[#0c0e14] ${className}`}
+      className={`relative w-full h-full flex-1 overflow-hidden select-none bg-nx-depth ${className}`}
     >
       <canvas
         ref={canvasRef}
@@ -915,18 +1356,18 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
         onWheel={handleWheel}
-        className="w-full h-full block cursor-default"
+        className="w-full h-full block cursor-grab active:cursor-grabbing"
       />
       {normalizedNodes.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center pointer-events-none">
-          <div className="w-14 h-14 rounded-2xl bg-[#171b26]/90 border border-amber-500/30 flex items-center justify-center mb-3 text-amber-400">
+          <div className="w-14 h-14 rounded-2xl bg-nx-surface/95 border border-nx-border flex items-center justify-center mb-3 text-[var(--nx-primary)] shadow-sm">
             <Sparkles size={24} />
           </div>
-          <h3 className="text-sm font-bold text-amber-400 mb-1 font-display">
+          <h3 className="text-sm font-bold text-nx-bright mb-1 font-display">
             Nenhum nó no campo de visão estelar
           </h3>
           <p className="text-xs text-nx-dim max-w-sm">
-            Crie notas no Vault ou conecte conceitos usando [[WikiLinks]] para expandir seu cosmos.
+            Crie notas no Vault ou conecte conceitos usando [[WikiLinks]] para expandir seu atlas.
           </p>
         </div>
       )}

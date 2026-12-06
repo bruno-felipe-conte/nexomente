@@ -28,6 +28,7 @@
       "implementacao": [
         "app/src/lib/db/wasmEngine.js",
         "app/src/infra/db/DatabaseAdapter.js",
+        "app/src/lib/db/philosophySeed.js",
         "app/src/lib/db/repositories/tagsQueueRepo.js"
       ],
       "usado_por": [
@@ -343,11 +344,11 @@
     },
     {
       "id": "poemas-dojo-voice",
-      "nome": "Biblioteca Poética - Estúdio de Recitação & Oratória com IA de Voz",
+      "nome": "Biblioteca Poética - Estúdio de Recitação & Oratória com Motor Híbrido de Voz",
       "arquivo": "app/src/components/poemas/PoemaRecitacao.jsx",
       "linha": 67,
-      "fluxo": "Clique em Iniciar Microfone -> useVosk (singleton WASM com downsampling nativo a 16kHz + telemetria RMS audioLevel) transcreve fala em tempo real -> partialresult pinta verde e result consolida acertos sem corromper ponteiro -> transição de versos usa retrieveFinalResult sem reiniciar WASM -> conclusão chama onFinish e concede XP ao jogador",
-      "usa": ["db-store", "tamagotchi-engine"],
+      "fluxo": "Seleção de microfone padrão/manual + alternância automática Web Speech (pt-BR) ↔ Vosk Offline WASM 16kHz com prepareAudioFrameForASR -> alinharTranscricaoVerso (lookahead, fusão de palavras compostas e tolerância para artigos engolidos) -> partialresult marca em tempo real e result consolida ponteiroRef -> ao atingir 100% de acertos no verso avança automaticamente para a próxima frase -> conclusão credita +25 XP",
+      "usa": ["db-store", "tamagotchi-engine", "audio-decoder-engine"],
       "afeta": ["Poemas", "TamagotchiWidget"]
     },
     {
