@@ -18,15 +18,17 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: Mapa Check
+        run: npm run mapa:check
+
       - name: Lint
-        run: npx eslint app/src/ --max-warnings 0 || true
-        # "|| true" enquanto há warnings legados — remover após Fase 3 completa
+        run: npx eslint app/src/ electron/ --max-warnings 0
 
       - name: Test
         run: npm run test:run

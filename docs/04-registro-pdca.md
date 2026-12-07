@@ -22,6 +22,15 @@
 | `E13` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e13-fechada` (relatório: `docs/retro/etapa-13.md`) |
 | `E14` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e14-fechada` (relatório: `docs/retro/etapa-14.md`) |
 | `E15` | P → D → C → A | 2026-12-06 | ✅ Concluída | `e15-fechada` (relatório: `docs/retro/etapa-15.md`) |
+| `Release v1.1.0` | `/release` (Pré-voo) | 2026-12-07 | ⏳ Aguardando aprovação | Tag local `v1.1.0` + `docs/release-v1.1.0.md` (push pendente de `"aprovado"`) |
+
+## Evidências de Pré-voo — `Release v1.1.0` (2026-12-07)
+- `npm run mapa:check`: exit code 0 — `89` arquivos e `18` canais IPC `100%` sincronizados.
+- `npx eslint app/src/ electron/ --max-warnings 0`: exit code 0 — `0` erros e `0` warnings.
+- `node --check` (`electron/main.js`, `electron/preload.js`, `electron/logger.js`, `electron/ipc/*.js`): exit code 0 (`NODE_CHECK_OK`).
+- `CI=true npx vitest run app/src/test/preloadContract.test.js app/src/test/i18nParity.test.js app/src/test/smoke.test.jsx --maxWorkers=2`: exit code 0 — `3 passed (3)` / `19 passed (19)` em `244.66s`.
+- `npx vite build`: exit code 0 (`2m`) — `dist/assets/index-Dlb2ZHAb.js` = `335.89 kB` (`gzip: 109.29 kB`), `0` ocorrências de `INEFFECTIVE_DYNAMIC_IMPORT`.
+- `npm audit --omit=dev --audit-level=high`: `16` vulnerabilidades registradas como `BUR-25` para `E16` (não-bloqueante; lockfile preservado da `e15-fechada`).
 
 ## Evidências de Check — `E15` (2026-12-06)
 - `npm run mapa:check`: 89 arquivos e 18 canais IPC 100% sincronizados.

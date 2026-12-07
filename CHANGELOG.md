@@ -5,7 +5,35 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
-## [Unreleased] — Sprint de Profissionalização (Abril 2026)
+## [Unreleased]
+
+---
+
+## [1.1.0] — 2026-12-07
+
+### ✅ Adicionado
+- **Central Global de Erros & Diagnóstico Exportável (`E14`, `ADR-0011`):** `errorCenter`, `errorSanitizer` e `errorExport` no Renderer, persistência independente do SQLite (`localStorage` + `<userData>/diagnostics/errors.jsonl` com rotação `.bak.jsonl`), painel `DiagnosticsSettings` em **Configurações → Avançado** com filtros, busca, exportação JSON (`schemaVersion: 1.0.0`), relatório Markdown (`.md`) e cópia em 1 clique.
+- **Persistência Desktop Atômica (`E11`, `ADR-0008`):** canais `vault:load`, `vault:save` e `vault:purge` gravando `nexomente-vault.sqlite` em `userData` via escrita atômica (`.tmp` + `renameSync`), rotação `.bak1..3`, migração aditiva de IndexedDB/`localStorage` e backup/restore ≥ 10 MB sem depender do `localStorage`.
+- **Streaming IPC Seguro (`E11`):** `electronAPI.on(channel, cb)` restrito por allowlist estrita (`ai:stream:*`) com função de cleanup.
+- **Configurações Básicas Limpas & Modo Foco Avançado (`Ciclo 10`, `ADR-0007`):** visão diária enxuta com entrada imersiva no Avançado controlada por feature flag (`FEATURE_ADVANCED_FOCUS_MODE`) e modal de apresentação da **Kora** na Sidebar (`E10.1`).
+- **Copiloto Neural, Grafo & Dojo (`Ciclos 7–8`, `e131054`):** respostas extensas em balões vinculados (`Parte X/Y`), consolidação do seed filosófico, decodificador/áudio Vosk e Grafo Cósmico.
+- **Internacionalização 100% (`E12` + `E15`):** `851` chaves por idioma (`pt-BR`, `en-US`, `es-ES`) em `app/src/lib/i18n.js` com 100% de paridade validada por teste automatizado e inspeção ao vivo no navegador.
+
+### 🔒 Segurança (`E12`, `ADR-0009`)
+- `sandbox: true` ativado no Electron, `setWindowOpenHandler` seguro e guarda `will-navigate` contra origens externas.
+- CSP endurecida: remoção de `unpkg.com`, Google Fonts e `'unsafe-eval'`, adotando `'wasm-unsafe-eval'` e `connect-src` `https:`.
+- Criptografia AES-GCM (`enc:v1:`) para API keys no `localStorage` via `secureStorage` com migração automática.
+- Allowlists e validação de entrada em `config:get/set`, `app:getPath` e confinamento de diretórios em `resolveEmbeddedModelPath`.
+- Redação determinística de segredos, tokens Bearer e caminhos de usuário nos relatórios diagnósticos (`E14`).
+
+### 🔧 Modificado & Otimizado (`E13` + `E15`, `ADR-0010`)
+- Remoção de páginas legadas (`AIChat`, `Study`, `Gerador`, `Statistics`), código morto, `better-sqlite3` legado e dependências não utilizadas.
+- Bundle inicial `dist/assets/index-*.js` reduzido de `809,52 kB` para `335,89 kB` (`109,29 kB` gzip; meta `< 600 kB`) via `manualChunks` + lazy loading de `AICopilotDrawer`/`LevelUpOverlay` e `0` avisos `INEFFECTIVE_DYNAMIC_IMPORT`.
+- Qualidade zerada: `0` erros e `0` warnings no ESLint (`app/src/` e `electron/`), `55/55` suítes / `504/504` testes Vitest com `0` avisos `act(...)`, `89` arquivos e `18` canais IPC 100% sincronizados em `docs/MAPA.md`.
+
+---
+
+## [0.2.0] — Sprint de Profissionalização (Histórico — Abril 2026)
 
 ### ✅ Adicionado
 
