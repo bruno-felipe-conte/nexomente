@@ -679,7 +679,7 @@ export default function Graph() {
           <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
             {/* Esquerda: Motor + Agrupamentos */}
             <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-              <div className="flex items-center bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl p-0.5 shadow-sm">
+              <div className="flex items-center bg-nx-surface border border-nx-border rounded-xl p-0.5 shadow-sm">
                 <button
                   type="button"
                   onClick={() => handleToggleEngine('cosmic')}
@@ -708,7 +708,7 @@ export default function Graph() {
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl px-1.5 py-1 shadow-sm max-w-full overflow-x-auto scrollbar-none">
+              <div className="flex flex-wrap items-center gap-1 bg-nx-surface border border-nx-border rounded-xl px-1.5 py-1 shadow-sm max-w-full overflow-x-auto scrollbar-none">
                 <button
                   type="button"
                   onClick={() => setClusterAtivo('todos')}
@@ -746,7 +746,7 @@ export default function Graph() {
                   placeholder="Buscar nó..."
                   value={buscaNo}
                   onChange={(e) => handleBuscarNo(e.target.value)}
-                  className="pl-7 pr-2.5 py-1.5 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl text-[11px] text-nx-bright placeholder:text-nx-dim focus:outline-none focus:border-[var(--nx-primary)] w-32 md:w-44 shadow-sm"
+                  className="pl-7 pr-2.5 py-1.5 bg-nx-surface border border-nx-border rounded-xl text-[11px] text-nx-bright placeholder:text-nx-dim focus:outline-none focus:border-[var(--nx-primary)] w-32 md:w-44 shadow-sm"
                 />
               </div>
 
@@ -755,7 +755,7 @@ export default function Graph() {
                   value={layout}
                   onChange={(e) => setLayout(e.target.value)}
                   aria-label="Layout do grafo"
-                  className="px-2.5 py-1.5 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl text-[11px] text-nx-bright focus:outline-none focus:border-[var(--nx-primary)] cursor-pointer shadow-sm"
+                  className="px-2.5 py-1.5 bg-nx-surface border border-nx-border rounded-xl text-[11px] text-nx-bright focus:outline-none focus:border-[var(--nx-primary)] cursor-pointer shadow-sm"
                 >
                   <option value="cose">COSE (Força)</option>
                   <option value="circle">Círculo</option>
@@ -765,7 +765,7 @@ export default function Graph() {
                 </select>
               )}
 
-              <div className="hidden md:flex items-center gap-1 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl px-2 py-1 shadow-sm">
+              <div className="hidden md:flex items-center gap-1 bg-nx-surface border border-nx-border rounded-xl px-2 py-1 shadow-sm">
                 <Filter size={11} className="text-nx-dim mr-0.5" />
                 {Object.keys(filtros).map((tipo) => (
                   <button
@@ -845,7 +845,7 @@ export default function Graph() {
           )}
 
           {/* Ilha Inferior Esquerda: Telemetria Discreta */}
-          <div className="absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-xl bg-nx-surface/92 backdrop-blur-md border border-nx-border text-[11px] font-mono text-nx-dim shadow-sm pointer-events-none flex items-center gap-2">
+          <div className="absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-xl bg-nx-surface border border-nx-border text-[11px] font-mono text-nx-dim shadow-sm pointer-events-none flex items-center gap-2">
             <span className="text-nx-bright font-semibold">
               {totalNotas} nós • {totalArestas} conexões
             </span>
@@ -856,7 +856,7 @@ export default function Graph() {
           </div>
 
           {/* Ilha Inferior Direita: Controles de Zoom */}
-          <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-nx-surface/92 backdrop-blur-md border border-nx-border rounded-xl p-1 shadow-sm">
+          <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-nx-surface border border-nx-border rounded-xl p-1 shadow-sm">
             <button
               type="button"
               onClick={zoomIn}

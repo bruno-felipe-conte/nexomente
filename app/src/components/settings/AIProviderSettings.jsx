@@ -9,9 +9,10 @@ import AIPerformancePanel from '../ai/AIPerformancePanel';
 import { httpProvider } from '../../lib/ai/httpProvider';
 import { setActiveProvider } from '../../lib/ai/aiProvider';
 import { getSecretSync, hydrateSecret, setSecret } from '../../lib/storage/secureStorage';
+import { useTranslation } from '../../lib/i18n';
 
 const PRESET_OPTIONS = [
-  { id: 'gemini', label: '✨ Google Gemini', badge: 'Recomendado' },
+  { id: 'gemini', label: '✨ Google Gemini', badgeKey: 'settings.ai.recommended', badge: 'Recomendado' },
   { id: 'openrouter', label: '🚀 OpenRouter' },
   { id: 'groq', label: '⚡ Groq' },
   { id: 'ollama', label: '🦙 Ollama' },
@@ -19,6 +20,7 @@ const PRESET_OPTIONS = [
 ];
 
 export default function AIProviderSettings() {
+  const { t } = useTranslation();
   const [embeddedPath, setEmbeddedPath] = useState(
     () => localStorage.getItem('nexomente_embedded_path') || ''
   );
@@ -60,7 +62,11 @@ export default function AIProviderSettings() {
   const handleProviderChange = (mode) => {
     setAiProviderMode(mode);
     setActiveProvider(mode);
-    toast.success(`Provedor ativo alterado para ${mode === 'embedded' ? 'Motor Interno (GGUF)' : 'Provedores Externos / Nuvem (HTTP)'}`);
+    toast.success(t('settings.ai.providerChanged', 'Provedor ativo alterado para {mode}', {
+      mode: mode === 'embedded'
+        ? t('settings.ai.modeLocalLabel', 'Motor Interno (GGUF)')
+        : t('settings.ai.modeHttpLabel', 'Provedores Externos / Nuvem (HTTP)'),
+    }));
   };
 
   const handleSaveHttpConfig = async () => {
@@ -75,7 +81,7 @@ export default function AIProviderSettings() {
     setAiProviderMode('http');
     setActiveProvider('http');
 
-    toast.success('Provedor Externo salvo e ativado como motor de IA principal!');
+    toast.success(t('settings.ai.httpSaved', 'Provedor Externo salvo e ativado como motor de IA principal!'));
   };
 
   const handleTestConnection = async () => {
@@ -91,14 +97,14 @@ export default function AIProviderSettings() {
       const res = await httpProvider.checkStatus();
       setConnectionStatus(res);
       if (res.status === 'online') {
-        toast.success(`Conexão estabelecida com sucesso! (${res.models?.length || 0} modelos detectados)`);
+        toast.success(t('settings.ai.connOk', 'Conexão estabelecida com sucesso! ({count} modelos detectados)', { count: res.models?.length || 0 }));
       } else {
-        toast.error(`Falha ao conectar: ${res.error || 'Servidor inacessível'}`);
+        toast.error(t('settings.ai.connFail', 'Falha ao conectar: {error}', { error: res.error || t('settings.ai.serverUnreachable', 'Servidor inacessível') }));
       }
     } catch (err) {
       const errObj = { status: 'offline', error: err.message || 'Erro desconhecido' };
       setConnectionStatus(errObj);
-      toast.error(`Erro ao testar conexão: ${err.message}`);
+      toast.error(t('settings.ai.connErr', 'Erro ao testar conexão: {error}', { error: err.message }));
     } finally {
       setTestingConnection(false);
     }
@@ -111,31 +117,31 @@ export default function AIProviderSettings() {
       setHttpModel('gemini-2.5-flash');
       setAiProviderMode('http');
       setActiveProvider('http');
-      toast('Preset Google Gemini selecionado e ativado! Cole sua chave e clique em Salvar.', { icon: '✨' });
+      toast(t('settings.ai.presetGemini', 'Preset Google Gemini selecionado e ativado! Cole sua chave e clique em Salvar.'), { icon: '✨' });
     } else if (preset === 'openrouter') {
       setHttpUrl('https://openrouter.ai/api/v1');
       setHttpModel('google/gemini-2.5-flash');
       setAiProviderMode('http');
       setActiveProvider('http');
-      toast('Preset OpenRouter aplicado e ativado!', { icon: '🚀' });
+      toast(t('settings.ai.presetOpenRouter', 'Preset OpenRouter aplicado e ativado!'), { icon: '🚀' });
     } else if (preset === 'groq') {
       setHttpUrl('https://api.groq.com/openai/v1');
       setHttpModel('llama-3.3-70b-versatile');
       setAiProviderMode('http');
       setActiveProvider('http');
-      toast('Preset Groq aplicado e ativado!', { icon: '⚡' });
+      toast(t('settings.ai.presetGroq', 'Preset Groq aplicado e ativado!'), { icon: '⚡' });
     } else if (preset === 'ollama') {
       setHttpUrl('http://localhost:11434/v1');
       setHttpModel('llama3.2');
       setAiProviderMode('http');
       setActiveProvider('http');
-      toast('Preset Ollama aplicado e ativado!', { icon: '🦙' });
+      toast(t('settings.ai.presetOllama', 'Preset Ollama aplicado e ativado!'), { icon: '🦙' });
     } else if (preset === 'lmstudio') {
       setHttpUrl('http://localhost:1234/v1');
       setHttpModel('local-model');
       setAiProviderMode('http');
       setActiveProvider('http');
-      toast('Preset LM Studio aplicado e ativado!', { icon: '💻' });
+      toast(t('settings.ai.presetLmStudio', 'Preset LM Studio aplicado e ativado!'), { icon: '💻' });
     }
   };
 
@@ -150,25 +156,25 @@ export default function AIProviderSettings() {
     if (isGeminiKey && !trimmedUrl.includes('googleapis')) {
       return {
         type: 'gemini',
-        message: 'A chave inserida (iniciada em AQ...) pertence ao Google Gemini, mas o endpoint atual não é do Gemini.',
-        actionText: 'Trocar para Google Gemini',
+        message: t('settings.ai.mismatchGemini', 'A chave inserida (iniciada em AQ...) pertence ao Google Gemini, mas o endpoint atual não é do Gemini.'),
+        actionText: t('settings.ai.mismatchGeminiBtn', 'Trocar para Google Gemini'),
         targetPreset: 'gemini'
       };
     }
     if (isGroqKey && !trimmedUrl.includes('groq')) {
       return {
         type: 'groq',
-        message: 'A chave inserida (iniciada em gsk_...) pertence à Groq, mas o endpoint atual não é da Groq.',
-        actionText: 'Trocar para Groq',
+        message: t('settings.ai.mismatchGroq', 'A chave inserida (iniciada em gsk_...) pertence à Groq, mas o endpoint atual não é da Groq.'),
+        actionText: t('settings.ai.mismatchGroqBtn', 'Trocar para Groq'),
         targetPreset: 'groq'
       };
     }
     return null;
-  }, [httpApiKey, httpUrl]);
+  }, [httpApiKey, httpUrl, t]);
 
   const handleSaveEmbeddedPath = () => {
     localStorage.setItem('nexomente_embedded_path', embeddedPath.trim());
-    toast.success('Configuração salva');
+    toast.success(t('settings.ai.pathSaved', 'Configuração salva'));
   };
 
   return (
@@ -176,10 +182,10 @@ export default function AIProviderSettings() {
       {/* Seletor de Provedor Ativo */}
       <div className="rounded-2xl p-5 bg-nx-depth/40 border border-nx-border space-y-4">
         <div className="flex flex-col gap-1">
-          <span className="text-[10px] font-bold text-nx-primary uppercase tracking-widest">Hub de Inteligência Artificial Híbrido</span>
-          <h4 className="text-base font-serif font-bold text-nx-bright">Provedor Ativo do Sistema</h4>
+          <span className="text-[10px] font-bold text-nx-primary uppercase tracking-widest">{t('settings.ai.hubTag', 'Hub de Inteligência Artificial Híbrido')}</span>
+          <h4 className="text-base font-serif font-bold text-nx-bright">{t('settings.ai.activeProviderTitle', 'Provedor Ativo do Sistema')}</h4>
           <p className="text-xs text-nx-dim">
-            Defina o motor primário para processar conversas no Copiloto, sugestão de tags e resumos cognitivos.
+            {t('settings.ai.activeProviderSub', 'Defina o motor primário para processar conversas no Copiloto, sugestão de tags e resumos cognitivos.')}
           </p>
         </div>
 
@@ -196,16 +202,16 @@ export default function AIProviderSettings() {
             <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-2.5">
                 <Cpu size={18} className={aiProviderMode === 'embedded' ? 'text-nx-primary' : 'text-nx-dim'} />
-                <span className="text-xs font-bold text-nx-bright">Motor Local Embutido</span>
+                <span className="text-xs font-bold text-nx-bright">{t('settings.ai.localTitle', 'Motor Local Embutido')}</span>
               </div>
               {aiProviderMode === 'embedded' && (
                 <span className="px-2 py-0.5 rounded-full bg-nx-primary text-white text-[9px] font-black uppercase tracking-wider">
-                  Ativo
+                  {t('settings.ai.activeBadge', 'Ativo')}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-nx-dim">
-              Gemma 4 / Llama GGUF 100% offline, soberano e executado direto no seu hardware.
+              {t('settings.ai.localDesc', 'Gemma 4 / Llama GGUF 100% offline, soberano e executado direto no seu hardware.')}
             </p>
           </button>
 
@@ -221,16 +227,16 @@ export default function AIProviderSettings() {
             <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-2.5">
                 <Cloud size={18} className={aiProviderMode === 'http' ? 'text-nx-primary' : 'text-nx-dim'} />
-                <span className="text-xs font-bold text-nx-bright">Provedor Externo &amp; Nuvem</span>
+                <span className="text-xs font-bold text-nx-bright">{t('settings.ai.httpTitle', 'Provedor Externo & Nuvem')}</span>
               </div>
               {aiProviderMode === 'http' && (
                 <span className="px-2 py-0.5 rounded-full bg-nx-primary text-white text-[9px] font-black uppercase tracking-wider">
-                  Ativo
+                  {t('settings.ai.activeBadge', 'Ativo')}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-nx-dim">
-              OpenRouter, Groq, OpenAI, Ollama ou LM Studio com fallback resiliente para o motor local.
+              {t('settings.ai.httpDesc', 'OpenRouter, Groq, OpenAI, Ollama ou LM Studio com fallback resiliente para o motor local.')}
             </p>
           </button>
         </div>
@@ -241,10 +247,10 @@ export default function AIProviderSettings() {
         <div className="flex flex-col gap-1">
           <h4 className="text-base font-serif font-bold text-nx-bright flex items-center gap-2">
             <Cloud size={18} className="text-nx-primary" />
-            DLC: Provedores Externos &amp; Nuvem
+            {t('settings.ai.dlcTitle', 'DLC: Provedores Externos & Nuvem')}
           </h4>
           <p className="text-xs text-nx-dim">
-            Conecte endpoints OpenAI-compatíveis (OpenRouter, Groq, OpenAI, Ollama, LM Studio). Em caso de indisponibilidade ou falha remota, o NexoMente ativa fallback automático para a LLM local offline sem travar a interface.
+            {t('settings.ai.dlcSub', 'Conecte endpoints OpenAI-compatíveis (OpenRouter, Groq, OpenAI, Ollama, LM Studio). Em caso de indisponibilidade ou falha remota, o NexoMente ativa fallback automático para a LLM local offline sem travar a interface.')}
           </p>
         </div>
 
@@ -252,7 +258,7 @@ export default function AIProviderSettings() {
           {/* Presets Rápidos */}
           <div className="space-y-2 pb-1">
             <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest flex items-center gap-1.5">
-              <Sparkles size={12} className="text-nx-primary" /> Presets Rápidos de Provedores
+              <Sparkles size={12} className="text-nx-primary" /> {t('settings.ai.presetsLabel', 'Presets Rápidos de Provedores')}
             </label>
             <div className="flex flex-wrap gap-2">
               {PRESET_OPTIONS.map((item) => {
@@ -277,7 +283,7 @@ export default function AIProviderSettings() {
                             : 'bg-nx-primary-bg text-nx-primary border border-nx-primary/30'
                         }`}
                       >
-                        {item.badge}
+                        {item.badgeKey ? t(item.badgeKey, item.badge) : item.badge}
                       </span>
                     )}
                     {isSelected && (
@@ -292,7 +298,7 @@ export default function AIProviderSettings() {
           {/* URL Base */}
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest flex items-center gap-1.5">
-              <Server size={12} className="text-nx-primary" /> URL Base da API (Endpoint HTTP)
+              <Server size={12} className="text-nx-primary" /> {t('settings.ai.baseUrlLabel', 'URL Base da API (Endpoint HTTP)')}
             </label>
             <input
               type="text"
@@ -309,22 +315,22 @@ export default function AIProviderSettings() {
           {/* Chave de API (Bearer Token) */}
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest">
-              Chave de API (Authorization: Bearer)
+              {t('settings.ai.apiKeyLabel', 'Chave de API (Authorization: Bearer)')}
             </label>
             <div className="relative">
               <input
                 type={showApiKey ? 'text' : 'password'}
                 value={httpApiKey}
                 onChange={(e) => setHttpApiKey(e.target.value)}
-                placeholder="sk-or-v1-... (deixe em branco para servidores locais sem autenticação)"
+                placeholder={t('settings.ai.apiKeyPlaceholder', 'sk-or-v1-... (deixe em branco para servidores locais sem autenticação)')}
                 className="w-full bg-nx-surface border border-nx-border rounded-xl px-4 py-2.5 pr-10 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowApiKey((v) => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-nx-dim hover:text-nx-bright transition-colors cursor-pointer"
-                title={showApiKey ? 'Ocultar chave de API' : 'Exibir chave de API'}
-                aria-label={showApiKey ? 'Ocultar chave de API' : 'Exibir chave de API'}
+                title={showApiKey ? t('settings.ai.hideKey', 'Ocultar chave de API') : t('settings.ai.showKey', 'Exibir chave de API')}
+                aria-label={showApiKey ? t('settings.ai.hideKey', 'Ocultar chave de API') : t('settings.ai.showKey', 'Exibir chave de API')}
               >
                 {showApiKey ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -351,17 +357,17 @@ export default function AIProviderSettings() {
           {/* Identificador do Modelo */}
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold text-nx-dim uppercase tracking-widest">
-              Identificador do Modelo (Model ID)
+              {t('settings.ai.modelIdLabel', 'Identificador do Modelo (Model ID)')}
             </label>
             <input
               type="text"
               value={httpModel}
               onChange={(e) => setHttpModel(e.target.value)}
-              placeholder="ex: anthropic/claude-3.5-sonnet, meta-llama/llama-3.3-70b-instruct, gpt-4o"
+              placeholder={t('settings.ai.modelIdPlaceholder', 'ex: anthropic/claude-3.5-sonnet, meta-llama/llama-3.3-70b-instruct, gpt-4o')}
               className="w-full bg-nx-surface border border-nx-border rounded-xl px-4 py-2.5 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
             />
             <p className="text-[10px] text-nx-dim">
-              Identificador enviado no payload <code>model</code> na rota <code>/chat/completions</code>.
+              {t('settings.ai.modelIdHintStart', 'Identificador enviado no payload')} <code>model</code> {t('settings.ai.modelIdHintMid', 'na rota')} <code>/chat/completions</code>.
             </p>
           </div>
 
@@ -376,11 +382,11 @@ export default function AIProviderSettings() {
               >
                 {testingConnection ? (
                   <>
-                    <Loader2 size={14} className="animate-spin text-nx-primary" /> Testando...
+                    <Loader2 size={14} className="animate-spin text-nx-primary" /> {t('settings.ai.testing', 'Testando...')}
                   </>
                 ) : (
                   <>
-                    <Server size={14} /> Testar Conexão
+                    <Server size={14} /> {t('settings.ai.testConn', 'Testar Conexão')}
                   </>
                 )}
               </button>
@@ -390,7 +396,7 @@ export default function AIProviderSettings() {
                 onClick={handleSaveHttpConfig}
                 className="px-5 py-2.5 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer"
               >
-                Salvar Configurações
+                {t('settings.ai.saveConfig', 'Salvar Configurações')}
               </button>
             </div>
 
@@ -399,12 +405,12 @@ export default function AIProviderSettings() {
                 {connectionStatus.status === 'online' ? (
                   <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-nx-success-bg border border-nx-success/30 text-nx-success text-xs font-medium">
                     <CheckCircle2 size={14} />
-                    <span>Online ({connectionStatus.models?.length || 0} modelos)</span>
+                    <span>{t('settings.ai.onlineModels', 'Online ({count} modelos)', { count: connectionStatus.models?.length || 0 })}</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-nx-error-bg border border-nx-error/30 text-nx-error text-xs font-medium">
                     <XCircle size={14} />
-                    <span>{connectionStatus.error || 'Offline'}</span>
+                    <span>{connectionStatus.error || t('settings.ai.offlineLabel', 'Offline')}</span>
                   </div>
                 )}
               </div>
@@ -419,10 +425,10 @@ export default function AIProviderSettings() {
           <div className="flex flex-col gap-1">
             <h4 className="text-base font-serif font-bold text-nx-bright flex items-center gap-2">
               <Sparkles size={18} className="text-nx-primary" />
-              Motor de Inteligência Interno (Offline)
+              {t('settings.ai.internalTitle', 'Motor de Inteligência Interno (Offline)')}
             </h4>
             <p className="text-xs text-nx-dim">
-              Inferência neural nativa e 100% privada com aceleração por GPU via GGUF (node-llama-cpp).
+              {t('settings.ai.internalSub', 'Inferência neural nativa e 100% privada com aceleração por GPU via GGUF (node-llama-cpp).')}
             </p>
           </div>
 
@@ -431,22 +437,22 @@ export default function AIProviderSettings() {
               <Cpu size={20} />
             </div>
             <div>
-              <p className="text-sm font-bold text-nx-bright">LLM Local Embutida (Gemma 4 / Llama 3.2)</p>
-              <p className="text-xs text-nx-dim mt-0.5">Execução direta em hardware local sem envio de dados para a nuvem.</p>
+              <p className="text-sm font-bold text-nx-bright">{t('settings.ai.internalCardTitle', 'LLM Local Embutida (Gemma 4 / Llama 3.2)')}</p>
+              <p className="text-xs text-nx-dim mt-0.5">{t('settings.ai.internalCardSub', 'Execução direta em hardware local sem envio de dados para a nuvem.')}</p>
             </div>
           </div>
 
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-4 bg-nx-surface border border-nx-border rounded-2xl space-y-3">
             <div className="flex items-center gap-2 text-nx-bright">
               <Sparkles size={14} className="text-nx-primary" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Caminho do Modelo GGUF Interno</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest">{t('settings.ai.ggufPathLabel', 'Caminho do Modelo GGUF Interno')}</span>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={embeddedPath}
                 onChange={(e) => setEmbeddedPath(e.target.value)}
-                placeholder="Caminho da pasta ou arquivo .gguf..."
+                placeholder={t('settings.ai.ggufPathPlaceholder', 'Caminho da pasta ou arquivo .gguf...')}
                 className="flex-1 bg-nx-depth border border-nx-border rounded-xl px-4 py-2 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
               <button
@@ -454,7 +460,7 @@ export default function AIProviderSettings() {
                 onClick={handleSaveEmbeddedPath}
                 className="px-5 py-2 bg-nx-primary text-white rounded-xl font-bold text-xs hover:bg-nx-primary-hover transition-all cursor-pointer"
               >
-                Salvar Caminho
+                {t('settings.ai.savePath', 'Salvar Caminho')}
               </button>
             </div>
           </motion.div>

@@ -3,6 +3,7 @@ import {
   FileText, BookOpen, Lightbulb,
   Calendar, Bookmark, BookMarked, Plus
 } from 'lucide-react';
+import { useTranslation } from '../../lib/i18n';
 
 const tipoIcons = {
   pasta_raiz: BookOpen,
@@ -22,14 +23,15 @@ export default function BibliotecaPanel({
   onSelectCategoria,
   onCriarPasta
 }) {
+  const { t } = useTranslation();
   const categorias = [
-    { id: 'pasta_raiz', nome: 'Todas', tipo: 'pasta_raiz' },
-    { id: 'inbox', nome: 'Inbox', tipo: 'inbox' },
-    { id: 'livro', nome: 'Livros', tipo: 'livro' },
-    { id: 'projeto', nome: 'Projetos', tipo: 'projeto' },
-    { id: 'ideia', nome: 'Ideias', tipo: 'ideia' },
-    { id: 'estudo', nome: 'Estudo', tipo: 'estudo' },
-    { id: 'biblia', nome: 'Bíblia', tipo: 'biblia' },
+    { id: 'pasta_raiz', nome: t('editor.lib.cat.all', 'Todas'), tipo: 'pasta_raiz' },
+    { id: 'inbox', nome: t('editor.lib.cat.inbox', 'Inbox'), tipo: 'inbox' },
+    { id: 'livro', nome: t('editor.lib.cat.books', 'Livros'), tipo: 'livro' },
+    { id: 'projeto', nome: t('editor.lib.cat.projects', 'Projetos'), tipo: 'projeto' },
+    { id: 'ideia', nome: t('editor.lib.cat.ideas', 'Ideias'), tipo: 'ideia' },
+    { id: 'estudo', nome: t('editor.lib.cat.study', 'Estudo'), tipo: 'estudo' },
+    { id: 'biblia', nome: t('editor.lib.cat.bible', 'Bíblia'), tipo: 'biblia' },
   ];
 
   const notasPorCategoria = (catId) => {
@@ -46,11 +48,11 @@ export default function BibliotecaPanel({
   return (
     <div className="flex flex-col h-full pt-6 bg-bg-secondary/20">
       <div className="px-5 mb-6 flex items-center justify-between">
-        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-text-lo/40">Bibliotecas</span>
+        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-text-lo/40">{t('editor.lib.title', 'Bibliotecas')}</span>
         <button
           onClick={onCriarPasta}
-          title="Nova nota nesta categoria"
-          aria-label="Nova nota nesta categoria"
+          title={t('editor.lib.newNoteTitle', 'Nova nota nesta categoria')}
+          aria-label={t('editor.lib.newNoteTitle', 'Nova nota nesta categoria')}
           className="p-1 text-text-lo/40 hover:text-accent-main transition-colors cursor-pointer"
         >
           <Plus size={12} />

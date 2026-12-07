@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import React from 'react';
 import MiniTimerWidget from '../components/study/MiniTimerWidget';
 import { useStudyTimerStore } from '../store/useStudyTimerStore';
@@ -22,6 +22,7 @@ describe('Validação Comportamental de Tela (Timer Global, Flashcards, Notas)',
   });
 
   afterEach(() => {
+    cleanup();
     useStudyTimerStore.getState().abandonarSessao?.();
     vi.useRealTimers();
   });

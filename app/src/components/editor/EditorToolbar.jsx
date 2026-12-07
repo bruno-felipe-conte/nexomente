@@ -4,6 +4,7 @@ import {
   List, ListOrdered, ListChecks, Quote, Minus, Highlighter, Sigma,
   Undo, Redo, Link
 } from 'lucide-react';
+import { useTranslation } from '../../lib/i18n';
 
 function ToolbarButton({ onClick, active, disabled, title, children }) {
   return (
@@ -38,6 +39,7 @@ function Divider() {
 }
 
 export default function EditorToolbar({ editor }) {
+  const { t } = useTranslation();
   if (!editor) return null;
 
   return (
@@ -45,14 +47,14 @@ export default function EditorToolbar({ editor }) {
       <ToolbarButton
         onClick={() => editor.chain().focus().undo().run()}
         disabled={!editor.can().undo()}
-        title="Desfazer (Ctrl+Z)"
+        title={t('editor.toolbar.undo', 'Desfazer (Ctrl+Z)')}
       >
         <Undo size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().redo().run()}
         disabled={!editor.can().redo()}
-        title="Refazer (Ctrl+Y)"
+        title={t('editor.toolbar.redo', 'Refazer (Ctrl+Y)')}
       >
         <Redo size={14} />
       </ToolbarButton>
@@ -62,42 +64,42 @@ export default function EditorToolbar({ editor }) {
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBold().run()}
         active={editor.isActive('bold')}
-        title="Negrito (Ctrl+B)"
+        title={t('editor.toolbar.bold', 'Negrito (Ctrl+B)')}
       >
         <Bold size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleItalic().run()}
         active={editor.isActive('italic')}
-        title="Itálico (Ctrl+I)"
+        title={t('editor.toolbar.italic', 'Itálico (Ctrl+I)')}
       >
         <Italic size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleUnderline().run()}
         active={editor.isActive('underline')}
-        title="Sublinhado (Ctrl+U)"
+        title={t('editor.toolbar.underline', 'Sublinhado (Ctrl+U)')}
       >
         <Underline size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleStrike().run()}
         active={editor.isActive('strike')}
-        title="Tachado"
+        title={t('editor.toolbar.strike', 'Tachado')}
       >
         <Strikethrough size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleHighlight().run()}
         active={editor.isActive('highlight')}
-        title="Marcar texto"
+        title={t('editor.toolbar.highlight', 'Marcar texto')}
       >
         <Highlighter size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleCode().run()}
         active={editor.isActive('code')}
-        title="Código inline"
+        title={t('editor.toolbar.code', 'Código inline')}
       >
         <Code size={14} />
       </ToolbarButton>
@@ -107,21 +109,21 @@ export default function EditorToolbar({ editor }) {
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
         active={editor.isActive('heading', { level: 1 })}
-        title="Título 1"
+        title={t('editor.toolbar.h1', 'Título 1')}
       >
         <Heading1 size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
         active={editor.isActive('heading', { level: 2 })}
-        title="Título 2"
+        title={t('editor.toolbar.h2', 'Título 2')}
       >
         <Heading2 size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
         active={editor.isActive('heading', { level: 3 })}
-        title="Título 3"
+        title={t('editor.toolbar.h3', 'Título 3')}
       >
         <Heading3 size={14} />
       </ToolbarButton>
@@ -131,21 +133,21 @@ export default function EditorToolbar({ editor }) {
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         active={editor.isActive('bulletList')}
-        title="Lista com pontos"
+        title={t('editor.toolbar.bulletList', 'Lista com pontos')}
       >
         <List size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         active={editor.isActive('orderedList')}
-        title="Lista numerada"
+        title={t('editor.toolbar.orderedList', 'Lista numerada')}
       >
         <ListOrdered size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleTaskList().run()}
         active={editor.isActive('taskList')}
-        title="Lista de tarefas"
+        title={t('editor.toolbar.taskList', 'Lista de tarefas')}
       >
         <ListChecks size={14} />
       </ToolbarButton>
@@ -155,31 +157,31 @@ export default function EditorToolbar({ editor }) {
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBlockquote().run()}
         active={editor.isActive('blockquote')}
-        title="Citação"
+        title={t('editor.toolbar.quote', 'Citação')}
       >
         <Quote size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleCodeBlock().run()}
         active={editor.isActive('codeBlock')}
-        title="Bloco de código"
+        title={t('editor.toolbar.codeBlock', 'Bloco de código')}
       >
         <Code size={14} className="rotate-45" />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => {
-          const formula = window.prompt('Digite a fórmula matemática (LaTeX):', 'E = mc^2');
+          const formula = window.prompt(t('editor.toolbar.mathPrompt', 'Digite a fórmula matemática (LaTeX):'), 'E = mc^2');
           if (formula && formula.trim()) {
             editor.chain().focus().insertContent(`$${formula.trim()}$ `).run();
           }
         }}
-        title="Inserir Fórmula Matemática (LaTeX)"
+        title={t('editor.toolbar.mathTitle', 'Inserir Fórmula Matemática (LaTeX)')}
       >
         <Sigma size={14} />
       </ToolbarButton>
       <ToolbarButton
         onClick={() => editor.chain().focus().setHorizontalRule().run()}
-        title="Linha divisória"
+        title={t('editor.toolbar.hr', 'Linha divisória')}
       >
         <Minus size={14} />
       </ToolbarButton>
@@ -193,7 +195,7 @@ export default function EditorToolbar({ editor }) {
             return;
           }
           const previousUrl = editor.getAttributes('link').href || 'https://';
-          const url = window.prompt('Informe a URL do link:', previousUrl);
+          const url = window.prompt(t('editor.toolbar.linkPrompt', 'Informe a URL do link:'), previousUrl);
           if (!url || !url.trim() || url.trim() === 'https://') return;
           const cleanUrl = url.trim();
           const { empty } = editor.state.selection;
@@ -204,7 +206,7 @@ export default function EditorToolbar({ editor }) {
           }
         }}
         active={editor.isActive('link')}
-        title="Link (URL)"
+        title={t('editor.toolbar.linkTitle', 'Link (URL)')}
       >
         <Link size={14} />
       </ToolbarButton>

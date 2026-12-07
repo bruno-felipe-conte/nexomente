@@ -21,6 +21,14 @@
 | `E12` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e12-fechada` (relatório: `docs/retro/etapa-12.md`) |
 | `E13` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e13-fechada` (relatório: `docs/retro/etapa-13.md`) |
 | `E14` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e14-fechada` (relatório: `docs/retro/etapa-14.md`) |
+| `E15` | P → D → C → A | 2026-12-06 | ✅ Concluída | `e15-fechada` (relatório: `docs/retro/etapa-15.md`) |
+
+## Evidências de Check — `E15` (2026-12-06)
+- `npm run mapa:check`: 89 arquivos e 18 canais IPC 100% sincronizados.
+- `npx eslint app/src/ electron/`: exit code 0 — **0 erros e 0 warnings**.
+- `CI=true npx vitest run --maxWorkers=2`: exit code 0 — **55/55 arquivos, 504/504 testes verdes e 0 avisos `act(...)`**.
+- `npx vite build`: exit code 0 — chunk inicial `dist/assets/index-Dlb2ZHAb.js` em **335,89 kB** (`109,29 kB` gzip; meta `< 600 kB`) e **0 avisos `INEFFECTIVE_DYNAMIC_IMPORT`**.
+- Browser ao vivo (`http://localhost:5174/`): 0 erros de CSP/console (`sql.js`, Copiloto/`MermaidViewer`, Poemas/`Vosk`), temas `vanilla`/`roasted` e viewports `1440×900`, `1280×800` e `460×844` (`BottomNav` sem overflow) validados, troca ao vivo `pt-BR ↔ en-US ↔ es-ES` sem mistura visível (`851` chaves por idioma).
 
 ## Evidências de Check — `E14` (2026-12-05)
 - `npm run mapa:check`: 72 arquivos e 18 canais IPC sincronizados.

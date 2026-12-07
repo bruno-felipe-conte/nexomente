@@ -6,6 +6,7 @@ import { useVosk } from '../../hooks/useVosk';
 import { useTamagotchiStore } from '../../store/useTamagotchiStore';
 import { useDBStore } from '../../store/useDBStore';
 import { toast } from 'react-hot-toast';
+import { useTranslation } from '../../lib/i18n';
 import './PoemaRecitacao.css';
 
 import {
@@ -13,6 +14,7 @@ import {
 } from '../../lib/audio/audioDecoder';
 
 const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
+  const { t } = useTranslation();
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [partialTranscript, setPartialTranscript] = useState('');
   const [isFinished, setIsFinished] = useState(false);
@@ -21,14 +23,17 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
   const ponteiroRef = useRef(0);
   const palavrasStatusRef = useRef({});
 
+  const poemaCorpo = poema?.corpo;
+  const poemaId = poema?.id;
+
   const lines = useMemo(() => {
-    if (!poema?.corpo) return [];
-    const versosReais = poema.corpo
+    if (!poemaCorpo) return [];
+    const versosReais = poemaCorpo
       .split('\n')
       .map(l => l.trim())
       .filter(l => l.length > 0);
-    return versosReais.length > 0 ? versosReais : [poema.corpo];
-  }, [poema?.corpo]);
+    return versosReais.length > 0 ? versosReais : [poemaCorpo];
+  }, [poemaCorpo]);
 
   const currentLine = lines[currentLineIndex] || "";
   const palavrasPoema = useMemo(() => 
@@ -106,14 +111,14 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
     (onClose || onCancel || onFinish)?.();
   };
 
-  const handleNextLine = () => {
+  const handleNextLine = useCallback(() => {
     setPartialTranscript('');
     palavrasStatusRef.current = {};
     ponteiroRef.current = 0;
     setPalavrasStatus({});
     setCurrentLineIndex(prev => prev + 1);
     nextVerse();
-  };
+  }, [nextVerse]);
 
   const reiniciarVersoAtual = () => {
     setPartialTranscript('');
@@ -121,21 +126,21 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
     ponteiroRef.current = 0;
     setPalavrasStatus({});
     nextVerse();
-    toast('Verso reiniciado para nova tomada', { icon: '🔄' });
+    toast(t('poemas.recite.verseRestartedToast', 'Verso reiniciado para nova tomada'), { icon: '🔄' });
   };
 
-  const finishDojo = () => {
+  const finishDojo = useCallback(() => {
     setIsFinished(true);
     stopListening();
     terminateAudio();
     try {
       useTamagotchiStore.getState().addBonusXp?.(25, 'Recitação de Oratória');
-      useDBStore.getState().XP?.add?.(25, 'Recitação de Oratória', 'poema', poema?.id);
+      useDBStore.getState().XP?.add?.(25, 'Recitação de Oratória', 'poema', poemaId);
     } catch {
       // Silencioso se store indisponivel
     }
-    toast.success('Recitação concluída! +25 XP');
-  };
+    toast.success(t('poemas.recite.completedToast', 'Recitação concluída! +25 XP'));
+  }, [stopListening, terminateAudio, poemaId, t]);
 
   const acuraciaCalculada = useMemo(() => {
     // Estimativa de acurácia da recitação concluída
@@ -169,7 +174,7 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
       };
     }
     return undefined;
-  }, [palavrasStatus, palavrasPoema, currentLineIndex, lines.length, isFinished]);
+  }, [palavrasStatus, palavrasPoema, currentLineIndex, lines.length, isFinished, handleNextLine, finishDojo]);
 
   const resetDojo = () => {
     setCurrentLineIndex(0);
@@ -197,15 +202,15 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[var(--nx-primary)]" />
               <h2 className="text-[var(--nx-primary)] font-mono text-xs tracking-widest uppercase font-bold">
-                Estúdio de Oratória & Poesia
+                {t('poemas.recite.studioLabel', 'Estúdio de Oratória & Poesia')}
               </h2>
             </div>
             <h3 className="text-2xl font-bold font-display text-nx-bright mt-1">
-              {poema?.titulo || 'Recitação'}
+              {poema?.titulo || t('poemas.recite.defaultTitle', 'Recitação')}
             </h3>
             {poema?.autor && (
               <p className="text-xs text-nx-dim font-display italic mt-0.5">
-                por {poema.autor}
+                {t('poemas.recite.byAuthor', 'por {author}', { author: poema.autor })}
               </p>
             )}
           </div>
@@ -213,7 +218,7 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
             type="button"
             onClick={handleClose} 
             className="p-2.5 hover:bg-nx-overlay rounded-full transition-colors text-nx-dim hover:text-nx-bright cursor-pointer border border-transparent hover:border-nx-border"
-            title="Fechar Estúdio"
+            title={t('poemas.recite.closeTitle', 'Fechar Estúdio')}
           >
             <X size={20} />
           </button>
@@ -226,17 +231,17 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                 <Trophy size={40} className="text-[var(--nx-accent)]" />
               </div>
               <div>
-                <h2 className="text-3xl font-bold font-display text-nx-bright">Excelente Recitação!</h2>
+                <h2 className="text-3xl font-bold font-display text-nx-bright">{t('poemas.recite.excellent', 'Excelente Recitação!')}</h2>
                 <p className="text-sm text-nx-dim font-display mt-1">
-                  Você concluiu os versos de "{poema?.titulo}".
+                  {t('poemas.recite.completedPoem', 'Você concluiu os versos de "{title}".', { title: poema?.titulo || '' })}
                 </p>
               </div>
               
               <div className="inline-flex items-center gap-4 px-6 py-2.5 rounded-2xl bg-nx-depth border border-nx-border shadow-sm">
-                <span className="text-xs uppercase tracking-wider text-nx-dim font-bold">Acurácia:</span>
+                <span className="text-xs uppercase tracking-wider text-nx-dim font-bold">{t('poemas.recite.accuracy', 'Acurácia:')}</span>
                 <span className="text-lg font-mono font-bold text-[var(--nx-secondary)]">{acuraciaCalculada}%</span>
                 <span className="text-nx-muted">•</span>
-                <span className="text-xs uppercase tracking-wider text-nx-dim font-bold">Recompensa:</span>
+                <span className="text-xs uppercase tracking-wider text-nx-dim font-bold">{t('poemas.recite.reward', 'Recompensa:')}</span>
                 <span className="text-sm font-bold text-[var(--nx-accent)]">+25 XP</span>
               </div>
 
@@ -246,14 +251,14 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                   onClick={resetDojo} 
                   className="px-5 py-2.5 bg-nx-depth hover:bg-nx-overlay text-nx-bright rounded-xl font-semibold transition-all border border-nx-border cursor-pointer text-sm shadow-sm"
                 >
-                  Recitar Novamente
+                  {t('poemas.recite.reciteAgain', 'Recitar Novamente')}
                 </button>
                 <button 
                   type="button" 
                   onClick={onFinish} 
                   className="px-6 py-2.5 bg-[var(--nx-primary)] hover:bg-[var(--nx-primary-hover)] text-white rounded-xl font-semibold transition-all shadow-md shadow-[var(--nx-primary)]/20 cursor-pointer text-sm"
                 >
-                  Coletar Recompensa & Salvar
+                  {t('poemas.recite.collectSave', 'Coletar Recompensa & Salvar')}
                 </button>
               </div>
             </motion.div>
@@ -295,7 +300,7 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                   </span>
                 ) : (
                   <span className="text-xs text-nx-dim/70 font-mono">
-                    {isListening ? 'Fale pausadamente recitando as palavras acima' : ''}
+                    {isListening ? t('poemas.recite.speakSlowly', 'Fale pausadamente recitando as palavras acima') : ''}
                   </span>
                 )}
               </div>
@@ -308,10 +313,10 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                     type="button"
                     onClick={reiniciarVersoAtual}
                     className="px-4 py-3 bg-nx-depth hover:bg-nx-overlay rounded-2xl text-nx-dim hover:text-nx-bright transition-all flex items-center gap-2 text-xs font-semibold border border-nx-border cursor-pointer shadow-sm"
-                    title="Tentar Este Verso Novamente"
+                    title={t('poemas.recite.verseRetryTitle', 'Tentar Este Verso Novamente')}
                   >
                     <RotateCcw size={16} />
-                    <span>Verso</span>
+                    <span>{t('poemas.recite.verseBtn', 'Verso')}</span>
                   </button>
 
                   {/* Botão Central de Microfone */}
@@ -328,10 +333,10 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                     }`}
                     title={
                       status === 'loading' && !isReady
-                        ? 'Carregando modelo Vosk...'
+                        ? t('poemas.recite.loadingVosk', 'Carregando modelo Vosk...')
                         : isListening 
-                          ? 'Pausar Microfone' 
-                          : 'Iniciar Microfone'
+                          ? t('poemas.recite.pauseMic', 'Pausar Microfone') 
+                          : t('poemas.recite.startMic', 'Iniciar Microfone')
                     }
                   >
                     {status === 'loading' && !isReady ? (
@@ -355,9 +360,9 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                     type="button"
                     onClick={currentLineIndex < lines.length - 1 ? handleNextLine : finishDojo}
                     className="px-4 py-3 bg-nx-depth hover:bg-nx-overlay rounded-2xl text-nx-dim hover:text-nx-bright transition-all flex items-center gap-2 text-xs font-semibold border border-nx-border cursor-pointer shadow-sm"
-                    title="Avançar para o Próximo Verso"
+                    title={t('poemas.recite.nextVerseTitle', 'Avançar para o Próximo Verso')}
                   >
-                    <span>{currentLineIndex < lines.length - 1 ? 'Próximo' : 'Concluir'}</span>
+                    <span>{currentLineIndex < lines.length - 1 ? t('poemas.recite.nextBtn', 'Próximo') : t('poemas.recite.finishBtn', 'Concluir')}</span>
                     <ChevronRight size={16} />
                   </button>
                 </div>
@@ -367,7 +372,7 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                   {status === 'error' ? (
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-mono text-[var(--nx-error)] bg-[var(--nx-error-bg)] border border-[var(--nx-error)]/30 px-3.5 py-1.5 rounded-full">
-                        ⚠️ Falha ao inicializar Vosk
+                        {t('poemas.recite.voskError', '⚠️ Falha ao inicializar Vosk')}
                       </span>
                       <button
                         type="button"
@@ -375,22 +380,22 @@ const PoemaRecitacao = ({ poema, onFinish, onClose, onCancel }) => {
                         className="text-xs font-semibold text-[var(--nx-primary)] hover:underline cursor-pointer flex items-center gap-1"
                       >
                         <RefreshCw size={12} />
-                        <span>Tentar novamente</span>
+                        <span>{t('poemas.recite.tryAgain', 'Tentar novamente')}</span>
                       </button>
                     </div>
                   ) : status === 'loading' && !isReady ? (
                     <span className="text-xs font-mono text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3.5 py-1.5 rounded-full flex items-center gap-2 animate-pulse">
                       <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-                      ⏳ Preparando Modelo de Voz Offline...
+                      {t('poemas.recite.preparingVoice', '⏳ Preparando Modelo de Voz Offline...')}
                     </span>
                   ) : isListening ? (
                     <span className="text-xs font-mono tracking-wide text-[var(--nx-secondary)] bg-[var(--nx-secondary-bg)] border border-[var(--nx-secondary)]/30 px-3.5 py-1.5 rounded-full flex items-center gap-2 shadow-sm">
                       <span className="w-2 h-2 rounded-full bg-[var(--nx-secondary)] animate-ping" />
-                      🎙️ Microfone Ativo • Pode Recitar o Verso
+                      {t('poemas.recite.micActiveHint', '🎙️ Microfone Ativo • Pode Recitar o Verso')}
                     </span>
                   ) : (
                     <span className="text-xs font-mono text-nx-dim">
-                      Clique no microfone para iniciar a recitação vocal
+                      {t('poemas.recite.micIdleHint', 'Clique no microfone para iniciar a recitação vocal')}
                     </span>
                   )}
                 </div>

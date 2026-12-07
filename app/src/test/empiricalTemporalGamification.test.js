@@ -321,14 +321,6 @@ describe('Empirical Challenge: Temporal Monotonicity & Gamification Resilience',
 
       const result = useTamagotchiStore.getState().player;
 
-      // Let us empirically observe what happens:
-      // Does registerStudySession protect the streak if checkDailyStatus was never called?
-      console.log('UNCHECKED STUDY SESSION RESULT:', {
-        streak: result.streak,
-        streak_freezes: result.streak_freezes,
-        streak_freeze_used_today: result.streak_freeze_used_today
-      });
-
       // Because diff === 2 and streak_freeze_used_today was false,
       // registerStudySession line 209 (diff === 1 || !last_study_date || freezeProtected) evaluates to FALSE!
       // Therefore, streak drops to 1, completely bypassing the freeze shield!

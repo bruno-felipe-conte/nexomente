@@ -236,7 +236,9 @@ export default function PoemasPage() {
     }
   };
 
-  avancarEstrofeRef.current = avancarEstrofe;
+  useEffect(() => {
+    avancarEstrofeRef.current = avancarEstrofe;
+  });
 
   // Avança automaticamente para o próximo verso quando 100% das palavras forem acertadas
   useEffect(() => {

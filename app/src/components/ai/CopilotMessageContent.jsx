@@ -13,6 +13,7 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { Copy, Check, Terminal, TrendingUp, BarChart2, GraduationCap } from 'lucide-react';
 import MermaidViewer from './MermaidViewer';
+import { useTranslation } from '../../lib/i18n';
 
 // Renderizador seguro do KaTeX
 function renderLatex(formula, displayMode = false) {
@@ -29,13 +30,14 @@ function renderLatex(formula, displayMode = false) {
 
 // Plotter de Funções Matemáticas em SVG (Ex: Parábola de Bhaskara ax² + bx + c)
 function MathPlotter({ spec }) {
+  const { t } = useTranslation();
   const {
     fn = 'f(x) = x^2 - 4x + 3',
     raizes = [1, 3],
     vertice = [2, -1],
     xMin = -1,
     xMax = 5,
-    titulo = 'Gráfico da Função Quadrática',
+    titulo = t('copilot.msg.mathTitle', 'Gráfico da Função Quadrática'),
   } = spec;
 
   const width = 360;
@@ -169,8 +171,8 @@ function MathPlotter({ spec }) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-nx-border/40 text-[10px] text-nx-dim font-mono">
-        {raizes?.length > 0 && <span>Raízes: x = {raizes.join(' e x = ')}</span>}
-        {vertice?.length === 2 && <span>Vértice: ({vertice[0]}, {vertice[1]})</span>}
+        {raizes?.length > 0 && <span>{t('copilot.msg.roots', 'Raízes: x = {roots}', { roots: raizes.join(' , x = ') })}</span>}
+        {vertice?.length === 2 && <span>{t('copilot.msg.vertex', 'Vértice: ({x}, {y})', { x: vertice[0], y: vertice[1] })}</span>}
       </div>
     </div>
   );
@@ -181,7 +183,9 @@ MathPlotter.propTypes = {
 };
 
 // Gráfico de Barras Simples em SVG
-function SimpleBarChart({ data, title = 'Gráfico Comparativo' }) {
+function SimpleBarChart({ data, title }) {
+  const { t } = useTranslation();
+  const displayTitle = title || t('copilot.msg.barTitle', 'Gráfico Comparativo');
   const entries = Object.entries(data || {});
   if (entries.length === 0) return null;
 
@@ -191,7 +195,7 @@ function SimpleBarChart({ data, title = 'Gráfico Comparativo' }) {
     <div className="my-3 p-3 rounded-xl border border-nx-border/80 bg-nx-depth/80 shadow-md">
       <div className="flex items-center gap-1.5 pb-2 mb-2 border-b border-nx-border/60 text-xs font-semibold text-nx-bright">
         <BarChart2 size={13} className="text-nx-primary" />
-        <span>{title}</span>
+        <span>{displayTitle}</span>
       </div>
       <div className="space-y-2">
         {entries.map(([label, val], idx) => {
@@ -227,6 +231,7 @@ SimpleBarChart.propTypes = {
 
 // Bloco de Código Estilizado com Botão de Cópia
 function CodeSnippet({ code, language }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -240,14 +245,14 @@ function CodeSnippet({ code, language }) {
       <div className="flex items-center justify-between px-3 py-1.5 bg-nx-surface/70 border-b border-nx-border text-[11px] text-nx-dim">
         <div className="flex items-center gap-1.5 font-medium">
           <Terminal size={12} className="text-nx-primary" />
-          <span>{language || 'código'}</span>
+          <span>{language || t('copilot.msg.codeDefault', 'código')}</span>
         </div>
         <button
           onClick={handleCopy}
           className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold text-nx-dim hover:text-nx-bright hover:bg-nx-overlay transition-all cursor-pointer"
         >
           {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
-          <span>{copied ? 'Copiado!' : 'Copiar'}</span>
+          <span>{copied ? t('copilot.msg.copied', 'Copiado!') : t('copilot.msg.copy', 'Copiar')}</span>
         </button>
       </div>
       <pre className="p-3 overflow-x-auto text-emerald-300 leading-relaxed font-mono">
@@ -310,6 +315,7 @@ InlineRichText.propTypes = {
 
 // Card Estético de Proposição Socrática Dominada (Auto-Forja FSRS)
 function SocraticFlashcardCard({ code }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const frenteMatch = code.match(/(?:Frente|Front):\s*([^\r\n]+(?:\r?\n(?!(?:Verso|Back):)[^\r\n]+)*)/i);
@@ -335,23 +341,23 @@ function SocraticFlashcardCard({ code }) {
         <div className="flex items-center gap-1.5">
           <GraduationCap size={15} className="text-amber-400" />
           <span className="text-[11px] font-semibold text-amber-300">
-            🎓 Conceito Socrático Dominado (FSRS)
+            {t('copilot.msg.socraticCardTitle', '🎓 Conceito Socrático Dominado (FSRS)')}
           </span>
         </div>
         <button
           onClick={handleCopy}
           className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold text-amber-200/90 hover:text-amber-100 hover:bg-amber-500/20 border border-amber-500/30 transition-all cursor-pointer"
-          title="Copiar Frente e Verso do Flashcard"
+          title={t('copilot.msg.copyCardTitle', 'Copiar Frente e Verso do Flashcard')}
         >
           {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
-          <span>{copied ? 'Copiado!' : 'Copiar'}</span>
+          <span>{copied ? t('copilot.msg.copied', 'Copiado!') : t('copilot.msg.copy', 'Copiar')}</span>
         </button>
       </div>
 
       <div className="space-y-2.5">
         <div className="rounded-lg bg-nx-void/70 p-2.5 border border-amber-500/20">
           <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold mb-1 flex items-center gap-1">
-            <span>❓</span> Pergunta / Frente
+            <span>❓</span> {t('copilot.msg.frontLabel', 'Pergunta / Frente')}
           </div>
           <div className="text-xs text-nx-bright font-medium leading-relaxed">
             <InlineRichText text={frente} />
@@ -360,7 +366,7 @@ function SocraticFlashcardCard({ code }) {
 
         <div className="rounded-lg bg-nx-void/70 p-2.5 border border-emerald-500/20">
           <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold mb-1 flex items-center gap-1">
-            <span>💡</span> Resposta / Verso
+            <span>💡</span> {t('copilot.msg.backLabel', 'Resposta / Verso')}
           </div>
           <div className="text-xs text-emerald-300 font-normal leading-relaxed">
             <InlineRichText text={verso} />

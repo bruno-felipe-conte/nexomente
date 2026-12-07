@@ -6,6 +6,7 @@ import { FileText, Plus, Search, UploadCloud } from 'lucide-react';
 import PropTypes from 'prop-types';
 import Input from '../ui/Input';
 import CategoriaSelector, { CATEGORIAS_VAULT } from './CategoriaSelector';
+import { useTranslation } from '../../lib/i18n';
 
 export default function NotaLista({
   notas = [],
@@ -19,6 +20,7 @@ export default function NotaLista({
   categoriaAtiva = 'pasta_raiz',
   onSelectCategoria
 }) {
+  const { t, locale } = useTranslation();
   const [focoIdx, setFocoIdx] = useState(-1);
   const [containerRef, setContainerRef] = useState(null);
 
@@ -56,7 +58,7 @@ export default function NotaLista({
           <div className="flex-1">
             <Input
               icon={Search}
-              placeholder="Buscar no Vault..."
+              placeholder={t('editor.list.searchPlaceholder', 'Buscar no Vault...')}
               value={busca}
               onChange={(e) => onBuscaChange(e.target.value)}
               className="bg-nx-surface/80 !border-nx-border !rounded-xl text-xs py-2 text-nx-bright placeholder:text-nx-subtle focus:bg-nx-surface"
@@ -65,7 +67,7 @@ export default function NotaLista({
           {onImport && (
             <button
               onClick={onImport}
-              title="Importar arquivos Markdown (.md) ou Flashcards"
+              title={t('editor.list.importTitle', 'Importar arquivos Markdown (.md) ou Flashcards')}
               className="p-2.5 rounded-xl bg-nx-surface/90 border border-nx-border text-nx-dim hover:text-nx-bright hover:border-nx-primary transition-all shrink-0 cursor-pointer shadow-xs"
             >
               <UploadCloud size={15} />
@@ -73,7 +75,7 @@ export default function NotaLista({
           )}
           <button
             onClick={() => onCriar(categoriaAtiva)}
-            title={`Criar nova nota em "${catAtualObj.nome}" (Ctrl+Shift+N)`}
+            title={t('editor.list.createTitle', 'Criar nova nota em "{category}" (Ctrl+Shift+N)', { category: catAtualObj.nome })}
             className="p-2.5 rounded-xl nx-btn-primary text-white shrink-0 cursor-pointer shadow-xs"
           >
             <Plus size={15} />
@@ -96,11 +98,11 @@ export default function NotaLista({
         {notas.length === 0 ? (
           <div className="p-8 text-center opacity-40 space-y-2.5 my-auto">
             <FileText size={36} className="mx-auto text-nx-primary opacity-60" />
-            <p className="text-xs font-semibold text-nx-bright">Nenhuma nota encontrada</p>
+            <p className="text-xs font-semibold text-nx-bright">{t('editor.list.emptyTitle', 'Nenhuma nota encontrada')}</p>
             <p className="text-[11px] text-nx-dim">
               {categoriaAtiva !== 'pasta_raiz'
-                ? `Crie uma nova nota em "${catAtualObj.nome}" usando o botão + acima.`
-                : 'Crie uma nova nota usando o botão + acima ou ajuste sua busca.'}
+                ? t('editor.list.emptyFolder', 'Crie uma nova nota em "{category}" usando o botão + acima.', { category: catAtualObj.nome })
+                : t('editor.list.emptyRoot', 'Crie uma nova nota usando o botão + acima ou ajuste sua busca.')}
             </p>
           </div>
         ) : (
@@ -108,8 +110,8 @@ export default function NotaLista({
             {Object.entries(
               (notas || []).reduce((acc, nota) => {
                 const date = nota?.criado_em
-                  ? new Date(nota.criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
-                  : 'Sem data';
+                  ? new Date(nota.criado_em).toLocaleDateString(locale || 'pt-BR', { day: '2-digit', month: 'short' })
+                  : t('editor.list.noDate', 'Sem data');
                 if (!acc[date]) acc[date] = [];
                 acc[date].push(nota);
                 return acc;
@@ -124,7 +126,7 @@ export default function NotaLista({
                     const preview = nota.conteudo?.replace(/<[^>]*>/g, '').substring(0, 95);
                     const isSelected = notaSelecionada?.id === nota.id;
                     const time = nota.criado_em
-                      ? new Date(nota.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+                      ? new Date(nota.criado_em).toLocaleTimeString(locale || 'pt-BR', { hour: '2-digit', minute: '2-digit' })
                       : '';
 
                     return (
@@ -139,7 +141,7 @@ export default function NotaLista({
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <h4 className="nx-note-card__title truncate flex-1">
-                            {nota.titulo || 'Sem título'}
+                            {nota.titulo || t('editor.list.untitled', 'Sem título')}
                           </h4>
                           {time && (
                             <span className="nx-note-card__time shrink-0">

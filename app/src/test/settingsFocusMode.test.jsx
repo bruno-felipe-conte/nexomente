@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
 import Settings from '../pages/Settings';
 import App from '../App';
 import { useUIStore } from '../store/useUIStore';
@@ -28,6 +28,7 @@ describe('Ciclo 10 — Configurações Básicas Limpas & Modo Foco Total (Avanç
   });
 
   afterEach(() => {
+    cleanup();
     useUIStore.getState().closeAdvancedSettings();
     localStorage.clear();
     vi.restoreAllMocks();
@@ -154,7 +155,9 @@ describe('Ciclo 10 — Configurações Básicas Limpas & Modo Foco Total (Avanç
   });
 
   it('2A: blocos expansíveis de FSRS e Atalhos abrem sem usar abas', async () => {
-    render(<Settings />);
+    await act(async () => {
+      render(<Settings />);
+    });
 
     await act(async () => {
       fireEvent.click(screen.getByTestId('open-advanced-settings'));

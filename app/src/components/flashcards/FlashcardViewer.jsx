@@ -124,7 +124,7 @@ export default function FlashcardViewer({
                 }}
                 className="px-5 py-2.5 bg-nx-surface border border-nx-border hover:bg-nx-depth text-nx-bright rounded-xl text-xs font-semibold transition-all cursor-pointer"
               >
-                Ir para o Dashboard
+                {t('flashcards.viewer.goDash', 'Ir para o Dashboard')}
               </button>
             </div>
           }
@@ -151,7 +151,9 @@ export default function FlashcardViewer({
           >
             <div className="w-full flex items-center justify-between text-xs text-nx-dim">
               <span className="font-mono tracking-widest uppercase font-bold text-[10px] px-2 py-0.5 rounded bg-nx-depth border border-nx-border">
-                {mostrandoFrente ? 'Frente (Pergunta)' : 'Verso (Resposta)'}
+                {mostrandoFrente
+                  ? t('flashcards.viewer.frontLabel', 'Frente (Pergunta)')
+                  : t('flashcards.viewer.backLabel', 'Verso (Resposta)')}
               </span>
 
               <button
@@ -160,8 +162,8 @@ export default function FlashcardViewer({
                   e.stopPropagation();
                   onEditar(cardAtual);
                 }}
-                title="Editar card (E)"
-                aria-label="Editar card"
+                title={t('flashcards.viewer.editTitle', 'Editar card (E)')}
+                aria-label={t('flashcards.viewer.editTitle', 'Editar card (E)')}
                 className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-depth transition-colors"
               >
                 <Edit className="w-4 h-4" />
@@ -178,18 +180,18 @@ export default function FlashcardViewer({
 
             <div className="w-full flex items-center justify-center text-xs text-nx-dim gap-3 pt-4 border-t border-nx-border/60">
               <span className="flex items-center gap-1.5 text-[11px]">
-                <kbd className="px-1.5 py-0.5 rounded bg-nx-depth border border-nx-border font-mono text-[10px]">Espaço</kbd>
-                <span>virar</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-nx-depth border border-nx-border font-mono text-[10px]">{t('flashcards.viewer.keySpace', 'Espaço')}</kbd>
+                <span>{t('flashcards.viewer.flipHint', 'virar')}</span>
               </span>
               <span className="text-nx-dim/40">•</span>
               <span className="flex items-center gap-1.5 text-[11px]">
                 <kbd className="px-1.5 py-0.5 rounded bg-nx-depth border border-nx-border font-mono text-[10px]">1-4</kbd>
-                <span>avaliar</span>
+                <span>{t('flashcards.viewer.rateHint', 'avaliar')}</span>
               </span>
               <span className="text-nx-dim/40">•</span>
               <span className="flex items-center gap-1.5 text-[11px]">
                 <kbd className="px-1.5 py-0.5 rounded bg-nx-depth border border-nx-border font-mono text-[10px]">← →</kbd>
-                <span>navegar</span>
+                <span>{t('flashcards.viewer.navHint', 'navegar')}</span>
               </span>
             </div>
           </div>
@@ -197,7 +199,7 @@ export default function FlashcardViewer({
           {(cardAtual?.lapses || 0) > 0 && (
             <div className="absolute -top-2.5 -right-2.5 flex items-center gap-1 px-2.5 py-0.5 bg-[var(--nx-error)]/15 text-[var(--nx-error)] rounded-full text-xs font-medium border border-[var(--nx-error)]/30">
               <AlertCircle className="w-3 h-3" />
-              <span>{cardAtual.lapses} lapsos</span>
+              <span>{t('flashcards.viewer.lapses', '{count} lapsos', { count: cardAtual.lapses })}</span>
             </div>
           )}
         </div>
@@ -210,9 +212,9 @@ export default function FlashcardViewer({
             className="w-full max-w-2xl py-4 px-6 rounded-2xl border border-nx-border bg-nx-surface hover:bg-nx-depth text-nx-bright text-xs font-semibold flex items-center justify-center gap-2.5 transition-all cursor-pointer shadow-sm group"
           >
             <kbd className="px-2 py-0.5 rounded bg-nx-depth border border-nx-border font-mono text-[11px] text-nx-dim group-hover:text-nx-bright">
-              Espaço
+              {t('flashcards.viewer.keySpace', 'Espaço')}
             </kbd>
-            <span>Revelar Resposta</span>
+            <span>{t('flashcards.viewer.revealAnswer', 'Revelar Resposta')}</span>
           </button>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full max-w-2xl">
@@ -223,7 +225,7 @@ export default function FlashcardViewer({
               disabled={!cardAtual}
             >
               <span className="font-mono text-sm opacity-75">1</span>
-              <span>Errei</span>
+              <span>{t('flashcards.viewer.again', 'Errei')}</span>
               <span className="text-[10px] font-mono opacity-75 font-normal">{intervals[1]}</span>
             </button>
             <button
@@ -233,7 +235,7 @@ export default function FlashcardViewer({
               disabled={!cardAtual}
             >
               <span className="font-mono text-sm opacity-75">2</span>
-              <span>Difícil</span>
+              <span>{t('flashcards.viewer.hard', 'Difícil')}</span>
               <span className="text-[10px] font-mono opacity-75 font-normal">{intervals[2]}</span>
             </button>
             <button
@@ -243,7 +245,7 @@ export default function FlashcardViewer({
               disabled={!cardAtual}
             >
               <span className="font-mono text-sm opacity-75">3</span>
-              <span>Bom</span>
+              <span>{t('flashcards.viewer.good', 'Bom')}</span>
               <span className="text-[10px] font-mono opacity-75 font-normal">{intervals[3]}</span>
             </button>
             <button
@@ -253,7 +255,7 @@ export default function FlashcardViewer({
               disabled={!cardAtual}
             >
               <span className="font-mono text-sm opacity-75">4</span>
-              <span>Fácil</span>
+              <span>{t('flashcards.viewer.easy', 'Fácil')}</span>
               <span className="text-[10px] font-mono opacity-75 font-normal">{intervals[4]}</span>
             </button>
           </div>
@@ -268,11 +270,11 @@ export default function FlashcardViewer({
             className="px-3 py-1.5 rounded-lg border border-nx-border bg-nx-surface hover:bg-nx-depth disabled:opacity-40 text-nx-dim hover:text-nx-bright flex items-center gap-1 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Anterior</span>
+            <span>{t('flashcards.viewer.prev', 'Anterior')}</span>
           </button>
 
           <span className="font-mono font-medium">
-            {paraRevisao.length > 0 ? `${idxRevisao + 1} de ${paraRevisao.length}` : '0 de 0'}
+            {paraRevisao.length > 0 ? `${idxRevisao + 1} ${t('flashcards.viewer.of', 'de')} ${paraRevisao.length}` : `0 ${t('flashcards.viewer.of', 'de')} 0`}
           </span>
 
           <button
@@ -281,7 +283,7 @@ export default function FlashcardViewer({
             disabled={idxRevisao >= paraRevisao.length - 1}
             className="px-3 py-1.5 rounded-lg border border-nx-border bg-nx-surface hover:bg-nx-depth disabled:opacity-40 text-nx-dim hover:text-nx-bright flex items-center gap-1 transition-colors cursor-pointer"
           >
-            <span>Próximo</span>
+            <span>{t('flashcards.viewer.next', 'Próximo')}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

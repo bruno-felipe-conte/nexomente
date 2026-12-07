@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
 import Settings from '../pages/Settings';
 import { httpProvider } from '../lib/ai/httpProvider';
 import * as aiProvider from '../lib/ai/aiProvider';
@@ -16,13 +16,18 @@ vi.mock('framer-motion', () => ({
 }));
 
 async function renderAdvancedSettings() {
-  render(<Settings />);
+  await act(async () => {
+    render(<Settings />);
+  });
   const advBtn = screen.getByTestId('open-advanced-settings');
   await act(async () => {
     fireEvent.click(advBtn);
   });
   await waitFor(() => {
     expect(screen.getByTestId('advanced-settings-focus-view')).toBeDefined();
+  });
+  await act(async () => {
+    await Promise.resolve();
   });
 }
 
@@ -35,6 +40,7 @@ describe('Settings.jsx Empirical UI & Persistence Challenge Suite', () => {
   });
 
   afterEach(() => {
+    cleanup();
     localStorage.clear();
     clearSecretCache();
     useUIStore.getState().closeAdvancedSettings();

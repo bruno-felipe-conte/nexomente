@@ -91,7 +91,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
     },
     settings: {
       heading: t('nav.settings'),
-      subtitle: 'Modelos GGUF locais, idioma (i18n), backups e preferências',
+      subtitle: t('header.settings.sub', 'Modelos GGUF locais, idioma (i18n), backups e preferências'),
     },
   };
 
@@ -252,7 +252,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                   >
                     {searchResultsNotas.length === 0 && searchResultsCards.length === 0 ? (
                       <p className="text-xs text-nx-dim text-center py-3">
-                        Nenhum resultado para &ldquo;{searchQuery}&rdquo;
+                        {t('header.search.none', 'Nenhum resultado para "{query}"', { query: searchQuery })}
                       </p>
                     ) : (
                       <>
@@ -307,7 +307,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
           <div className="relative">
             <button
               onClick={() => setIsPomodoroOpen(!isPomodoroOpen)}
-              title="Timer de Estudo & Foco Profundo"
+              title={t('header.timer.title', 'Timer de Estudo')}
               className={`flex items-center gap-2 h-[38px] px-3 rounded-[10px] border transition-all cursor-pointer ${
                 rodando
                   ? 'bg-nx-secondary/15 border-nx-secondary/60 text-nx-secondary shadow-[0_0_12px_rgba(56,189,248,0.25)]'
@@ -332,7 +332,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                   >
                     <div className="flex items-center justify-between border-b border-nx-border pb-2">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-nx-bright">
-                        Timer de Estudo
+                        {t('header.timer.title', 'Timer de Estudo')}
                       </span>
                       <span className="text-[10px] font-mono text-nx-secondary font-bold">
                         {currentModoTimer?.label || currentModoTimer?.name || 'Pomodoro'}
@@ -343,7 +343,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                       <div className="text-3xl font-display font-bold font-mono text-nx-bright">
                         {formatTimer(timer)}
                       </div>
-                      <p className="text-[11px] text-nx-dim mt-0.5">Ganhe +XP ao concluir sessões de foco</p>
+                      <p className="text-[11px] text-nx-dim mt-0.5">{t('header.timer.xpHint', 'Ganhe +XP ao concluir sessões de foco')}</p>
                     </div>
 
                     {/* Modos Pomodoro */}
@@ -370,7 +370,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                         className="flex-1 py-2 rounded-xl bg-nx-primary hover:bg-nx-primary/90 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         {rodando ? <Pause size={14} /> : <Play size={14} />}
-                        <span>{rodando ? 'Pausar' : 'Iniciar'}</span>
+                        <span>{rodando ? t('header.timer.pause', 'Pausar') : t('header.timer.start', 'Iniciar')}</span>
                       </button>
                       <button
                         onClick={concluirSessaoTimer}
@@ -402,20 +402,20 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
             onClick={toggleTheme}
             title={
               theme === 'roasted'
-                ? 'Alternar para Modo Papel & Café (Diurno)'
-                : 'Alternar para Modo Café Torrado / Luz de Velas (Noturno)'
+                ? t('header.theme.toPaperTitle', 'Alternar para Modo Papel & Café (Diurno)')
+                : t('header.theme.toDarkTitle', 'Alternar para Modo Café Torrado / Luz de Velas (Noturno)')
             }
             className="flex items-center gap-1.5 h-[36px] px-3 rounded-[9px] bg-nx-surface border border-nx-border hover:border-nx-primary text-nx-text hover:text-nx-bright text-[11.5px] font-medium transition-colors cursor-pointer"
           >
             {theme === 'roasted' ? (
               <>
                 <Sun size={14} className="text-nx-accent" />
-                <span className="hidden lg:inline">Papel</span>
+                <span className="hidden lg:inline">{t('header.theme.paper', 'Papel')}</span>
               </>
             ) : (
               <>
                 <Moon size={14} className="text-nx-dim" />
-                <span className="hidden lg:inline">Noturno</span>
+                <span className="hidden lg:inline">{t('header.theme.dark', 'Noturno')}</span>
               </>
             )}
           </button>
@@ -423,19 +423,19 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
           {/* Copiloto Neural Global Button (Ação Primária Editorial) */}
           <button
             onClick={onToggleCopilot}
-            title="Copiloto Neural Global (Ctrl+J)"
+            title={t('header.copilot.title', 'Copiloto Neural Global (Ctrl+J)')}
             className="flex items-center gap-1.5 h-[36px] px-3.5 rounded-[9px] bg-nx-primary hover:bg-nx-primary-hover text-[#FDFBF7] text-[12px] font-semibold shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
           >
             <Sparkles size={14} />
-            <span className="hidden md:inline">Copiloto</span>
+            <span className="hidden md:inline">{t('header.copilot.btn', 'Copiloto')}</span>
           </button>
 
           {/* Notifications Bell */}
           <div className="relative">
             <button
               onClick={() => { setIsNotifOpen(!isNotifOpen); setIsProfileOpen(false); }}
-              aria-label="Notificações"
-              title="Central de Alertas"
+              aria-label={t('header.notifications.title', 'Notificações')}
+              title={t('header.notifications.title', 'Notificações')}
               className="relative h-[38px] w-[38px] rounded-[10px] bg-nx-surface border border-nx-border flex items-center justify-center text-nx-dim hover:text-nx-bright transition-colors cursor-pointer"
             >
               <Bell size={15} />
@@ -455,8 +455,8 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                     className="absolute top-11 right-0 w-72 max-w-[calc(100vw-2rem)] rounded-[14px] bg-nx-surface border border-nx-border shadow-2xl z-[120] p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between border-b border-nx-border pb-2">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-nx-bright">Notificações</span>
-                      <span className="text-[10px] font-mono text-nx-primary">{cardsPendentes.length} pendentes</span>
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-nx-bright">{t('header.notifications.title', 'Notificações')}</span>
+                      <span className="text-[10px] font-mono text-nx-primary">{t('header.notifications.pending', '{count} pendentes', { count: cardsPendentes.length })}</span>
                     </div>
                     <div className="space-y-2">
                       <button
@@ -466,9 +466,11 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                         <Brain size={15} className="text-nx-primary shrink-0" />
                         <div>
                           <p className="text-xs font-bold text-nx-bright">
-                            {cardsPendentes.length > 0 ? `${cardsPendentes.length} cards para revisar` : 'Revisões em dia!'}
+                            {cardsPendentes.length > 0
+                              ? t('header.notifications.reviewCount', '{count} cards para revisar', { count: cardsPendentes.length })
+                              : t('header.notifications.allDone', 'Revisões em dia!')}
                           </p>
-                          <p className="text-[10px] text-nx-dim">Motor FSRS-5 pronto</p>
+                          <p className="text-[10px] text-nx-dim">{t('header.notifications.fsrsReady', 'Motor FSRS-5 pronto')}</p>
                         </div>
                       </button>
                     </div>
@@ -482,8 +484,8 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
           <div className="relative">
             <button
               onClick={() => setIsProfileOpen(!isProfileOpen)}
-              aria-label="Perfil do operador"
-              title="Perfil do operador"
+              aria-label={t('header.profile.operator', 'Operador NexoMente')}
+              title={t('header.profile.operator', 'Operador NexoMente')}
               className="w-[38px] h-[38px] rounded-[10px] bg-nx-surface border border-nx-border hover:border-nx-primary flex items-center justify-center font-display font-bold text-xs text-nx-bright transition-colors cursor-pointer"
             >
               {userInitial}
@@ -502,7 +504,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-xs font-bold text-nx-bright">{displayName}</p>
-                        <p className="text-[10px] text-nx-dim">Operador NexoMente</p>
+                        <p className="text-[10px] text-nx-dim">{t('header.profile.operator', 'Operador NexoMente')}</p>
                       </div>
                       <button
                         onClick={() => { onNavigate('settings'); setIsProfileOpen(false); }}

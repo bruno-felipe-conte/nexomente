@@ -1,8 +1,10 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Cpu, Zap, X } from 'lucide-react';
 import PropTypes from 'prop-types';
+import { useTranslation } from '../../lib/i18n';
 
 export default function AIFallbackModal({ isOpen, error, onRetry, onSwitchProvider, onClose }) {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -20,7 +22,7 @@ export default function AIFallbackModal({ isOpen, error, onRetry, onSwitchProvid
               <AlertTriangle size={24} />
             </div>
             <div className="flex-1">
-              <h3 className="text-lg font-bold text-text-primary">Ops! A IA Falhou</h3>
+              <h3 className="text-lg font-bold text-text-primary">{t('copilot.fallback.title', 'Ops! A IA Falhou')}</h3>
               <p className="text-xs text-text-muted mt-1 line-clamp-2">{error}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-bg-tertiary rounded-full text-text-muted">
@@ -31,7 +33,7 @@ export default function AIFallbackModal({ isOpen, error, onRetry, onSwitchProvid
           {/* Opções */}
           <div className="p-6 space-y-4">
             <p className="text-sm text-text-secondary mb-4">
-              O provedor atual não respondeu. Como deseja prosseguir?
+              {t('copilot.fallback.subtitle', 'O provedor atual não respondeu. Como deseja prosseguir?')}
             </p>
 
             <div className="grid gap-3">
@@ -43,8 +45,8 @@ export default function AIFallbackModal({ isOpen, error, onRetry, onSwitchProvid
                   <Cpu size={20} />
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-text-primary">Mudar para LM Studio</div>
-                  <div className="text-[10px] text-text-muted">Usa o processamento do seu computador</div>
+                  <div className="font-bold text-sm text-text-primary">{t('copilot.fallback.switchLocalTitle', 'Mudar para LM Studio')}</div>
+                  <div className="text-[10px] text-text-muted">{t('copilot.fallback.switchLocalSub', 'Usa o processamento do seu computador')}</div>
                 </div>
               </button>
 
@@ -57,8 +59,8 @@ export default function AIFallbackModal({ isOpen, error, onRetry, onSwitchProvid
                   <Zap size={20} />
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-text-primary">Modelo Embutido (Gemma 4B)</div>
-                  <div className="text-[10px] text-text-muted">Indisponível no momento</div>
+                  <div className="font-bold text-sm text-text-primary">{t('copilot.fallback.embeddedTitle', 'Modelo Embutido (Gemma 4B)')}</div>
+                  <div className="text-[10px] text-text-muted">{t('copilot.fallback.embeddedSub', 'Indisponível no momento')}</div>
                 </div>
               </button>
             </div>
@@ -68,13 +70,13 @@ export default function AIFallbackModal({ isOpen, error, onRetry, onSwitchProvid
                 onClick={onRetry}
                 className="flex-1 py-2.5 bg-accent-main text-white font-bold rounded-lg hover:bg-accent-main/90 transition-all flex items-center justify-center gap-2"
               >
-                Tentar Novamente
+                {t('copilot.fallback.retry', 'Tentar Novamente')}
               </button>
               <button
                 onClick={onClose}
                 className="flex-1 py-2.5 bg-bg-tertiary text-text-secondary font-bold rounded-lg hover:bg-bg-active transition-all"
               >
-                Ignorar
+                {t('copilot.fallback.ignore', 'Ignorar')}
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { Plus, FileText, Check, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useTranslation } from '../../lib/i18n';
 
 export default function NoteAttachPopover({
   showAttachMenu,
@@ -13,11 +14,12 @@ export default function NoteAttachPopover({
   notaAtual,
   compact = false
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-1">
       <div className="relative">
         <button
-          title="Anexar nota"
+          title={t('copilot.attach.title', 'Anexar nota')}
           onClick={(e) => {
             e.stopPropagation();
             setShowAttachMenu(!showAttachMenu);
@@ -45,7 +47,7 @@ export default function NoteAttachPopover({
                 <Search size={12} className="absolute left-4 top-4 text-text-lo/40" />
                 <input
                   autoFocus
-                  placeholder="Buscar nota para anexo..."
+                  placeholder={t('copilot.attach.placeholder', 'Buscar nota para anexo...')}
                   value={buscaNota}
                   onChange={e => setBuscaNota(e.target.value)}
                   className="w-full bg-white/5 border-none rounded-xl py-2 pl-8 pr-4 text-xs text-text-hi placeholder-text-lo/20 focus:ring-0"
@@ -68,7 +70,7 @@ export default function NoteAttachPopover({
                 ))}
                 {notasFiltradas.length === 0 && (
                   <p className="p-4 text-[10px] text-center text-text-lo/40 uppercase tracking-widest">
-                    Nenhuma nota encontrada
+                    {t('copilot.attach.empty', 'Nenhuma nota encontrada')}
                   </p>
                 )}
               </div>

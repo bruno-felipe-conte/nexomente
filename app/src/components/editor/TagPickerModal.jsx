@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { X, Plus, Check, Loader2, Tag } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PropTypes from 'prop-types';
+import { useTranslation } from '../../lib/i18n';
 
 export default function TagPickerModal({ tagsSugeridas = [], loading, onConfirm, onCancel, modelo }) {
+  const { t } = useTranslation();
   const [selecionadas, setSelecionadas] = useState(() => {
     const init = {};
     tagsSugeridas.forEach(t => { init[t] = true; });
@@ -51,7 +53,7 @@ export default function TagPickerModal({ tagsSugeridas = [], loading, onConfirm,
         <div className="flex items-center justify-between p-4 border-b border-border-subtle">
           <div className="flex items-center gap-2">
             <Tag size={14} className="text-accent-light" />
-            <span className="font-semibold text-text-primary">Tags sugeridas</span>
+            <span className="font-semibold text-text-primary">{t('editor.tags.title', 'Tags sugeridas')}</span>
           </div>
           <div className="flex items-center gap-2">
             {modelo && (
@@ -70,11 +72,11 @@ export default function TagPickerModal({ tagsSugeridas = [], loading, onConfirm,
           {loading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 size={20} className="animate-spin text-accent-main" />
-              <span className="ml-2 text-sm text-text-muted">Gerando tags...</span>
+              <span className="ml-2 text-sm text-text-muted">{t('editor.tags.generating', 'Gerando tags...')}</span>
             </div>
           ) : tagsSugeridas.length === 0 ? (
             <p className="text-sm text-text-muted text-center py-4">
-              Nenhuma tag gerada. Tente novamente.
+              {t('editor.tags.empty', 'Nenhuma tag gerada. Tente novamente.')}
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -107,7 +109,7 @@ export default function TagPickerModal({ tagsSugeridas = [], loading, onConfirm,
                 value={tagManual}
                 onChange={e => setTagManual(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') adicionarManual(); }}
-                placeholder="Adicionar tag manual..."
+                placeholder={t('editor.tags.manualPlaceholder', 'Adicionar tag manual...')}
                 className="flex-1 bg-bg-tertiary border border-border-subtle rounded px-3 py-1.5 text-sm focus:border-accent-main focus:outline-none"
               />
               <button
@@ -126,7 +128,7 @@ export default function TagPickerModal({ tagsSugeridas = [], loading, onConfirm,
             onClick={onCancel}
             className="px-4 py-2 bg-bg-tertiary border border-border-subtle rounded text-sm hover:border-accent-main transition-colors cursor-pointer"
           >
-            Cancelar
+            {t('editor.tags.cancel', 'Cancelar')}
           </button>
           <button
             onClick={handleConfirm}
@@ -134,7 +136,7 @@ export default function TagPickerModal({ tagsSugeridas = [], loading, onConfirm,
             className="px-4 py-2 bg-accent-main rounded text-sm font-medium hover:bg-accent-main/90 disabled:opacity-40 transition-colors cursor-pointer flex items-center gap-1"
           >
             <Check size={14} />
-            Adicionar ({count})
+            {t('editor.tags.addCount', 'Adicionar ({count})', { count })}
           </button>
         </div>
       </motion.div>

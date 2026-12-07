@@ -97,11 +97,13 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
               <div className="min-w-0">
                 <p className="text-xs font-bold text-nx-bright truncate">
                   {theme === 'roasted'
-                    ? 'Modo Café Torrado'
-                    : 'Modo Papel & Café'}
+                    ? t('settings.appearance.roasted', 'Modo Café Torrado')
+                    : t('settings.appearance.vanilla', 'Modo Papel & Café')}
                 </p>
                 <p className="text-[11px] text-nx-dim mt-0.5 truncate">
-                  {theme === 'roasted' ? 'Noturno / Luz de Velas' : 'Diurno / Vanilla-Reader'}
+                  {theme === 'roasted'
+                    ? t('settings.appearance.roastedSub', 'Noturno / Luz de Velas')
+                    : t('settings.appearance.vanillaSub', 'Diurno / Vanilla-Reader')}
                 </p>
               </div>
               <button
@@ -155,10 +157,10 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
-                <Bell size={16} className="text-nx-accent" /> Lembretes de Revisão
+                <Bell size={16} className="text-nx-accent" /> {t('settings.reminders.title', 'Lembretes de Revisão')}
               </span>
               <span className="text-xs text-nx-dim">
-                Notificar na barra quando houver flashcards pendentes.
+                {t('settings.reminders.desc', 'Notificar na barra quando houver flashcards pendentes.')}
               </span>
             </div>
             <button
@@ -184,7 +186,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
           <button
             type="button"
             data-testid="open-advanced-settings"
-            aria-label="Abrir configurações avançadas"
+            aria-label={t('settings.advanced.cardAria', 'Abrir configurações avançadas')}
             onClick={onOpenAdvanced}
             className="w-full p-3 bg-nx-surface hover:bg-nx-overlay/70 border border-nx-border hover:border-nx-primary/40 rounded-2xl transition-all cursor-pointer flex items-center justify-between gap-3 text-left group shadow-sm"
           >
@@ -194,18 +196,20 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-nx-bright">Avançado</span>
+                  <span className="text-sm font-bold text-nx-bright">{t('settings.advanced.cardTitle', 'Avançado')}</span>
                   {errorCount > 0 && (
                     <span
                       data-testid="advanced-error-badge"
                       className="px-2 py-0.5 rounded-full bg-nx-error/15 border border-nx-error/30 text-[10px] font-bold text-nx-error"
                     >
-                      {errorCount === 1 ? '1 erro' : `${errorCount} erros`}
+                      {errorCount === 1
+                        ? t('settings.advanced.errorOne', '1 erro')
+                        : t('settings.advanced.errorMany', '{count} erros', { count: errorCount })}
                     </span>
                   )}
                 </div>
                 <span className="block text-xs text-nx-dim leading-snug">
-                  IA local e nuvem, FSRS, backup, diagnóstico de erros e reset
+                  {t('settings.advanced.cardDesc', 'IA local e nuvem, FSRS, backup, diagnóstico de erros e reset')}
                 </span>
               </div>
             </div>

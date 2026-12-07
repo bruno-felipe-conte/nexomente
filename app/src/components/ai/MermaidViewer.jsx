@@ -148,9 +148,7 @@ CodeSnippet.propTypes = {
  * Componente Principal MermaidViewer
  */
 export default function MermaidViewer({ code }) {
-  const [svgContent, setSvgContent] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-  const [renderError, setRenderError] = useState(null);
+  const [renderState, setRenderState] = useState({ code: '', svg: '', error: null });
   const [showRawCode, setShowRawCode] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -162,20 +160,21 @@ export default function MermaidViewer({ code }) {
   const viewportRef = useRef(null);
 
   const cleanCode = (code || '').trim();
+  const isLoading = Boolean(cleanCode) && renderState.code !== cleanCode;
+  const svgContent = cleanCode && renderState.code === cleanCode ? renderState.svg : '';
+  const renderError = !cleanCode
+    ? 'Código Mermaid vazio.'
+    : renderState.code === cleanCode
+      ? renderState.error
+      : null;
 
   // Renderização assíncrona do diagrama
   useEffect(() => {
     let isMounted = true;
 
     if (!cleanCode) {
-      setSvgContent('');
-      setRenderError('Código Mermaid vazio.');
-      setIsLoading(false);
-      return;
+      return undefined;
     }
-
-    setIsLoading(true);
-    setRenderError(null);
 
     const renderDiagram = async () => {
       const renderId = `mermaid_${Math.random().toString(36).substring(2, 9)}`;
@@ -191,8 +190,7 @@ export default function MermaidViewer({ code }) {
           USE_PROFILES: { svg: true },
         });
 
-        setSvgContent(sanitized);
-        setRenderError(null);
+        setRenderState({ code: cleanCode, svg: sanitized, error: null });
       } catch (err) {
         if (!isMounted) return;
 
@@ -209,11 +207,11 @@ export default function MermaidViewer({ code }) {
           // Ignora se DOM indisponível
         }
 
-        setRenderError(err?.message || 'Erro de sintaxe Mermaid');
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        setRenderState({
+          code: cleanCode,
+          svg: '',
+          error: err?.message || 'Erro de sintaxe Mermaid',
+        });
       }
     };
 

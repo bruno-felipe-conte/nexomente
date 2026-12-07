@@ -43,6 +43,7 @@ import * as aiProvider from '../../lib/ai/aiProvider';
 import { SOCRATIC_SYSTEM_PROMPT, getGenerateMapAndPracticePrompt } from '../../lib/ai/socraticPrompts';
 import CopilotMessageContent from './CopilotMessageContent';
 import toast from 'react-hot-toast';
+import { useTranslation } from '../../lib/i18n';
 
 const MAX_CHARS = aiProvider.MAX_COPILOT_CHARS || 1500;
 export const MAX_CHAIN_BUBBLES = 5;
@@ -117,6 +118,7 @@ export const extractFlashcardBlocks = (text) => {
 };
 
 export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, initialDetail = null }) {
+  const { t, locale } = useTranslation();
   const { create: createFlashcard } = useFlashcards();
   const processedCardHashesRef = useRef(new Set());
   const [copilotMode, setCopilotMode] = useState(
@@ -130,13 +132,19 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
         role: 'assistant',
         text:
           savedMode === 'socratic'
-            ? 'Olá! Sou seu Tutor Socrático. Qual conceito ou tema você gostaria de explorar e dominar passo a passo hoje?'
-            : 'Olá! Sou seu Copiloto Neural local. Como posso ajudar com seus estudos ou notas hoje?',
+            ? t('copilot.welcomeSocratic', 'Olá! Sou seu Tutor Socrático. Qual conceito ou tema você gostaria de explorar e dominar passo a passo hoje?')
+            : t('copilot.welcomeAssistant', 'Olá! Sou seu Copiloto Neural local. Como posso ajudar com seus estudos ou notas hoje?'),
         responseTimeMs: 42,
       },
     ];
   });
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => {
+    if (initialDetail?.initialPrompt) return initialDetail.initialPrompt;
+    if (initialDetail?.selectedSnippet) {
+      return `Explique e analise este trecho da nota: "${initialDetail.selectedSnippet.slice(0, 120)}..."`;
+    }
+    return '';
+  });
   const [loading, setLoading] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [partialVoice, setPartialVoice] = useState('');
@@ -184,7 +192,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
     localStorage.setItem('nexomente_copilot_mode', newMode);
     toast(
       newMode === 'socratic'
-        ? '🎓 Modo Tutor Socrático ativado: aprendizado guiado por dedução'
+        ? t('copilot.socraticToast', '🎓 Modo Tutor Socrático ativado: aprendizado guiado por dedução')
         : 'Modo Assistente ativado: respostas diretas e suporte geral',
       { icon: newMode === 'socratic' ? '🎓' : '🤖' }
     );
@@ -224,8 +232,16 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
   const { activeTab, pendingNoteAction } = useUIStore();
 
   // Estados de Anexo de Notas e Contexto Inteligente
-  const [attachedNotes, setAttachedNotes] = useState([]);
-  const [selectedSnippet, setSelectedSnippet] = useState('');
+  const [attachedNotes, setAttachedNotes] = useState(() => {
+    if (!initialDetail?.note?.id) return [];
+    const cleanContent = (initialDetail.note.conteudo || '').replace(/<[^>]*>/g, '').trim();
+    return [{
+      id: initialDetail.note.id,
+      titulo: initialDetail.note.titulo || 'Nota sem título',
+      conteudo: cleanContent,
+    }];
+  });
+  const [selectedSnippet, setSelectedSnippet] = useState(() => initialDetail?.selectedSnippet || '');
   const [showClipMenu, setShowClipMenu] = useState(false);
   const [clipSearch, setClipSearch] = useState('');
   const [mentionQuery, setMentionQuery] = useState(null);
@@ -237,8 +253,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
       const cleanContent = (nota.conteudo || '').replace(/<[^>]*>/g, '').trim();
       return [...prev, { id: nota.id, titulo: nota.titulo || 'Nota sem título', conteudo: cleanContent }];
     });
-    toast.success(`Nota "${nota.titulo || 'Nota'}" vinculada ao Copiloto!`, { icon: '📎' });
-  }, []);
+    toast.success(t('copilot.noteAttachedToast', 'Nota "{title}" vinculada ao Copiloto!', { title: nota.titulo || t('copilot.defaultNoteTitle', 'Nota') }), { icon: '📎' });
+  }, [t]);
 
   const removeAttachedNote = useCallback((id) => {
     setAttachedNotes((prev) => prev.filter((n) => n.id !== id));
@@ -264,22 +280,6 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
     window.addEventListener('toggle-copilot', handleCopilotEvent);
     return () => window.removeEventListener('toggle-copilot', handleCopilotEvent);
   }, [addAttachedNote]);
-
-  const appliedInitialDetailRef = useRef(false);
-  useEffect(() => {
-    if (appliedInitialDetailRef.current || !initialDetail) return;
-    appliedInitialDetailRef.current = true;
-    if (initialDetail.note) {
-      addAttachedNote(initialDetail.note);
-    }
-    if (initialDetail.selectedSnippet) {
-      setSelectedSnippet(initialDetail.selectedSnippet);
-      setInput((prev) => prev || `Explique e analise este trecho da nota: "${initialDetail.selectedSnippet.slice(0, 120)}..."`);
-    }
-    if (initialDetail.initialPrompt) {
-      setInput(initialDetail.initialPrompt);
-    }
-  }, [initialDetail, addAttachedNote]);
 
   // Contexto dinâmico enriquecido e adaptativo (Nuvem Integral vs. Local Compacto)
   const isOnline = activeProvider === 'http';
@@ -541,14 +541,14 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
         const durationMs = Math.round(performance.now() - t0);
         const partialText = streamedAccumulator.trim();
         if (!partialText) {
-          toast.error('Erro na inferência do Copiloto');
+          toast.error(t('copilot.inferenceError', 'Erro na inferência do Copiloto'));
         }
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMsgId
               ? {
                   ...m,
-                  text: partialText || 'O motor neural local está aquecendo. Tente novamente em instantes.',
+                  text: partialText || t('copilot.warmupFallback', 'O motor neural local está aquecendo. Tente novamente em instantes.'),
                   isStreaming: false,
                   responseTimeMs: durationMs,
                   modelUsed: activeProvider === 'http' ? modelBadgeLabel : 'Gemma 4 Local',
@@ -560,7 +560,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
         setLoading(false);
       }
     },
-    [input, loading, getContextSnippet, notas, activeTab, pendingNoteAction, ttsEnabled, speakText, stopSpeaking, copilotMode, messages, createFlashcard, activeProvider, modelBadgeLabel]
+    [input, loading, getContextSnippet, notas, activeTab, pendingNoteAction, ttsEnabled, speakText, stopSpeaking, copilotMode, messages, createFlashcard, activeProvider, modelBadgeLabel, t]
   );
 
   useEffect(() => {
@@ -717,12 +717,12 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
           nextPart = currentPartIndex + 1;
         }
       } catch {
-        toast.error('Erro ao continuar resposta longa.');
+        toast.error(t('copilot.continueError', 'Erro ao continuar resposta longa.'));
       } finally {
         setContinuingGroupId(null);
       }
     },
-    [messages, getContextSnippet, copilotMode, activeProvider, modelBadgeLabel]
+    [messages, getContextSnippet, copilotMode, activeProvider, modelBadgeLabel, t]
   );
 
   // Reconhecimento de Voz Offline via Vosk Browser (Singleton WASM)
@@ -756,7 +756,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
       }
     },
     onError: (err) => {
-      toast.error(err || 'Erro no microfone do Copiloto');
+      toast.error(err || t('copilot.micError', 'Erro no microfone do Copiloto'));
     },
   });
 
@@ -765,14 +765,14 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
     if (isListening) {
       stopListening();
       setPartialVoice('');
-      toast('Microfone do Copiloto pausado', { icon: '⏸️' });
+      toast(t('copilot.micPaused', 'Microfone do Copiloto pausado'), { icon: '⏸️' });
     } else {
       stopSpeaking(); // Prevenção de eco caso Copiloto esteja falando
       if (!isReady) {
-        toast('Preparando motor de voz local...', { icon: '⏳' });
+        toast(t('poemas.recite.preparingToast', 'Preparando motor de voz local...'), { icon: '⏳' });
       }
       startListening();
-      toast('Escutando... Fale sua pergunta para o Copiloto', { icon: '🎙️' });
+      toast(t('copilot.micListening', 'Escutando... Fale sua pergunta para o Copiloto'), { icon: '🎙️' });
     }
   };
 
@@ -781,7 +781,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
     setTtsEnabled(next);
     localStorage.setItem('nexomente_copilot_tts', String(next));
     if (!next) stopSpeaking();
-    toast(next ? 'Voz do Copiloto ativada (TTS)' : 'Voz do Copiloto silenciada', {
+    toast(next ? t('copilot.ttsOn', 'Voz do Copiloto ativada (TTS)') : t('copilot.ttsOff', 'Voz do Copiloto silenciada'), {
       icon: next ? '🔊' : '🔇',
     });
   };
@@ -835,7 +835,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
   // Ação de retorno: Criar Nova Nota com a síntese do chat
   const handleCriarNovaNota = useCallback(
     (text) => {
-      const now = new Date().toLocaleDateString('pt-BR');
+      const now = new Date().toLocaleDateString(locale || 'pt-BR');
       const lines = text.split('\n').filter((l) => l.trim().length > 0);
       const firstLine = (lines[0] || '').replace(/[#*`_]/g, '').trim();
       const titulo = firstLine.slice(0, 45) || `Estudo Copiloto (${now})`;
@@ -847,10 +847,10 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
       });
 
       if (id) {
-        toast.success(`Nota "${titulo}" criada com sucesso no seu Vault!`, { icon: '📝' });
+        toast.success(t('copilot.noteCreated', 'Nota "{title}" criada com sucesso no seu Vault!', { title: titulo }), { icon: '📝' });
       }
     },
-    [createNote, copilotMode]
+    [createNote, copilotMode, locale, t]
   );
 
   // Ação de retorno: Anexar ao final da nota ativa
@@ -861,7 +861,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
         (pendingNoteAction?.noteId ? notas.find((n) => n.id === pendingNoteAction.noteId) : null);
 
       if (!target) {
-        toast('Nenhuma nota aberta ou anexada. Use "Criar Nova Nota".', { icon: 'ℹ️' });
+        toast(t('copilot.noActiveNote', 'Nenhuma nota aberta ou anexada. Use "Criar Nova Nota".'), { icon: 'ℹ️' });
         return;
       }
       const currentNoteData = notas.find((n) => n.id === target.id) || target;
@@ -869,9 +869,9 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
       const divider = '\n\n---\n### 🧠 Síntese do Copiloto:\n\n';
       const novoConteudo = currentContent ? `${currentContent}${divider}${text}` : text;
       updateNote(target.id, { conteudo: novoConteudo });
-      toast.success(`Conteúdo inserido na nota "${target.titulo}"!`, { icon: '📌' });
+      toast.success(t('copilot.noteInserted', 'Conteúdo inserido na nota "{title}"!', { title: target.titulo }), { icon: '📌' });
     },
-    [attachedNotes, pendingNoteAction, notas, updateNote]
+    [attachedNotes, pendingNoteAction, notas, updateNote, t]
   );
 
   // Detecção de Menção com @ no input
@@ -946,7 +946,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-nx-bright leading-tight flex items-center gap-1.5">
-                    <span>{copilotMode === 'socratic' ? 'Tutor Socrático' : 'Copiloto Neural'}</span>
+                    <span>{copilotMode === 'socratic' ? t('copilot.modeSocraticTitle', 'Tutor Socrático') : t('copilot.modeAssistantTitle', 'Copiloto Neural')}</span>
                     <span
                       className={`text-[9px] font-mono px-1.5 py-0.5 rounded border max-w-[170px] truncate ${
                         activeProvider === 'http'
@@ -960,8 +960,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   </h3>
                   <p className="text-[10px] text-nx-dim">
                     {copilotMode === 'socratic'
-                      ? 'Dedução Passo a Passo • FSRS'
-                      : 'RAG Local • Conversação por Voz'}
+                      ? t('copilot.subSocratic', 'Dedução Passo a Passo • FSRS')
+                      : t('copilot.subAssistant', 'RAG Local • Conversação por Voz')}
                   </p>
                 </div>
               </div>
@@ -971,7 +971,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 <button
                   type="button"
                   onClick={() => setVoiceMenuOpen(!voiceMenuOpen)}
-                  title="Configurar Voz Neural e Velocidade"
+                  title={t('copilot.voiceConfigTitle', 'Configurar Voz Neural e Velocidade')}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     voiceMenuOpen
                       ? 'text-nx-primary bg-nx-primary/20 border border-nx-primary/40'
@@ -985,7 +985,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 <button
                   type="button"
                   onClick={toggleTts}
-                  title={ttsEnabled ? 'Silenciar leitura em voz alta' : 'Ativar leitura em voz alta (TTS)'}
+                  title={ttsEnabled ? t('copilot.ttsMuteTitle', 'Silenciar leitura em voz alta') : t('copilot.ttsUnmuteTitle', 'Ativar leitura em voz alta (TTS)')}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     ttsEnabled
                       ? 'text-nx-primary bg-nx-primary/15 border border-nx-primary/30'
@@ -1001,8 +1001,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   onClick={toggleAutoSend}
                   title={
                     autoSendVoice
-                      ? 'Auto-envio ativado: perguntas faladas são enviadas direto'
-                      : 'Auto-envio desativado: fala vira rascunho no campo'
+                      ? t('copilot.autoSendOnTitle', 'Auto-envio ativado: perguntas faladas são enviadas direto')
+                      : t('copilot.autoSendOffTitle', 'Auto-envio desativado: fala vira rascunho no campo')
                   }
                   className={`p-1.5 rounded-lg text-[10px] font-mono font-bold transition-colors cursor-pointer ${
                     autoSendVoice
@@ -1017,7 +1017,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   <button
                     type="button"
                     onClick={onExpandFullScreen}
-                    title="Expandir para tela cheia"
+                    title={t('copilot.expandTitle', 'Expandir para tela cheia')}
                     className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
                   >
                     <Maximize2 size={15} />
@@ -1035,13 +1035,13 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                         role: 'assistant',
                         text:
                           copilotMode === 'socratic'
-                            ? 'Histórico limpo. Qual conceito ou tópico você deseja construir passo a passo?'
-                            : 'Histórico limpo. Como posso ajudar com seus estudos ou notas hoje?',
+                            ? t('copilot.cleanSocratic', 'Histórico limpo. Qual conceito ou tópico você deseja construir passo a passo?')
+                            : t('copilot.cleanAssistant', 'Histórico limpo. Como posso ajudar com seus estudos ou notas hoje?'),
                         responseTimeMs: 20,
                       },
                     ]);
                   }}
-                  title="Limpar histórico e contexto"
+                  title={t('copilot.clearTitle', 'Limpar histórico e contexto')}
                   className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
                 >
                   <Trash2 size={15} />
@@ -1049,7 +1049,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 <button
                   type="button"
                   onClick={onClose}
-                  title="Fechar (Esc)"
+                  title={t('copilot.closeTitle', 'Fechar (Esc)')}
                   className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
                 >
                   <X size={17} />
@@ -1070,7 +1070,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   }`}
                 >
                   <Bot size={13} />
-                  <span>Assistente</span>
+                  <span>{t('copilot.assistantBtn', 'Assistente')}</span>
                 </button>
                 <button
                   type="button"
@@ -1082,7 +1082,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   }`}
                 >
                   <GraduationCap size={13} />
-                  <span>🎓 Tutor Socrático</span>
+                  <span>{t('copilot.socraticBtn', '🎓 Tutor Socrático')}</span>
                 </button>
               </div>
             </div>
@@ -1099,9 +1099,9 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-nx-bright flex items-center gap-1.5">
                       <Sparkles size={13} className="text-nx-primary" />
-                      Voz do Copiloto Neural
+                      {t('copilot.voiceHeader', 'Voz do Copiloto Neural')}
                     </span>
-                    <span className="text-[10px] text-nx-dim font-mono">Alta Fidelidade</span>
+                    <span className="text-[10px] text-nx-dim font-mono">{t('copilot.highFidelity', 'Alta Fidelidade')}</span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1116,14 +1116,14 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                           onClick={() => {
                             setSelectedVoice(v.id);
                             localStorage.setItem('nexomente_copilot_voice', v.id);
-                            toast.success(`Voz: ${v.name}`);
+                            toast.success(t('copilot.voiceToast', 'Voz: {name}', { name: v.name }));
                           }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               setSelectedVoice(v.id);
                               localStorage.setItem('nexomente_copilot_voice', v.id);
-                              toast.success(`Voz: ${v.name}`);
+                              toast.success(t('copilot.voiceToast', 'Voz: {name}', { name: v.name }));
                             }
                           }}
                           className={`p-2 rounded-lg text-left border text-[11px] transition-all cursor-pointer flex flex-col justify-between ${
@@ -1143,15 +1143,15 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                               <button
                                 type="button"
                                 data-testid={`preview-voice-${v.id}`}
-                                title={isPreviewPlaying ? `Parar amostra de ${v.name}` : `Ouvir amostra de ${v.name}`}
-                                aria-label={isPreviewPlaying ? `Parar amostra de ${v.name}` : `Ouvir amostra de ${v.name}`}
+                                title={isPreviewPlaying ? t('copilot.stopSample', 'Parar amostra de {name}', { name: v.name }) : t('copilot.playSample', 'Ouvir amostra de {name}', { name: v.name })}
+                                aria-label={isPreviewPlaying ? t('copilot.stopSample', 'Parar amostra de {name}', { name: v.name }) : t('copilot.playSample', 'Ouvir amostra de {name}', { name: v.name })}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (isPreviewPlaying) {
                                     neuralTTS.stop();
                                   } else {
                                     neuralTTS.speak(
-                                      v.sampleText || `Olá, eu sou a voz ${v.name}...`,
+                                      v.sampleText || t('copilot.sampleFallback', 'Olá, eu sou a voz {name}...', { name: v.name }),
                                       {
                                         voice: v.id,
                                         messageId: `preview-${v.id}`,
@@ -1186,7 +1186,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   </div>
 
                   <div className="flex items-center justify-between pt-1 border-t border-nx-border/40 text-[11px]">
-                    <span className="text-nx-dim">Velocidade:</span>
+                    <span className="text-nx-dim">{t('copilot.speedLabel', 'Velocidade:')}</span>
                     <div className="flex items-center gap-1">
                       {[0.9, 1.0, 1.05, 1.2, 1.35].map((rate) => (
                         <button
@@ -1244,7 +1244,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                       {isLinkedGroup && (
                         <div className="mb-1.5 flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-nx-primary-bg text-nx-primary border border-nx-primary/30 text-[9.5px] font-mono font-bold">
-                            Parte {m.partIndex || 1}/{totalParts}
+                            {t('copilot.partOf', 'Parte {part}/{total}', { part: m.partIndex || 1, total: totalParts })}
                           </span>
                           {continuingGroupId === m.groupId && (m.partIndex || 1) === totalParts && (
                             <button
@@ -1252,7 +1252,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                               onClick={handleStopContinuation}
                               className="px-2 py-0.5 rounded bg-nx-error-bg text-nx-error border border-nx-error/30 text-[10px] font-semibold cursor-pointer hover:opacity-85"
                             >
-                              Parar continuação
+                              {t('copilot.stopContinue', 'Parar continuação')}
                             </button>
                           )}
                         </div>
@@ -1266,7 +1266,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                       {!isUser && !m.isStreaming && m.lengthChoicePending && (
                         <div className="mt-2.5 p-2.5 rounded-xl bg-nx-depth/70 border border-nx-primary/30 space-y-2">
                           <p className="text-[11px] font-medium text-nx-bright">
-                            Resposta extensa detectada. Prefere ela curta ou longa?
+                            {t('copilot.longPrompt', 'Resposta extensa detectada. Prefere ela curta ou longa?')}
                           </p>
                           <div className="flex flex-wrap items-center gap-2">
                             <button
@@ -1274,14 +1274,14 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                               onClick={() => handleChooseResponseLength(m.id, 'short')}
                               className="px-2.5 py-1 rounded-lg bg-nx-surface border border-nx-border text-nx-dim hover:text-nx-bright text-[11px] font-semibold cursor-pointer transition-colors"
                             >
-                              Curta (manter resumo)
+                              {t('copilot.shortBtn', 'Curta (manter resumo)')}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleChooseResponseLength(m.id, 'long')}
                               className="px-2.5 py-1 rounded-lg bg-nx-primary text-white hover:bg-nx-primary-hover text-[11px] font-semibold cursor-pointer transition-colors"
                             >
-                              Longa (continuar em balões)
+                              {t('copilot.longBtn', 'Longa (continuar em balões)')}
                             </button>
                           </div>
                         </div>
@@ -1325,13 +1325,13 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                               onClick={() => handleCriarNovaNota(getLinkedGroupText(m.id, messages))}
                               title={
                                 isLinkedGroup
-                                  ? `Criar nova nota no Vault com todas as ${totalParts} partes vinculadas`
-                                  : 'Criar nova nota no Vault com esta síntese'
+                                  ? t('copilot.newNoteTitleGroup', 'Criar nova nota no Vault com todas as {total} partes vinculadas', { total: totalParts })
+                                  : t('copilot.newNoteTitleSingle', 'Criar nova nota no Vault com esta síntese')
                               }
                               className="px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 transition-colors cursor-pointer opacity-80 group-hover:opacity-100"
                             >
                               <FilePlus size={11} className="text-nx-secondary" />
-                              <span className="hidden sm:inline">Nova Nota</span>
+                              <span className="hidden sm:inline">{t('copilot.newNoteBtn', 'Nova Nota')}</span>
                             </button>
 
                             <button
@@ -1339,19 +1339,19 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                               onClick={() => handleInserirNaNotaAtiva(getLinkedGroupText(m.id, messages))}
                               title={
                                 isLinkedGroup
-                                  ? `Anexar todas as ${totalParts} partes vinculadas ao final da nota ativa`
-                                  : 'Anexar esta resposta ao final da nota ativa'
+                                  ? t('copilot.attachTitleGroup', 'Anexar todas as {total} partes vinculadas ao final da nota ativa', { total: totalParts })
+                                  : t('copilot.attachTitleSingle', 'Anexar esta resposta ao final da nota ativa')
                               }
                               className="px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 transition-colors cursor-pointer opacity-80 group-hover:opacity-100"
                             >
                               <ArrowDownToLine size={11} className="text-nx-primary" />
-                              <span className="hidden sm:inline">Anexar</span>
+                              <span className="hidden sm:inline">{t('copilot.attachBtn', 'Anexar')}</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => speakText(m.text, m.id)}
-                              title={isSpeakingThis ? 'Parar leitura' : 'Ouvir resposta em voz alta'}
+                              title={isSpeakingThis ? t('copilot.stopReadTitle', 'Parar leitura') : t('copilot.readAloudTitle', 'Ouvir resposta em voz alta')}
                               className={`px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                                 isSpeakingThis
                                   ? 'bg-nx-primary/25 text-nx-primary font-bold shadow-sm'
@@ -1375,12 +1375,12 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                                       style={{ animationDelay: '150ms' }}
                                     />
                                   </span>
-                                  <span>Parar</span>
+                                  <span>{t('copilot.stopBtn', 'Parar')}</span>
                                 </>
                               ) : (
                                 <>
                                   <Volume2 size={11} />
-                                  <span>Ouvir</span>
+                                  <span>{t('copilot.listenBtn', 'Ouvir')}</span>
                                 </>
                               )}
                             </button>
@@ -1396,7 +1396,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 <div className="flex items-center justify-between gap-2 text-xs text-nx-dim px-3 py-2 rounded-xl bg-nx-surface/70 border border-nx-border">
                   <div className="flex items-center gap-2">
                     <Loader2 size={14} className="animate-spin text-nx-primary" />
-                    <span>Sintetizando resposta concisa (máx. {MAX_CHARS} chars)...</span>
+                    <span>{t('copilot.synthesizing', 'Sintetizando resposta concisa (máx. {max} chars)...', { max: MAX_CHARS })}</span>
                   </div>
                   <span className="font-mono text-[11px] font-bold text-nx-primary flex items-center gap-1">
                     <Clock size={11} />
@@ -1411,11 +1411,11 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between text-[10px] font-mono text-nx-dim mb-0.5">
-                      <span className="text-nx-primary font-semibold">🎙️ Escutando fala...</span>
+                      <span className="text-nx-primary font-semibold">{t('copilot.listeningSpeech', '🎙️ Escutando fala...')}</span>
                       <span>{audioLevel}% RMS</span>
                     </div>
                     <p className="text-xs text-nx-bright truncate italic">
-                      {partialVoice ? `“${partialVoice}...”` : 'Fale agora com o Copiloto'}
+                      {partialVoice ? `“${partialVoice}...”` : t('copilot.speakNow', 'Fale agora com o Copiloto')}
                     </p>
                   </div>
                 </div>
@@ -1442,7 +1442,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                         type="button"
                         onClick={() => removeAttachedNote(nota.id)}
                         className="text-nx-dim hover:text-red-400 cursor-pointer ml-0.5"
-                        title="Remover nota do contexto"
+                        title={t('copilot.removeNote', 'Remover nota do contexto')}
                       >
                         <X size={10} />
                       </button>
@@ -1454,13 +1454,13 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-950/40 border border-indigo-500/30 text-indigo-300 text-[11px] font-medium">
                       <Sparkles size={11} className="text-indigo-400 shrink-0" />
                       <span className="max-w-[120px] truncate" title={selectedSnippet}>
-                        Trecho Selecionado
+                        {t('copilot.selectedSnippet', 'Trecho Selecionado')}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSelectedSnippet('')}
                         className="text-indigo-400 hover:text-red-400 cursor-pointer ml-0.5"
-                        title="Remover trecho"
+                        title={t('copilot.removeSnippet', 'Remover trecho')}
                       >
                         <X size={10} />
                       </button>
@@ -1471,9 +1471,9 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   {!isOnline && (
                     <span
                       className="text-[10px] text-nx-dim font-mono px-1.5 py-0.5 rounded bg-nx-overlay/60 border border-nx-border/50"
-                      title="Para preservar velocidade do motor local, o contexto é automaticamente resumido em extratos essenciais."
+                      title={t('copilot.compactContextTitle', 'Para preservar velocidade do motor local, o contexto é automaticamente resumido em extratos essenciais.')}
                     >
-                      Contexto Compacto (IA Local)
+                      {t('copilot.compactContext', 'Contexto Compacto (IA Local)')}
                     </span>
                   )}
                 </div>
@@ -1484,10 +1484,10 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   onClick={handleGerarMapaEPratica}
                   disabled={loading}
                   className="shrink-0 px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                  title="Gerar Fluxograma Dedutivo (Mermaid) + Síntese + Desafios Práticos a partir do contexto"
+                  title={t('copilot.mapPracticeTitle', 'Gerar Fluxograma Dedutivo (Mermaid) + Síntese + Desafios Práticos a partir do contexto')}
                 >
                   <Map size={11} />
-                  <span>🗺️ Mapa & Prática</span>
+                  <span>{t('copilot.mapPracticeBtn', '🗺️ Mapa & Prática')}</span>
                 </button>
               </div>
             )}
@@ -1499,7 +1499,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 <div className="absolute bottom-full left-3 right-3 mb-1.5 p-1.5 rounded-xl bg-nx-surface/95 border border-nx-border shadow-2xl backdrop-blur-md z-40 space-y-1">
                   <div className="text-[10px] font-bold text-nx-dim px-2 py-0.5 flex items-center gap-1 uppercase tracking-wider">
                     <FileText size={10} className="text-nx-primary" />
-                    <span>Vincular Nota ao Contexto (@)</span>
+                    <span>{t('copilot.mentionHeader', 'Vincular Nota ao Contexto (@)')}</span>
                   </div>
                   {filteredMentionNotes.map((n) => (
                     <button
@@ -1513,7 +1513,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                         <span className="font-semibold truncate">{n.titulo}</span>
                       </div>
                       <span className="text-[10px] text-nx-dim shrink-0 group-hover:text-nx-primary">
-                        + Vincular
+                        {t('copilot.mentionAdd', '+ Vincular')}
                       </span>
                     </button>
                   ))}
@@ -1526,7 +1526,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   <div className="flex items-center justify-between text-xs font-bold text-nx-bright px-1">
                     <span className="flex items-center gap-1.5">
                       <Paperclip size={13} className="text-nx-primary" />
-                      Vincular Notas do Vault
+                      {t('copilot.clipHeader', 'Vincular Notas do Vault')}
                     </span>
                     <button
                       type="button"
@@ -1541,14 +1541,14 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                     type="text"
                     value={clipSearch}
                     onChange={(e) => setClipSearch(e.target.value)}
-                    placeholder="Pesquisar nota por título ou conteúdo..."
+                    placeholder={t('copilot.clipSearchPlaceholder', 'Pesquisar nota por título ou conteúdo...')}
                     autoFocus
                     className="w-full h-7 px-2.5 bg-nx-depth border border-nx-border rounded-lg text-xs text-nx-bright placeholder-nx-subtle focus:outline-none focus:border-nx-primary"
                   />
 
                   <div className="max-h-40 overflow-y-auto space-y-0.5 scrollbar-thin">
                     {filteredClipNotes.length === 0 ? (
-                      <div className="p-3 text-center text-xs text-nx-dim">Nenhuma nota encontrada</div>
+                      <div className="p-3 text-center text-xs text-nx-dim">{t('copilot.clipEmpty', 'Nenhuma nota encontrada')}</div>
                     ) : (
                       filteredClipNotes.map((n) => {
                         const isAttached = attachedNotes.some((an) => an.id === n.id);
@@ -1576,7 +1576,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                             {isAttached ? (
                               <Check size={12} className="text-nx-primary shrink-0" />
                             ) : (
-                              <span className="text-[10px] text-nx-dim shrink-0 hover:text-nx-primary">+ Anexar</span>
+                              <span className="text-[10px] text-nx-dim shrink-0 hover:text-nx-primary">{t('copilot.clipAttach', '+ Anexar')}</span>
                             )}
                           </button>
                         );
@@ -1594,7 +1594,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 <button
                   type="button"
                   onClick={() => setShowClipMenu(!showClipMenu)}
-                  title="Vincular notas do Vault como contexto (ou digite @)"
+                  title={t('copilot.clipBtnTitle', 'Vincular notas do Vault como contexto (ou digite @)')}
                   className={`relative h-[38px] w-[38px] rounded-[10px] flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                     showClipMenu || attachedNotes.length > 0
                       ? 'bg-nx-primary/20 text-nx-primary border border-nx-primary/40'
@@ -1616,10 +1616,10 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   disabled={status === 'loading' && !isReady}
                   title={
                     status === 'loading' && !isReady
-                      ? 'Preparando motor de voz...'
+                      ? t('copilot.micLoadingTitle', 'Preparando motor de voz...')
                       : isListening
-                      ? 'Pausar escuta de voz'
-                      : 'Falar com o Copiloto por áudio'
+                      ? t('copilot.micPauseTitle', 'Pausar escuta de voz')
+                      : t('copilot.micStartTitle', 'Falar com o Copiloto por áudio')
                   }
                   className={`relative h-[38px] w-[38px] rounded-[10px] flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                     status === 'loading' && !isReady
@@ -1645,18 +1645,18 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   onChange={handleInputChange}
                   placeholder={
                     isListening
-                      ? 'Ouvindo sua voz... fale ou digite...'
+                      ? t('copilot.inputListening', 'Ouvindo sua voz... fale ou digite...')
                       : copilotMode === 'socratic'
-                      ? 'Responda ou digite @ para vincular notas...'
-                      : 'Pergunte ou digite @ para vincular notas (Ctrl+J)...'
+                      ? t('copilot.inputSocratic', 'Responda ou digite @ para vincular notas...')
+                      : t('copilot.inputAssistant', 'Pergunte ou digite @ para vincular notas (Ctrl+J)...')
                   }
                   className="flex-1 h-[38px] px-3 bg-nx-depth border border-nx-border rounded-[10px] text-xs text-nx-bright placeholder-nx-subtle focus:outline-none focus:border-nx-primary transition-colors"
                 />
 
                 <button
                   type="submit"
-                  title="Enviar mensagem"
-                  aria-label="Enviar mensagem"
+                  title={t('copilot.sendTitle', 'Enviar mensagem')}
+                  aria-label={t('copilot.sendTitle', 'Enviar mensagem')}
                   disabled={loading || !input.trim()}
                   className="h-[38px] px-3.5 bg-nx-primary hover:bg-nx-primary/90 disabled:opacity-40 text-white rounded-[10px] text-xs font-bold flex items-center justify-center transition-all cursor-pointer shrink-0"
                 >

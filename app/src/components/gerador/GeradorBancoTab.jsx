@@ -1,5 +1,6 @@
 import { FileText, Search, FileDown } from 'lucide-react';
 import QuestaoCard from './QuestaoCard';
+import { useTranslation } from '../../lib/i18n';
 
 export default function GeradorBancoTab({
   busca,
@@ -16,6 +17,7 @@ export default function GeradorBancoTab({
   handleCriarFlashcard,
   deletarQuestao
 }) {
+  const { t } = useTranslation();
   return (
     <div className="h-full max-w-6xl mx-auto flex flex-col space-y-8">
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between shrink-0">
@@ -24,7 +26,7 @@ export default function GeradorBancoTab({
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Filtrar questões..."
+            placeholder={t('forja.bankTab.filterPlaceholder', 'Filtrar questões...')}
             className="w-full pl-12 pr-4 py-4 bg-surface-card border border-surface-border rounded-2xl text-sm text-text-hi outline-none focus:border-color-gerador/40"
           />
         </div>
@@ -34,7 +36,7 @@ export default function GeradorBancoTab({
             onChange={(e) => setFiltroMateria(e.target.value)}
             className="px-4 py-4 bg-surface-card border border-surface-border rounded-2xl text-[10px] font-black uppercase tracking-widest text-text-hi outline-none focus:border-color-gerador/40 cursor-pointer"
           >
-            <option value="">Todas Matérias</option>
+            <option value="">{t('forja.bankTab.allSubjects', 'Todas Matérias')}</option>
             {materias.map(m => <option key={m.id} value={m.nome}>{m.nome}</option>)}
           </select>
 
@@ -44,7 +46,7 @@ export default function GeradorBancoTab({
               onChange={(e) => setFiltroBanca(e.target.value)}
               className="px-4 py-4 bg-surface-card border border-surface-border rounded-2xl text-[10px] font-black uppercase tracking-widest text-text-hi outline-none focus:border-color-gerador/40 cursor-pointer"
             >
-              <option value="">Todas Bancas</option>
+              <option value="">{t('forja.bankTab.allBanks', 'Todas Bancas')}</option>
               {bancas.map(b => <option key={b.id || b.nome} value={b.nome}>{b.nome}</option>)}
             </select>
           )}
@@ -52,23 +54,23 @@ export default function GeradorBancoTab({
           <div className="flex items-center bg-surface-card border border-surface-border rounded-2xl p-1 gap-1">
             <button
               onClick={() => handleExportar('txt', false)}
-              title="Exportar Caderno de Questões (Versão Aluno sem gabarito)"
+              title={t('forja.bankTab.exportExamTitle', 'Exportar Caderno de Questões (Versão Aluno sem gabarito)')}
               className="px-3 py-2 text-[10px] font-black uppercase tracking-wider text-text-lo hover:text-color-gerador rounded-xl transition-colors cursor-pointer"
             >
-              Prova
+              {t('forja.bankTab.exam', 'Prova')}
             </button>
             <div className="w-[1px] h-4 bg-surface-border" />
             <button
               onClick={() => handleExportar('txt', true)}
-              title="Exportar com Gabarito Comentado"
+              title={t('forja.bankTab.exportKeyTitle', 'Exportar com Gabarito Comentado')}
               className="px-3 py-2 text-[10px] font-black uppercase tracking-wider text-text-lo hover:text-color-gerador rounded-xl transition-colors cursor-pointer"
             >
-              Gabarito
+              {t('forja.bankTab.answerKey', 'Gabarito')}
             </button>
             <div className="w-[1px] h-4 bg-surface-border" />
             <button
               onClick={() => handleExportar('doc')}
-              title="Exportar em formato DOC"
+              title={t('forja.bankTab.exportDocTitle', 'Exportar em formato DOC')}
               className="p-2 text-text-lo hover:text-text-hi rounded-xl transition-colors cursor-pointer"
             >
               <FileDown size={16} />
@@ -91,7 +93,7 @@ export default function GeradorBancoTab({
         ) : (
           <div className="h-64 flex flex-col items-center justify-center text-center space-y-4 bg-surface-card/20 rounded-[3rem] border-2 border-dashed border-surface-border">
             <FileText size={32} className="text-text-lo" />
-            <p className="text-xs text-text-lo font-bold uppercase tracking-widest">Nenhuma questão encontrada</p>
+            <p className="text-xs text-text-lo font-bold uppercase tracking-widest">{t('forja.bankTab.empty', 'Nenhuma questão encontrada')}</p>
           </div>
         )}
       </div>

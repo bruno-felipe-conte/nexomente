@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTamagotchiStore, getLevelData } from '../../store/useTamagotchiStore';
 import confetti from 'canvas-confetti';
@@ -7,29 +7,12 @@ export default function LevelUpOverlay() {
   const { animationsQueue, clearAnimation, player } = useTamagotchiStore();
   const [activeLevel, setActiveLevel] = useState(null);
 
-  useEffect(() => {
-    if (animationsQueue.length > 0 && !activeLevel) {
-      const nextLevel = animationsQueue[0];
-      setActiveLevel(nextLevel);
-      
-      // Gatilho de efeitos visuais especiais dependendo do nível
-      triggerVisualEffects(nextLevel);
-
-      // Auto-fechar após 6 segundos ou o usuário pode clicar
-      const timer = setTimeout(() => {
-        closeOverlay();
-      }, 6000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [animationsQueue, activeLevel]);
-
-  const closeOverlay = () => {
+  const closeOverlay = useCallback(() => {
     setActiveLevel(null);
     clearAnimation();
-  };
+  }, [clearAnimation]);
 
-  const triggerVisualEffects = (level) => {
+  const triggerVisualEffects = useCallback((level) => {
     if (level === 2 || level === 3 || level === 13) {
       // Confete simples
       confetti({
@@ -63,7 +46,26 @@ export default function LevelUpOverlay() {
         }
       }());
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (animationsQueue.length > 0 && !activeLevel) {
+      const nextLevel = animationsQueue[0];
+      queueMicrotask(() => {
+        setActiveLevel(nextLevel);
+        // Gatilho de efeitos visuais especiais dependendo do nível
+        triggerVisualEffects(nextLevel);
+      });
+
+      // Auto-fechar após 6 segundos ou o usuário pode clicar
+      const timer = setTimeout(() => {
+        closeOverlay();
+      }, 6000);
+
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [animationsQueue, activeLevel, closeOverlay, triggerVisualEffects]);
 
   if (!activeLevel) return null;
 

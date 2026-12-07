@@ -6,7 +6,7 @@
  * e prover Code Splitting nativo através de `React.lazy` e `<Suspense>`.
  * Todo o roteamento é baseado em estado (`currentPage`) e ouvintes de eventos customizados (`navigate`).
  */
-import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense } from "react";
 import PropTypes from "prop-types";
 import toast, { Toaster } from "react-hot-toast";
 import Sidebar from "./components/layout/Sidebar";
@@ -84,11 +84,16 @@ function App() {
   });
   const [copilotLaunchDetail, setCopilotLaunchDetail] = useState(null);
 
-  useEffect(() => {
-    if (isCopilotOpen) {
-      setCopilotMounted(true);
-    }
-  }, [isCopilotOpen]);
+  const handleSetCopilotOpen = useCallback((open) => {
+    const resolved = Boolean(open);
+    if (resolved) setCopilotMounted(true);
+    setIsCopilotOpen(resolved);
+  }, []);
+
+  const handleToggleCopilot = useCallback(() => {
+    setCopilotMounted(true);
+    setIsCopilotOpen((v) => !v);
+  }, []);
 
   // Configurações Padrão de Inicialização desacopladas via bootstrap modular
   useLayoutEffect(() => {
@@ -155,9 +160,9 @@ function App() {
         setCopilotLaunchDetail(e.detail);
       }
       if (e?.detail?.open !== undefined) {
-        setIsCopilotOpen(Boolean(e.detail.open));
+        handleSetCopilotOpen(Boolean(e.detail.open));
       } else {
-        setIsCopilotOpen((v) => !v);
+        handleToggleCopilot();
       }
     };
     window.addEventListener("navigate", handleNavigate);
@@ -166,7 +171,7 @@ function App() {
       window.removeEventListener("navigate", handleNavigate);
       window.removeEventListener("toggle-copilot", handleToggleCopilot);
     };
-  }, [setCurrentPage]);
+  }, [setCurrentPage, handleSetCopilotOpen, handleToggleCopilot]);
 
   // Rotas legadas viram componentes globais / abas internas — useLayoutEffect para setState síncrono
   const lastValidPageRef = useRef("dashboard");
@@ -180,7 +185,7 @@ function App() {
     queueMicrotask(() => {
       if (acao === "copilot") {
         setCurrentPage(targetPage);
-        setIsCopilotOpen(true);
+        handleSetCopilotOpen(true);
       } else if (acao === "pomodoro") {
         setCurrentPage(targetPage);
         window.dispatchEvent(new CustomEvent("toggle-pomodoro"));
@@ -194,7 +199,7 @@ function App() {
         window.dispatchEvent(new CustomEvent("dashboard-anual"));
       }
     });
-  }, [currentPage, setCurrentPage]);
+  }, [currentPage, setCurrentPage, handleSetCopilotOpen]);
 
   // Atalhos de teclado globais (Tarefa 6.1)
   const pageIndex = PAGES.indexOf(currentPage);
@@ -298,7 +303,7 @@ function App() {
             title={currentPage}
             onToggleSidebar={toggleSidebar}
             onNavigate={setCurrentPage}
-            onToggleCopilot={() => setIsCopilotOpen((v) => !v)}
+            onToggleCopilot={handleToggleCopilot}
           />
         )}
 

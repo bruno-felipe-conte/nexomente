@@ -23,8 +23,8 @@
 | `BUR-17` | `AUD-17` | Dois `eventBus.js` e `pluginManager.js` desconectado | Agente PDCA | `E13` | ✅ Resolvido (E13) |
 | `BUR-18` | `AUD-18` | `useKeyboardShortcuts.jsx` órfão importando `react-router-dom` | Agente PDCA | `E13` | ✅ Resolvido (E13) |
 | `BUR-19` | `AUD-19` | `prop-types` implícito (usado em 45 arquivos sem estar em `dependencies`) + deps mortas (`react-router-dom`, `chokidar`, `@xenova/transformers`, `better-sqlite3`) | Agente PDCA | `E13` | ✅ Resolvido (E13) |
-| `BUR-20` | `AUD-20` | Import misto estático+dinâmico de `useDBStore.js` e otimização de chunks (`index` < 600 kB) | Agente PDCA | `E13` | ✅ Import unificado (E13); chunk `index` ~808kB permanece pendente para `E14+` |
-| `BUR-21` | `AUD-21` | 145 warnings ESLint (`no-console`) — criar logger central e reduzir para < 20 | Agente PDCA | `E13` | ✅ Resolvido (E13: 13 warnings) |
+| `BUR-20` | `AUD-20` | Import misto estático+dinâmico de `useDBStore.js` e otimização de chunks (`index` < 600 kB) | Agente PDCA | `E13`/`E15` | ✅ Resolvido (E13: import unificado; E15: chunk `index` reduzido para `335,89 kB` < `600 kB` com `manualChunks` + lazy `AICopilotDrawer`/`LevelUpOverlay`) |
+| `BUR-21` | `AUD-21` | 145 warnings ESLint (`no-console`) — criar logger central e reduzir para < 20 | Agente PDCA | `E13` | ✅ Resolvido (E13: 13 warnings → E15: 0 warnings em `app/src/` e `electron/`) |
 | `BUR-22` | `AUD-22` | `docs/ARCHITECTURE.md` defasado | Agente PDCA | `E13` | ✅ Resolvido (E13) |
-| `BUR-23` | `AUD-23` | Avisos `act(...)` em `settingsFocusMode.test.jsx` | Agente PDCA | `E13` | ⚠️ Parcial (E13: wrapped renders; efeitos assíncronos de `AICopilotDrawer` mantêm aviso benigno) |
-| `BUR-24` | `AUD-12` | Migrar textos residuais de subcomponentes secundários (`NotaLista`, `PoemaRecitacao`, `Gerador*`, modais) para `i18n.js` (fora do escopo D-05C) | Agente PDCA | `E14+` | Aberto |
+| `BUR-23` | `AUD-23` | Avisos `act(...)` em `settingsFocusMode.test.jsx` e suíte | Agente PDCA | `E13`/`E15` | ✅ Resolvido (E15: `0` avisos `not wrapped in act` em `55/55` arquivos / `504/504` testes; `cleanup()` antes de reset de stores) |
+| `BUR-24` | `AUD-12` | Migrar textos residuais de subcomponentes secundários (`NotaLista`, `PoemaRecitacao`, `Gerador*`, modais) para `i18n.js` (fora do escopo D-05C) | Agente PDCA | `E15` | ✅ Resolvido (E15: `851` chaves/idioma em `pt-BR`/`en-US`/`es-ES` com paridade 100%, 23+ subcomponentes migrados e validação ao vivo no browser) |

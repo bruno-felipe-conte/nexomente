@@ -9,8 +9,10 @@ import toast from 'react-hot-toast';
 import PoemasListaTab from './PoemasListaTab';
 import PoemasProcessadorTab from './PoemasProcessadorTab';
 import PoemaFormTab from './PoemaFormTab';
+import { useTranslation } from '../../lib/i18n';
 
 export default function PoemasGerenciador({ onLeitura, onSelectPoema }) {
+  const { t } = useTranslation();
   const { poemas, create, createMany, update, remove } = usePoemas();
 
   const [abaAtiva, setAbaAtiva] = useState('gerenciador'); // 'gerenciador' | 'processador' | 'editar'
@@ -80,15 +82,15 @@ export default function PoemasGerenciador({ onLeitura, onSelectPoema }) {
     a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Exportado ${dados.length} poemas em ${formato.toUpperCase()}`);
+    toast.success(t('poemas.manager.exportedToast', 'Exportado {count} poemas em {format}', { count: dados.length, format: formato.toUpperCase() }));
   };
 
   const excluirSelecionados = () => {
-    if (!window.confirm(`Excluir ${selecionados.length} poemas?`)) return;
+    if (!window.confirm(t('poemas.manager.confirmDeleteMany', 'Excluir {count} poemas?', { count: selecionados.length }))) return;
     selecionados.forEach(id => remove(id));
     setSelecionados([]);
     setModoSelecao(false);
-    toast.success('Itens excluídos.');
+    toast.success(t('poemas.manager.deletedManyToast', 'Itens excluídos.'));
   };
 
   const iniciarEdicao = (poema) => {
@@ -109,23 +111,23 @@ export default function PoemasGerenciador({ onLeitura, onSelectPoema }) {
 
   const salvarEdicao = () => {
     if (!editForm.titulo?.trim() || !editForm.corpo?.trim()) {
-      toast.error('Preencha o título e o corpo do poema.');
+      toast.error(t('poemas.manager.fillError', 'Preencha o título e o corpo do poema.'));
       return;
     }
     if (editForm.id) {
       update(editForm.id, editForm);
-      toast.success('Poema atualizado!');
+      toast.success(t('poemas.manager.updatedToast', 'Poema atualizado!'));
     } else {
       create(editForm);
-      toast.success('Poema criado!');
+      toast.success(t('poemas.manager.createdToast', 'Poema criado!'));
     }
     setAbaAtiva('gerenciador');
   };
 
   const excluirPoema = (poema) => {
-    if (!window.confirm(`Excluir o poema "${poema.titulo}"?`)) return;
+    if (!window.confirm(t('poemas.manager.confirmDeleteOne', 'Excluir o poema "{title}"?', { title: poema.titulo }))) return;
     remove(poema.id);
-    toast.success('Poema excluído.');
+    toast.success(t('poemas.manager.deletedOneToast', 'Poema excluído.'));
   };
 
   const processarComIA = async () => {
@@ -171,20 +173,20 @@ EXEMPLO DE FORMATO:
           try {
             const detectados = JSON.parse(jsonString);
             setPoemasDetectados(Array.isArray(detectados) ? detectados : [detectados]);
-            toast.success('Poemas extraídos com sucesso!');
+            toast.success(t('poemas.manager.extractedToast', 'Poemas extraídos com sucesso!'));
           } catch (parseErr) {
             log.error('Erro de parse JSON:', parseErr, jsonString);
-            toast.error('A IA gerou um JSON inválido.');
+            toast.error(t('poemas.manager.invalidJson', 'A IA gerou um JSON inválido.'));
           }
         } else {
-          toast.error('A IA não conseguiu estruturar os poemas.');
+          toast.error(t('poemas.manager.structureError', 'A IA não conseguiu estruturar os poemas.'));
         }
       } else {
-        toast.error(`Erro: ${res.error || 'Falha no motor de IA'}`);
+        toast.error(t('poemas.manager.aiError', 'Erro: {error}', { error: res.error || t('poemas.manager.aiFallbackError', 'Falha no motor de IA') }));
       }
     } catch (e) {
       log.error('Erro crítico no processador IA:', e);
-      toast.error('Erro de conexão ou motor de IA.');
+      toast.error(t('poemas.manager.connError', 'Erro de conexão ou motor de IA.'));
     } finally {
       setProcessando(false);
     }
@@ -199,7 +201,7 @@ EXEMPLO DE FORMATO:
       const res = await aiProvider.generate(prompt, { max_tokens: 1536 });
       if (res.success) {
         setEditForm(prev => ({ ...prev, corpo: res.content.trim() }));
-        toast.success('IA re-formatou o poema!');
+        toast.success(t('poemas.manager.reformattedToast', 'IA re-formatou o poema!'));
       }
     } finally {
       setProcessando(false);
@@ -209,7 +211,7 @@ EXEMPLO DE FORMATO:
   const salvarPoemasIA = () => {
     if (poemasDetectados.length === 0) return;
     createMany(poemasDetectados);
-    toast.success(`${poemasDetectados.length} poemas adicionados!`);
+    toast.success(t('poemas.manager.addedManyToast', '{count} poemas adicionados!', { count: poemasDetectados.length }));
 
     setTimeout(() => {
       setPoemasDetectados([]);
@@ -247,8 +249,8 @@ EXEMPLO DE FORMATO:
               <ChevronLeft size={20} />
             </button>
             <div>
-              <h1 className="text-xl font-bold text-nx-bright tracking-tight">Biblioteca Poética</h1>
-              <p className="text-[10px] text-nx-dim/40 uppercase font-black tracking-widest mt-1">Gerenciamento e Importação Inteligente</p>
+              <h1 className="text-xl font-bold text-nx-bright tracking-tight">{t('poemas.manager.title', 'Biblioteca Poética')}</h1>
+              <p className="text-[10px] text-nx-dim/40 uppercase font-black tracking-widest mt-1">{t('poemas.manager.subtitle', 'Gerenciamento e Importação Inteligente')}</p>
             </div>
           </div>
 
@@ -260,7 +262,7 @@ EXEMPLO DE FORMATO:
                   className={`px-4 py-2 rounded-nx-sm text-xs font-bold transition-all flex items-center gap-2 ${modoSelecao ? 'bg-nx-primary text-white' : 'bg-nx-depth text-nx-dim hover:bg-white/5'}`}
                 >
                   {modoSelecao ? <X size={14} /> : <CheckSquare size={14} />}
-                  {modoSelecao ? 'Cancelar' : 'Seleção Múltipla'}
+                  {modoSelecao ? t('poemas.manager.cancel', 'Cancelar') : t('poemas.manager.multiSelect', 'Seleção Múltipla')}
                 </button>
               </div>
             )}
@@ -274,14 +276,14 @@ EXEMPLO DE FORMATO:
               <input
                 value={busca}
                 onChange={e => setBusca(e.target.value)}
-                placeholder="Buscar poemas, autores, temas..."
+                placeholder={t('poemas.manager.searchPlaceholder', 'Buscar poemas, autores, temas...')}
                 className="w-full bg-nx-surface/50 border border-nx-border rounded-nx-md py-2 pl-10 pr-4 text-sm text-nx-bright placeholder-nx-dim/30 focus:ring-1 focus:ring-nx-primary outline-none transition-all shadow-xl"
               />
             </div>
 
             <button
               onClick={() => setApenasFavoritos(prev => !prev)}
-              title={apenasFavoritos ? 'Mostrar todos os poemas' : 'Filtrar apenas favoritos'}
+              title={apenasFavoritos ? t('poemas.manager.showAllTitle', 'Mostrar todos os poemas') : t('poemas.manager.filterFavTitle', 'Filtrar apenas favoritos')}
               className={`px-3 py-2 rounded-nx-sm text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 apenasFavoritos
                   ? 'bg-warning/20 border border-warning text-warning'
@@ -289,7 +291,7 @@ EXEMPLO DE FORMATO:
               }`}
             >
               <Star size={14} fill={apenasFavoritos ? 'currentColor' : 'none'} />
-              <span>Favoritos</span>
+              <span>{t('poemas.manager.favorites', 'Favoritos')}</span>
             </button>
 
             <div className="flex gap-2">
@@ -297,13 +299,13 @@ EXEMPLO DE FORMATO:
                 onClick={() => { setEditForm({ id: null, titulo: '', autor: '', epoca: '', corpo: '', tema: [], forma: '', tags: [], notas_usuario: '', ano: '' }); setAbaAtiva('editar'); }}
                 className="px-4 py-2 bg-nx-primary text-white rounded-nx-sm text-xs font-bold flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-nx-primary/20"
               >
-                <Plus size={16} /> Novo Poema
+                <Plus size={16} /> {t('poemas.manager.newPoem', 'Novo Poema')}
               </button>
               <button
                 onClick={() => { setAbaAtiva('processador'); setPoemasDetectados([]); }}
                 className="px-4 py-2 bg-nx-depth text-nx-bright rounded-nx-sm text-xs font-bold flex items-center gap-2 hover:bg-white/5 transition-all"
               >
-                <Sparkles size={16} className="text-accent-main" /> Importar com IA
+                <Sparkles size={16} className="text-accent-main" /> {t('poemas.manager.importAI', 'Importar com IA')}
               </button>
             </div>
           </div>

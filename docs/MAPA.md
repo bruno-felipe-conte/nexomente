@@ -14,15 +14,21 @@
 ### HUB: i18n-engine (Internacionalização Desacoplada PT-BR / EN-US / ES-ES)
 - **Arquivo**: `app/src/lib/i18n.js:1`
 - **Implementação**: Store Zustand `useI18nStore` + hook `useTranslation()` persistido em `localStorage('nexomente_locale')`.
-- **Descrição**: Arquitetura de internacionalização baseada em chaves e dicionários (`pt-BR`, `en-US`, `es-ES`) para eliminar textos hardcoded nas telas principais e na navegação.
+- **Descrição**: Arquitetura de internacionalização baseada em chaves e dicionários (`pt-BR`, `en-US`, `es-ES`) para eliminar textos hardcoded nas telas principais, subcomponentes e navegação.
 - **Usado por**:
   - `layout: Sidebar` (`app/src/components/layout/Sidebar.jsx`)
   - `layout: Header` (`app/src/components/layout/Header.jsx`)
   - `página: Dashboard` (`app/src/pages/Dashboard.jsx`)
+  - `página: Notas` (`app/src/pages/Notas.jsx`)
   - `página: Poemas` (`app/src/pages/Poemas.jsx`)
   - `página: Flashcards` (`app/src/pages/Flashcards.jsx`)
   - `página: Graph` (`app/src/pages/Graph.jsx`)
-- **Se quebrar**: As chaves de tradução não são resolvidas na interface e o seletor de idiomas na Sidebar deixa de atualizar os textos.
+  - `componente: Editor & Notas` (`NotaLista.jsx`, `EditorToolbar.jsx`, `EditorContextMenus.jsx`, `AIBar.jsx`, `BibliotecaPanel.jsx`, `NoteMetadata.jsx`, `TagPickerModal.jsx`, `CategoriaSelector.jsx`)
+  - `componente: Flashcards & Forja IA` (`FlashcardViewer.jsx`, `GeradorForjaTab.jsx`, `GeradorBancoTab.jsx`, `GeradorStatsTab.jsx`, `GeradorGestaoTab.jsx`, `ImporterModal.jsx`)
+  - `componente: Copiloto Neural` (`AICopilotDrawer.jsx`, `CopilotMessageContent.jsx`, `NoteAttachPopover.jsx`, `ModelSelectorPopover.jsx`, `AIFallbackModal.jsx`, `AIPerformancePanel.jsx`)
+  - `componente: Dojo de Poemas` (`PoemaRecitacao.jsx`, `PoemasGerenciador.jsx`, `PoemasListaTab.jsx`, `PoemaLeitura.jsx`)
+  - `componente: Configurações` (`BasicSettingsView.jsx`, `AdvancedSettingsFocusView.jsx`, `AIProviderSettings.jsx`, `DataBackupSettings.jsx`, `FSRSSettings.jsx`)
+- **Se quebrar**: As chaves de tradução não são resolvidas na interface e o seletor de idiomas deixa de atualizar os textos.
 
 ### HUB: db-store (WASM Engine, DatabaseAdapter & Repositórios Zustand)
 - **Arquivo**: `app/src/store/useDBStore.js:13`

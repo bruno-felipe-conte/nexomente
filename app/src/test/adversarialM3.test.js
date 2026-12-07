@@ -441,6 +441,7 @@ Verso: $$E = mc^2$$, onde $c$ é a velocidade da luz no vácuo.
             mockCreate(card);
             createdCount++;
           } catch (err) {
+            // eslint-disable-next-line no-console
             console.warn('Erro ao auto-forjar flashcard FSRS:', err);
           }
         }

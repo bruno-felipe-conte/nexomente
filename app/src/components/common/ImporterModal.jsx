@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { UploadCloud, FileText, Layers, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { useTranslation } from '../../lib/i18n';
 
 /**
  * Converte Markdown simples para HTML compatível com TipTap, preservando
@@ -101,11 +102,14 @@ export function ContentImporter({
   initialTab = 'notes',
   onClose,
 }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState(initialTab); // 'notes' | 'flashcards'
+  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
 
-  useEffect(() => {
+  if (initialTab !== prevInitialTab) {
+    setPrevInitialTab(initialTab);
     if (initialTab) setActiveTab(initialTab);
-  }, [initialTab]);
+  }
 
   // Estados para Flashcards
   const [rawFlashcards, setRawFlashcards] = useState('');
@@ -228,7 +232,7 @@ export function ContentImporter({
             }`}
           >
             <FileText size={16} />
-            Importar Notas (.md)
+            {t('importer.tabNotes', 'Importar Notas (.md)')}
           </button>
           <button
             type="button"
@@ -240,7 +244,7 @@ export function ContentImporter({
             }`}
           >
             <Layers size={16} />
-            Importar Flashcards (frente;verso)
+            {t('importer.tabFlashcards', 'Importar Flashcards (frente;verso)')}
           </button>
         </div>
 
@@ -248,7 +252,7 @@ export function ContentImporter({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar importador"
+            aria-label={t('importer.closeAria', 'Fechar importador')}
             className="p-2 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-depth transition-colors cursor-pointer"
           >
             <X size={16} />
@@ -262,15 +266,15 @@ export function ContentImporter({
           <div className="space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-3">
               <div>
-                <h3 className="text-base font-semibold text-nx-bright font-display">Importação em Massa</h3>
+                <h3 className="text-base font-semibold text-nx-bright font-display">{t('importer.bulkTitle', 'Importação em Massa')}</h3>
                 <p className="text-xs text-nx-dim">
-                  Cole dezenas ou centenas de linhas no formato{' '}
+                  {t('importer.bulkSub', 'Cole dezenas ou centenas de linhas no formato')}{' '}
                   <code className="text-[var(--nx-accent)] font-mono">frente;verso</code>
                 </p>
               </div>
               <input
                 type="text"
-                placeholder="Baralho (ex: Italiano, Vocabulário)"
+                placeholder={t('importer.deckPlaceholder', 'Baralho (ex: Italiano, Vocabulário)')}
                 value={deckName}
                 onChange={(e) => setDeckName(e.target.value)}
                 className="bg-nx-depth border border-nx-border text-xs px-3 py-1.5 rounded-lg focus:outline-none focus:border-[var(--nx-accent)] text-nx-bright"
@@ -281,7 +285,7 @@ export function ContentImporter({
               rows={10}
               value={rawFlashcards}
               onChange={handleTextChange}
-              placeholder={'cane;cachorro\ngatto;gato\nmela;maçã\nlibro;livro'}
+              placeholder={t('importer.cardsPlaceholder', 'cane;cachorro\ngatto;gato\nmela;maçã\nlibro;livro')}
               className="w-full bg-nx-depth border border-nx-border rounded-xl p-3 font-mono text-sm text-nx-bright focus:outline-none focus:border-[var(--nx-accent)] placeholder-nx-dim/50 resize-y"
             />
 
@@ -289,11 +293,11 @@ export function ContentImporter({
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex gap-4">
                 <span className="flex items-center gap-1.5 text-[var(--nx-secondary)]">
-                  <CheckCircle2 size={14} /> {cardStats.valid} cartões identificados
+                  <CheckCircle2 size={14} /> {t('importer.validCards', '{count} cartões identificados', { count: cardStats.valid })}
                 </span>
                 {cardStats.invalid > 0 && (
                   <span className="flex items-center gap-1.5 text-[var(--nx-warning)]">
-                    <AlertCircle size={14} /> {cardStats.invalid} linhas ignoradas/inválidas
+                    <AlertCircle size={14} /> {t('importer.invalidLines', '{count} linhas ignoradas/inválidas', { count: cardStats.invalid })}
                   </span>
                 )}
               </div>
@@ -303,7 +307,7 @@ export function ContentImporter({
                 disabled={cardStats.valid === 0}
                 className="px-4 py-2 nx-btn-primary disabled:opacity-40 text-xs font-bold rounded-lg transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
               >
-                Inserir Flashcards ({cardStats.valid})
+                {t('importer.insertCards', 'Inserir Flashcards ({count})', { count: cardStats.valid })}
               </button>
             </div>
           </div>
@@ -313,10 +317,10 @@ export function ContentImporter({
         {activeTab === 'notes' && (
           <div className="space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-nx-bright font-display">Importar Arquivos Markdown</h3>
+              <h3 className="text-base font-semibold text-nx-bright font-display">{t('importer.mdTitle', 'Importar Arquivos Markdown')}</h3>
               <p className="text-xs text-nx-dim">
-                Carregue arquivos <code className="text-[var(--nx-secondary)] font-mono">.md</code> para converter em
-                notas do sistema
+                {t('importer.mdSubStart', 'Carregue arquivos')} <code className="text-[var(--nx-secondary)] font-mono">.md</code>{' '}
+                {t('importer.mdSubEnd', 'para converter em notas do sistema')}
               </p>
             </div>
 
@@ -338,8 +342,8 @@ export function ContentImporter({
               }`}
             >
               <UploadCloud className="text-nx-dim mb-2" size={32} />
-              <p className="text-sm text-nx-bright font-medium">Arraste seus arquivos .md aqui</p>
-              <p className="text-xs text-nx-dim mt-1">ou clique para selecionar do computador</p>
+              <p className="text-sm text-nx-bright font-medium">{t('importer.dropText', 'Arraste seus arquivos .md aqui')}</p>
+              <p className="text-xs text-nx-dim mt-1">{t('importer.dropSub', 'ou clique para selecionar do computador')}</p>
               <input
                 type="file"
                 accept=".md,.markdown"
@@ -371,7 +375,7 @@ export function ContentImporter({
                     onClick={handleConfirmNotes}
                     className="px-4 py-2 nx-btn-primary rounded-lg font-medium text-sm transition-colors shadow-xs cursor-pointer"
                   >
-                    Salvar {importedNotes.length} Nota(s)
+                    {t('importer.saveNotes', 'Salvar {count} Nota(s)', { count: importedNotes.length })}
                   </button>
                 </div>
               </div>

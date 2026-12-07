@@ -7,6 +7,7 @@ import Card from '../ui/Card';
 import { purgeAllStorage, saveSnapshotToIndexedDB, loadSnapshotFromIndexedDB, loadSnapshotFromVault, saveSnapshotToVault } from '../../infra/db/DatabaseAdapter';
 import { getDB, saveDB, useDBStore } from '../../store/useDBStore';
 import { seedPhilosophyPack, PHILOSOPHY_SEED_FLAG } from '../../lib/db/philosophySeed';
+import { useTranslation } from '../../lib/i18n';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 
@@ -38,6 +39,7 @@ function isValidSqliteHeader(bytes) {
 }
 
 export default function DataBackupSettings({ onModalOpenChange }) {
+  const { t } = useTranslation();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteType, setDeleteType] = useState(null);
   const [confirmText, setConfirmText] = useState('');
@@ -73,7 +75,7 @@ export default function DataBackupSettings({ onModalOpenChange }) {
   const handleLoadPhilosophySeed = () => {
     const db = getDB();
     if (!db) {
-      toast.error('Banco de dados ainda não inicializado');
+      toast.error(t('settings.backup.dbNotReady', 'Banco de dados ainda não inicializado'));
       return;
     }
     const summary = seedPhilosophyPack(db);
@@ -82,7 +84,11 @@ export default function DataBackupSettings({ onModalOpenChange }) {
       localStorage.setItem(PHILOSOPHY_SEED_FLAG, 'applied');
     } catch { /* ignore */ }
     useDBStore.getState().incrementVersion?.();
-    toast.success(`Pacote carregado: ${summary.notas} notas, ${summary.flashcards} cards e ${summary.poemas} textos de filósofos!`);
+    toast.success(t('settings.backup.seedPhilosophyLoaded', 'Pacote carregado: {notas} notas, {cards} cards e {poemas} textos de filósofos!', {
+      notas: summary.notas,
+      cards: summary.flashcards,
+      poemas: summary.poemas,
+    }));
   };
 
   const handleBackup = async () => {
@@ -127,9 +133,9 @@ export default function DataBackupSettings({ onModalOpenChange }) {
       a.download = `nexomente_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Backup exportado com sucesso!');
+      toast.success(t('settings.backup.exportOk', 'Backup exportado com sucesso!'));
     } catch {
-      toast.error('Erro ao gerar backup');
+      toast.error(t('settings.backup.exportErr', 'Erro ao gerar backup'));
     }
   };
 
@@ -165,12 +171,12 @@ export default function DataBackupSettings({ onModalOpenChange }) {
           localStorage.setItem('nexomente_notas', JSON.stringify(parsed.notas));
         }
 
-        toast.success('Backup restaurado com sucesso! Reiniciando ecossistema...');
+        toast.success(t('settings.backup.restoreOk', 'Backup restaurado com sucesso! Reiniciando ecossistema...'));
         setTimeout(() => {
           window.location.reload();
         }, 1000);
       } catch {
-        toast.error('Falha ao restaurar backup: arquivo corrompido');
+        toast.error(t('settings.backup.restoreErr', 'Falha ao restaurar backup: arquivo corrompido'));
       }
     };
     reader.readAsText(file);
@@ -178,7 +184,7 @@ export default function DataBackupSettings({ onModalOpenChange }) {
 
   const handleReset = async (type) => {
     if (confirmText !== 'CONFIRMAR') {
-      toast.error('Digite CONFIRMAR para autorizar a exclusão');
+      toast.error(t('settings.backup.confirmErr', 'Digite CONFIRMAR para autorizar a exclusão'));
       return;
     }
 
@@ -200,7 +206,7 @@ export default function DataBackupSettings({ onModalOpenChange }) {
       kept.forEach((item) => {
         if (item.v) localStorage.setItem(item.k, item.v);
       });
-      toast.success('Dados de estudo limpos');
+      toast.success(t('settings.backup.softCleanOk', 'Dados de estudo limpos'));
       setTimeout(() => window.location.reload(), 1000);
     }
   };
@@ -211,8 +217,8 @@ export default function DataBackupSettings({ onModalOpenChange }) {
         <Card className="bg-nx-depth/40 border-nx-border p-5 flex flex-col gap-4">
           <Database size={22} className="text-nx-secondary" />
           <div>
-            <p className="text-sm font-bold text-nx-bright">Exportar / Restaurar Backup</p>
-            <p className="text-xs text-nx-dim mt-1">Gera ou restaura um arquivo JSON com todas as suas notas e flashcards.</p>
+            <p className="text-sm font-bold text-nx-bright">{t('settings.backup.exportTitle', 'Exportar / Restaurar Backup')}</p>
+            <p className="text-xs text-nx-dim mt-1">{t('settings.backup.exportSub', 'Gera ou restaura um arquivo JSON com todas as suas notas e flashcards.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button
@@ -220,14 +226,14 @@ export default function DataBackupSettings({ onModalOpenChange }) {
               onClick={handleBackup}
               className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
             >
-              <Download size={14} /> Baixar Backup
+              <Download size={14} /> {t('settings.backup.downloadBtn', 'Baixar Backup')}
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
             >
-              <Upload size={14} /> Restaurar Backup
+              <Upload size={14} /> {t('settings.backup.restoreBtn', 'Restaurar Backup')}
             </button>
             <button
               type="button"
@@ -235,7 +241,7 @@ export default function DataBackupSettings({ onModalOpenChange }) {
               onClick={handleLoadPhilosophySeed}
               className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
             >
-              <Sparkles size={14} className="text-nx-primary" /> Carregar 20 Filósofos
+              <Sparkles size={14} className="text-nx-primary" /> {t('settings.backup.seedPhilosophyBtn', 'Carregar 20 Filósofos')}
             </button>
             <input
               type="file"
@@ -250,8 +256,8 @@ export default function DataBackupSettings({ onModalOpenChange }) {
         <Card className="bg-nx-depth/40 border-nx-border p-5 flex flex-col gap-4">
           <Trash2 size={22} className="text-nx-error" />
           <div>
-            <p className="text-sm font-bold text-nx-bright">Zona de Perigo</p>
-            <p className="text-xs text-nx-dim mt-1">Ações de exclusão permanente sobre o banco de dados.</p>
+            <p className="text-sm font-bold text-nx-bright">{t('settings.backup.dangerTitle', 'Zona de Perigo')}</p>
+            <p className="text-xs text-nx-dim mt-1">{t('settings.backup.dangerSub', 'Ações de exclusão permanente sobre o banco de dados.')}</p>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             <button
@@ -259,14 +265,14 @@ export default function DataBackupSettings({ onModalOpenChange }) {
               onClick={() => openModal('soft')}
               className="px-4 py-2.5 bg-nx-error-bg text-nx-error hover:bg-nx-error hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer"
             >
-              Limpar Dados
+              {t('settings.backup.cleanDataBtn', 'Limpar Dados')}
             </button>
             <button
               type="button"
               onClick={() => openModal('all')}
               className="px-4 py-2.5 border border-nx-error/30 text-nx-error hover:bg-nx-error-bg rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer"
             >
-              Reset Total
+              {t('settings.backup.resetAllBtn', 'Reset Total')}
             </button>
           </div>
         </Card>
@@ -278,7 +284,7 @@ export default function DataBackupSettings({ onModalOpenChange }) {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Confirmação de exclusão permanente"
+            aria-label={t('settings.backup.modalAria', 'Confirmação de exclusão permanente')}
             className="fixed inset-0 z-[150] flex items-center justify-center p-6 backdrop-blur-xl bg-black/60"
           >
             <motion.div
@@ -290,16 +296,16 @@ export default function DataBackupSettings({ onModalOpenChange }) {
               <div className="w-16 h-16 bg-nx-error-bg rounded-2xl flex items-center justify-center mx-auto text-nx-error mb-2">
                 <AlertTriangle size={32} />
               </div>
-              <h2 className="text-xl font-serif font-bold text-nx-bright">Ação Crítica</h2>
+              <h2 className="text-xl font-serif font-bold text-nx-bright">{t('settings.backup.criticalTitle', 'Ação Crítica')}</h2>
               <p className="text-xs text-nx-dim">
-                Esta ação irá apagar seus dados permanentemente. Digite{' '}
-                <strong className="text-nx-error font-mono font-black">CONFIRMAR</strong> para prosseguir.
+                {t('settings.backup.criticalDescStart', 'Esta ação irá apagar seus dados permanentemente. Digite')}{' '}
+                <strong className="text-nx-error font-mono font-black">CONFIRMAR</strong> {t('settings.backup.criticalDescEnd', 'para prosseguir.')}
               </p>
               <input
                 type="text"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
-                placeholder="Digite CONFIRMAR..."
+                placeholder={t('settings.backup.confirmPlaceholder', 'Digite CONFIRMAR...')}
                 className="w-full bg-nx-depth border border-nx-error/30 rounded-xl px-4 py-2.5 text-center text-xs font-mono text-nx-error font-bold uppercase tracking-widest focus:outline-none focus:border-nx-error"
               />
               <div className="flex flex-col gap-2 pt-2">
@@ -309,14 +315,14 @@ export default function DataBackupSettings({ onModalOpenChange }) {
                   onClick={() => handleReset(deleteType)}
                   className="w-full py-3 bg-nx-error text-white rounded-xl font-black text-[11px] uppercase tracking-widest hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  Sim, Confirmar Exclusão
+                  {t('settings.backup.confirmBtn', 'Sim, Confirmar Exclusão')}
                 </button>
                 <button
                   type="button"
                   onClick={closeModal}
                   className="w-full py-3 bg-nx-depth text-nx-bright border border-nx-border rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-nx-overlay transition-all cursor-pointer"
                 >
-                  Cancelar
+                  {t('settings.backup.cancelBtn', 'Cancelar')}
                 </button>
               </div>
             </motion.div>

@@ -5,10 +5,11 @@ import { secureStorage } from "../lib/storage/secureStorage";
 
 export function useAIModel() {
   const store = useAIStore();
+  const { provider, verificarStatus } = store;
 
   useLayoutEffect(() => {
-    store.verificarStatus();
-  }, [store.provider]);
+    verificarStatus();
+  }, [provider, verificarStatus]);
 
   return {
     status: store.status,

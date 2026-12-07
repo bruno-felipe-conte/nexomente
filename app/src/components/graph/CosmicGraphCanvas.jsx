@@ -1360,7 +1360,7 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       />
       {normalizedNodes.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center pointer-events-none">
-          <div className="w-14 h-14 rounded-2xl bg-nx-surface/95 border border-nx-border flex items-center justify-center mb-3 text-[var(--nx-primary)] shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-nx-surface border border-nx-border flex items-center justify-center mb-3 text-[var(--nx-primary)] shadow-sm">
             <Sparkles size={24} />
           </div>
           <h3 className="text-sm font-bold text-nx-bright mb-1 font-display">

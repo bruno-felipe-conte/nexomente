@@ -167,7 +167,7 @@ const MonthView = forwardRef(function MonthView({ monthDate, today, countMap }, 
 });
 
 export default function ActivityHeatmap({ sessoes }) {
-  const today = new Date();
+  const today = useMemo(() => new Date(), []);
   const scrollRef = useRef(null);
 
   // ✅ FIX 5: Ref que aponta para o elemento DOM do mês atual

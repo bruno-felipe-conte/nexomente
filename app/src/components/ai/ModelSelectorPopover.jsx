@@ -1,5 +1,6 @@
 import { ChevronDown, Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useTranslation } from '../../lib/i18n';
 
 export default function ModelSelectorPopover({
   modeloAtual,
@@ -12,6 +13,7 @@ export default function ModelSelectorPopover({
   setShowAttachMenu,
   compact = false
 }) {
+  const { t } = useTranslation();
   return (
     <div className="relative">
       <button
@@ -46,7 +48,7 @@ export default function ModelSelectorPopover({
           >
             <div className="px-4 py-3 border-b border-white/5 bg-bg-secondary/80 backdrop-blur-md sticky top-0 z-10 whitespace-nowrap">
               <span className="text-[10px] font-black uppercase tracking-[0.2em] text-text-lo/40">
-                {compact ? 'Trocar Modelo' : 'Modelos Disponíveis'}
+                {compact ? t('copilot.model.switchModel', 'Trocar Modelo') : t('copilot.model.availableModels', 'Modelos Disponíveis')}
               </span>
             </div>
             <div className="flex-1 overflow-y-auto max-h-[200px] p-2 space-y-1 custom-scrollbar">
@@ -74,10 +76,10 @@ export default function ModelSelectorPopover({
             <div className="mt-1 border-t border-white/5 p-3 flex items-center justify-between bg-white/[0.02]">
               <div className="flex flex-col">
                 <span className={`text-[11px] font-bold ${temperatura < 0.5 ? 'text-accent-main' : 'text-text-hi'}`}>
-                  {temperatura < 0.5 ? 'Raciocínio Profundo' : 'Pensamento Adaptativo'}
+                  {temperatura < 0.5 ? t('copilot.model.deepReasoning', 'Raciocínio Profundo') : t('copilot.model.adaptiveThinking', 'Pensamento Adaptativo')}
                 </span>
                 <span className="text-[9px] text-text-lo/40">
-                  {temperatura < 0.5 ? 'Modo lógico ativado' : 'Alternar para modo lógico'}
+                  {temperatura < 0.5 ? t('copilot.model.logicModeOn', 'Modo lógico ativado') : t('copilot.model.switchToLogic', 'Alternar para modo lógico')}
                 </span>
               </div>
               <button

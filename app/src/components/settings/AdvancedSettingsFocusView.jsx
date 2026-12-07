@@ -15,31 +15,41 @@ import { useUIStore } from '../../store/useUIStore';
 export const ADVANCED_SECTIONS = [
   {
     id: 'ai',
+    titleKey: 'settings.sections.aiTitle',
     title: 'Inteligência Artificial',
+    subtitleKey: 'settings.sections.aiSub',
     subtitle: 'Provedor local GGUF, nuvem HTTP, presets e desempenho de hardware',
     icon: Cpu,
   },
   {
     id: 'fsrs',
+    titleKey: 'settings.sections.fsrsTitle',
     title: 'Flashcards & FSRS',
+    subtitleKey: 'settings.sections.fsrsSub',
     subtitle: 'Retenção de memória, passos de aprendizado e filtro de sanguessugas',
     icon: Layers,
   },
   {
     id: 'data',
+    titleKey: 'settings.sections.dataTitle',
     title: 'Dados & Backup',
+    subtitleKey: 'settings.sections.dataSub',
     subtitle: 'Exportação, restauração JSON/SQLite e zona de perigo',
     icon: Database,
   },
   {
     id: 'diagnostics',
+    titleKey: 'settings.sections.diagTitle',
     title: 'Diagnóstico & Histórico de Erros',
+    subtitleKey: 'settings.sections.diagSub',
     subtitle: 'Registro de falhas, causas, consequências e exportação para análise',
     icon: Activity,
   },
   {
     id: 'shortcuts',
+    titleKey: 'settings.sections.shortcutsTitle',
     title: 'Atalhos de Teclado',
+    subtitleKey: 'settings.sections.shortcutsSub',
     subtitle: 'Navegação rápida e produtividade no ecossistema',
     icon: Keyboard,
   },
@@ -56,14 +66,18 @@ export default function AdvancedSettingsFocusView({ onClose }) {
     shortcuts: requestedSection === 'shortcuts',
   }));
   const [isCriticalModalOpen, setIsCriticalModalOpen] = useState(false);
+  const [prevRequestedSection, setPrevRequestedSection] = useState(requestedSection);
 
-  useEffect(() => {
-    if (!requestedSection) return;
-    setOpenSections((prev) => ({
-      ...prev,
-      [requestedSection]: true,
-    }));
-  }, [requestedSection]);
+  if (requestedSection !== prevRequestedSection) {
+    setPrevRequestedSection(requestedSection);
+    if (requestedSection) {
+      setOpenSections((prev) => (
+        prev[requestedSection]
+          ? prev
+          : { ...prev, [requestedSection]: true }
+      ));
+    }
+  }
 
   const toggleSection = (id) => {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -108,7 +122,7 @@ export default function AdvancedSettingsFocusView({ onClose }) {
           onClick={onClose}
           data-testid="close-advanced-settings"
           aria-label={t('settings.advanced.back', 'Voltar para configurações básicas')}
-          title="Voltar (Esc)"
+          title={t('settings.advanced.backTitle', 'Voltar (Esc)')}
           style={{ WebkitAppRegion: 'no-drag' }}
           className="w-11 h-11 rounded-xl flex items-center justify-center text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nx-primary"
         >
@@ -150,8 +164,8 @@ export default function AdvancedSettingsFocusView({ onClose }) {
                       <Icon size={18} />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-nx-bright">{section.title}</h3>
-                      <p className="text-xs text-nx-dim truncate">{section.subtitle}</p>
+                      <h3 className="text-sm font-bold text-nx-bright">{t(section.titleKey, section.title)}</h3>
+                      <p className="text-xs text-nx-dim truncate">{t(section.subtitleKey, section.subtitle)}</p>
                     </div>
                   </div>
                   <ChevronDown

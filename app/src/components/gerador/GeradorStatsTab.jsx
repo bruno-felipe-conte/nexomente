@@ -1,8 +1,11 @@
+import { useTranslation } from '../../lib/i18n';
+
 export default function GeradorStatsTab({ stats }) {
+  const { t } = useTranslation();
   const cards = [
-    { label: 'Por Matéria', stats: stats.porMateria, color: 'var(--color-notas, #A78BFA)' },
-    { label: 'Por Banca', stats: stats.porBanca, color: 'var(--color-gerador, #FBBF24)' },
-    { label: 'Por Nível', stats: stats.porNivel, color: 'var(--color-success, #34D399)' }
+    { label: t('forja.stats.bySubject', 'Por Matéria'), stats: stats.porMateria, color: 'var(--color-notas, #A78BFA)' },
+    { label: t('forja.stats.byBank', 'Por Banca'), stats: stats.porBanca, color: 'var(--color-gerador, #FBBF24)' },
+    { label: t('forja.stats.byLevel', 'Por Nível'), stats: stats.porNivel, color: 'var(--color-success, #34D399)' }
   ];
 
   return (
@@ -15,7 +18,7 @@ export default function GeradorStatsTab({ stats }) {
               {Object.entries(card.stats).map(([key, val]) => (
                 <div key={key} className="space-y-2">
                   <div className="flex justify-between text-xs font-bold">
-                    <span className="text-text-hi capitalize">{key || 'Geral'}</span>
+                    <span className="text-text-hi capitalize">{key || t('forja.stats.general', 'Geral')}</span>
                     <span style={{ color: card.color }}>{val}</span>
                   </div>
                   <div className="h-1.5 bg-surface-base rounded-full overflow-hidden">

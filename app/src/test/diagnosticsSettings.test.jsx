@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import Settings from '../pages/Settings';
 import DiagnosticsSettings from '../components/settings/DiagnosticsSettings';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -37,13 +37,17 @@ describe('E14 — Painel de Diagnóstico & Histórico de Erros em Configuraçõe
   });
 
   afterEach(() => {
+    cleanup();
     resetErrorCenterForTests();
     useUIStore.getState().closeAdvancedSettings();
     vi.restoreAllMocks();
   });
 
   it('RF-E14-05: exibe estado vazio e, com erros, permite filtrar, expandir detalhes, exportar JSON/MD e limpar', async () => {
-    const { rerender } = render(<DiagnosticsSettings />);
+    let rerenderFn;
+    await act(async () => {
+      ({ rerender: rerenderFn } = render(<DiagnosticsSettings />));
+    });
     expect(screen.getByTestId('diagnostics-empty-state')).toBeDefined();
 
     await act(async () => {
@@ -70,7 +74,9 @@ describe('E14 — Painel de Diagnóstico & Histórico de Erros em Configuraçõe
       });
     });
 
-    rerender(<DiagnosticsSettings />);
+    await act(async () => {
+      rerenderFn(<DiagnosticsSettings />);
+    });
     expect(screen.getByTestId('diagnostics-stat-total').textContent).toBe('2');
     expect(screen.getByTestId('diagnostics-stat-errors').textContent).toBe('1');
     expect(screen.getByTestId('diagnostics-stat-warns').textContent).toBe('1');
@@ -128,7 +134,9 @@ describe('E14 — Painel de Diagnóstico & Histórico de Erros em Configuraçõe
       silent: true,
     });
 
-    render(<Settings />);
+    await act(async () => {
+      render(<Settings />);
+    });
     expect(screen.getByTestId('advanced-error-badge').textContent).toBe('1 erro');
 
     await act(async () => {

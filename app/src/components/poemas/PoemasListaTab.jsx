@@ -1,5 +1,6 @@
 import { Book, Edit3, ExternalLink, Trash, Download, CheckSquare, Square, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useTranslation } from '../../lib/i18n';
 
 export default function PoemasListaTab({
   modoSelecao,
@@ -14,6 +15,7 @@ export default function PoemasListaTab({
   onToggleFavorito,
   onExcluir
 }) {
+  const { t } = useTranslation();
   return (
     <motion.div
       key="list"
@@ -28,7 +30,7 @@ export default function PoemasListaTab({
           animate={{ y: 0, opacity: 1 }}
           className="mb-8 bg-nx-primary p-4 rounded-nx-md flex items-center justify-between shadow-2xl"
         >
-          <span className="text-xs font-black text-white ml-2">{selecionados.length} ITENS SELECIONADOS</span>
+          <span className="text-xs font-black text-white ml-2">{t('poemas.list.selectedCount', '{count} ITENS SELECIONADOS', { count: selecionados.length })}</span>
           <div className="flex gap-2">
             <button onClick={() => exportarSelecionados('json')} className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-[10px] font-bold text-white flex items-center gap-2">
               <Download size={14} /> JSON
@@ -40,7 +42,7 @@ export default function PoemasListaTab({
               <Download size={14} /> TXT
             </button>
             <button onClick={excluirSelecionados} className="px-3 py-1.5 bg-nx-error/20 hover:bg-nx-error/40 rounded-nx-sm text-[10px] font-bold text-white flex items-center gap-2">
-              <Trash size={14} /> EXCLUIR
+              <Trash size={14} /> {t('poemas.list.deleteBtn', 'EXCLUIR')}
             </button>
           </div>
         </motion.div>
@@ -49,18 +51,18 @@ export default function PoemasListaTab({
       {poemasFiltrados.length === 0 ? (
         <div className="py-20 flex flex-col items-center text-center opacity-40">
           <Book size={48} className="mb-4" />
-          <h3 className="text-xl font-bold">Nenhum poema encontrado</h3>
-          <p className="text-sm">Tente mudar sua busca ou adicione novos poemas.</p>
+          <h3 className="text-xl font-bold">{t('poemas.list.emptyTitle', 'Nenhum poema encontrado')}</h3>
+          <p className="text-sm">{t('poemas.list.emptySub', 'Tente mudar sua busca ou adicione novos poemas.')}</p>
         </div>
       ) : (
         <div className="space-y-1 overflow-y-auto flex-1 pr-2 custom-scrollbar">
           {/* Cabeçalho da Lista */}
           <div className="grid grid-cols-12 gap-4 px-6 py-3 text-[10px] font-black uppercase tracking-widest text-text-lo/30">
             <div className="col-span-1 flex items-center justify-center">#</div>
-            <div className="col-span-4">Título</div>
-            <div className="col-span-3">Autor</div>
-            <div className="col-span-2 text-center">Forma / Época</div>
-            <div className="col-span-2 text-right">Ações</div>
+            <div className="col-span-4">{t('poemas.list.colTitle', 'Título')}</div>
+            <div className="col-span-3">{t('poemas.list.colAuthor', 'Autor')}</div>
+            <div className="col-span-2 text-center">{t('poemas.list.colFormEra', 'Forma / Época')}</div>
+            <div className="col-span-2 text-right">{t('poemas.list.colActions', 'Ações')}</div>
           </div>
 
           {poemasFiltrados.map((p, idx) => (
@@ -99,7 +101,7 @@ export default function PoemasListaTab({
                 {onToggleFavorito && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onToggleFavorito(p.id); }}
-                    title={favoritos.includes(p.id) ? 'Remover dos favoritos' : 'Favoritar'}
+                    title={favoritos.includes(p.id) ? t('poemas.list.unfavTitle', 'Remover dos favoritos') : t('poemas.list.favTitle', 'Favoritar')}
                     className={`p-2 rounded-lg transition-all ${favoritos.includes(p.id) ? 'text-warning hover:bg-warning/10' : 'text-text-lo/40 hover:text-warning hover:bg-warning/10'}`}
                   >
                     <Star size={14} fill={favoritos.includes(p.id) ? 'currentColor' : 'none'} />
@@ -107,14 +109,14 @@ export default function PoemasListaTab({
                 )}
                 <button
                   onClick={(e) => { e.stopPropagation(); iniciarEdicao(p); }}
-                  title="Editar poema"
+                  title={t('poemas.list.editTitle', 'Editar poema')}
                   className="p-2 hover:bg-accent-main/10 rounded-lg text-text-lo hover:text-accent-main transition-all cursor-pointer"
                 >
                   <Edit3 size={14} />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); onSelectPoema(p); }}
-                  title="Ler poema"
+                  title={t('poemas.list.readTitle', 'Ler poema')}
                   className="p-2 hover:bg-success/10 rounded-lg text-text-lo hover:text-success transition-all cursor-pointer"
                 >
                   <ExternalLink size={14} />
@@ -122,7 +124,7 @@ export default function PoemasListaTab({
                 {onExcluir && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onExcluir(p); }}
-                    title="Excluir poema"
+                    title={t('poemas.list.deleteTitle', 'Excluir poema')}
                     className="p-2 hover:bg-nx-error/10 rounded-lg text-text-lo hover:text-nx-error transition-all cursor-pointer"
                   >
                     <Trash size={14} />

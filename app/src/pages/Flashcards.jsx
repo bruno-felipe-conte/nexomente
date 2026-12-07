@@ -317,7 +317,7 @@ export default function FlashcardsPage() {
 
     let sAtual;
     let sBom;
-    let sourceLabel = 'Média do baralho';
+    let sourceLabel = t('flashcards.ebbinghaus.deckAvg', 'Média do baralho');
 
     if (cardAtivo) {
       sAtual = Number(cardAtivo.intervalo) > 0 ? Number(cardAtivo.intervalo) : 1;
@@ -326,7 +326,7 @@ export default function FlashcardsPage() {
       sBom = Number(simBom.intervalo) > sAtual
         ? Number(simBom.intervalo)
         : Number(Math.max(sAtual + 1, sAtual * ef).toFixed(1));
-      sourceLabel = 'Card em foco';
+      sourceLabel = t('flashcards.ebbinghaus.cardFocus', 'Card em foco');
     } else {
       const sumS = cards.reduce((acc, c) => acc + (Number(c.intervalo) > 0 ? Number(c.intervalo) : 1), 0);
       const sumEf = cards.reduce((acc, c) => acc + Number(c.ease_factor ?? c.ef ?? 2.5), 0);
@@ -372,7 +372,7 @@ export default function FlashcardsPage() {
       pointBom: { x: xFromT(sBom), y: targetY },
       sourceLabel,
     };
-  }, [cards, cardAtivo, desiredRetention]);
+  }, [cards, cardAtivo, desiredRetention, t]);
 
   return (
     <div className="flex h-full bg-nx-void text-nx-bright">
@@ -483,13 +483,13 @@ export default function FlashcardsPage() {
 
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-1 rounded-md bg-[var(--nx-accent)]/15 text-[var(--nx-accent)] border border-[var(--nx-accent)]/25 text-[11px] font-mono font-bold">
-              Novos: {stats.novos ?? 0}
+              {t('flashcards.stats.new', 'Novos')}: {stats.novos ?? 0}
             </span>
             <span className="px-2.5 py-1 rounded-md bg-[var(--nx-warning)]/15 text-[var(--nx-warning)] border border-[var(--nx-warning)]/25 text-[11px] font-mono font-bold">
-              Aprendendo: {stats.aprendendo ?? 0}
+              {t('flashcards.stats.learning', 'Aprendendo')}: {stats.aprendendo ?? 0}
             </span>
             <span className="px-2.5 py-1 rounded-md bg-[var(--nx-secondary)]/15 text-[var(--nx-secondary)] border border-[var(--nx-secondary)]/25 text-[11px] font-mono font-bold">
-              Revisão: {stats.devidos ?? 0}
+              {t('flashcards.stats.review', 'Revisão')}: {stats.devidos ?? 0}
             </span>
           </div>
         </div>
@@ -733,7 +733,7 @@ export default function FlashcardsPage() {
 
                         {/* Rótulos eixo X dinâmicos */}
                         <text x="36" y="164" fill="var(--nx-dim)" fontSize="9" fontFamily="monospace">
-                          Hoje
+                          {t('flashcards.ebbinghaus.today', 'Hoje')}
                         </text>
                         <text
                           x={Math.max(75, Math.min(200, (ebbinghausData.pointAtual?.x || 135) - 24))}
@@ -742,7 +742,7 @@ export default function FlashcardsPage() {
                           fontSize="9"
                           fontFamily="monospace"
                         >
-                          +{ebbinghausData.sAtualLabel} (S atual)
+                          +{ebbinghausData.sAtualLabel} {t('flashcards.ebbinghaus.currentS', '(S atual)')}
                         </text>
                         <text
                           x={Math.max(205, Math.min(285, (ebbinghausData.pointBom?.x || 260) - 25))}
@@ -751,7 +751,7 @@ export default function FlashcardsPage() {
                           fontSize="9"
                           fontFamily="monospace"
                         >
-                          +{ebbinghausData.sBomLabel} (Bom)
+                          +{ebbinghausData.sBomLabel} {t('flashcards.ebbinghaus.goodS', '(Bom)')}
                         </text>
                       </>
                     ) : (
@@ -763,7 +763,7 @@ export default function FlashcardsPage() {
                         fontSize="10"
                         fontFamily="monospace"
                       >
-                        Crie seu 1º card para calcular a curva real
+                        {t('flashcards.ebbinghaus.noCardPrompt', 'Crie seu 1º card para calcular a curva real')}
                       </text>
                     )}
                   </svg>
@@ -772,14 +772,14 @@ export default function FlashcardsPage() {
                     <span className="flex items-center gap-1.5 text-[var(--nx-error)]">
                       <span className="w-2 h-2 rounded-full bg-[var(--nx-error)]" />
                       {ebbinghausData.hasData
-                        ? `Sem revisão (S=${ebbinghausData.sAtualLabel})`
-                        : 'Sem revisão (S=0d)'}
+                        ? t('flashcards.ebbinghaus.noRevVal', 'Sem revisão (S={val})', { val: ebbinghausData.sAtualLabel })
+                        : t('flashcards.ebbinghaus.noRevZero', 'Sem revisão (S=0d)')}
                     </span>
                     <span className="flex items-center gap-1.5 text-[var(--nx-secondary)] font-semibold">
                       <span className="w-2 h-2 rounded-full bg-[var(--nx-secondary)]" />
                       {ebbinghausData.hasData
-                        ? `Após 'Bom' (S=${ebbinghausData.sBomLabel})`
-                        : "Após 'Bom' (S=0d)"}
+                        ? t('flashcards.ebbinghaus.afterGoodVal', "Após 'Bom' (S={val})", { val: ebbinghausData.sBomLabel })
+                        : t('flashcards.ebbinghaus.afterGoodZero', "Após 'Bom' (S=0d)")}
                     </span>
                   </div>
                 </div>
@@ -791,40 +791,40 @@ export default function FlashcardsPage() {
                   <div className="flex items-center gap-2">
                     <TrendingUp size={16} className="text-[var(--nx-accent)]" />
                     <h3 className="text-sm font-bold text-nx-bright font-display">
-                      Repetição Espaçada • Estado do Baralho
+                      {t('flashcards.deck.summaryTitle', 'Repetição Espaçada • Estado do Baralho')}
                     </h3>
                   </div>
                   <span className="px-2.5 py-1 rounded-md bg-[var(--nx-secondary)]/15 text-[var(--nx-secondary)] border border-[var(--nx-secondary)]/30 text-[10px] font-bold font-mono">
-                    {ebbinghausData.targetPct}% RETENÇÃO ALVO
+                    {t('flashcards.deck.targetRetention', '{pct}% RETENÇÃO ALVO', { pct: ebbinghausData.targetPct })}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-nx-depth border border-nx-border">
-                    <span className="text-nx-dim text-[10px] block uppercase font-mono">Total no Baralho</span>
+                    <span className="text-nx-dim text-[10px] block uppercase font-mono">{t('flashcards.deck.totalCards', 'Total no Baralho')}</span>
                     <span className="text-lg font-bold text-nx-bright font-mono">{cards.length}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-nx-depth border border-nx-border">
-                    <span className="text-nx-dim text-[10px] block uppercase font-mono">Para Hoje</span>
+                    <span className="text-nx-dim text-[10px] block uppercase font-mono">{t('flashcards.deck.dueToday', 'Para Hoje')}</span>
                     <span className="text-lg font-bold text-[var(--nx-warning)] font-mono">{paraRevisao.length}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-nx-depth border border-nx-border">
-                    <span className="text-nx-dim text-[10px] block uppercase font-mono">Dominados</span>
+                    <span className="text-nx-dim text-[10px] block uppercase font-mono">{t('flashcards.deck.mastered', 'Dominados')}</span>
                     <span className="text-lg font-bold text-[var(--nx-secondary)] font-mono">{stats.dominados ?? 0}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-nx-depth border border-nx-border">
-                    <span className="text-nx-dim text-[10px] block uppercase font-mono">Novos</span>
+                    <span className="text-nx-dim text-[10px] block uppercase font-mono">{t('flashcards.deck.new', 'Novos')}</span>
                     <span className="text-lg font-bold text-[var(--nx-accent)] font-mono">{stats.novos ?? 0}</span>
                   </div>
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-nx-border flex items-center justify-between text-xs text-nx-dim">
-                  <span>Quer forjar novos cards via IA?</span>
+                  <span>{t('flashcards.deck.forgePrompt', 'Quer forjar novos cards via IA?')}</span>
                   <button
                     onClick={() => setModo('forja')}
                     className="text-[var(--nx-accent)] hover:underline font-bold flex items-center gap-1 cursor-pointer"
                   >
-                    Abrir Forja IA →
+                    {t('flashcards.deck.forgeLink', 'Abrir Forja IA →')}
                   </button>
                 </div>
               </div>
@@ -895,17 +895,17 @@ export default function FlashcardsPage() {
               )}
               <button
                 onClick={exportarCardsJSON}
-                title="Exportar baralho em JSON"
+                title={t('flashcards.manage.exportJson', 'Exportar JSON')}
                 className="px-3 py-2 nx-btn-secondary rounded-xl text-xs font-semibold flex items-center gap-1.5"
               >
                 <Download size={13} />
-                <span>Exportar JSON</span>
+                <span>{t('flashcards.manage.exportJson', 'Exportar JSON')}</span>
               </button>
             </div>
 
             {cardsFiltrados.length === 0 ? (
               <div className="text-center py-12 text-nx-dim">
-                <p>Nenhum card encontrado</p>
+                <p>{t('flashcards.manage.noneFound', 'Nenhum card encontrado')}</p>
               </div>
             ) : (
               cardsFiltrados.map((card) => {
@@ -943,13 +943,13 @@ export default function FlashcardsPage() {
                           onClick={salvarEdicao}
                           className="px-3 py-1.5 nx-btn-primary rounded-lg text-xs font-bold cursor-pointer flex items-center gap-1"
                         >
-                          <Save size={12} /> Salvar
+                          <Save size={12} /> {t('flashcards.manage.save', 'Salvar')}
                         </button>
                         <button
                           onClick={() => setEditandoId(null)}
                           className="px-3 py-1.5 bg-nx-depth border border-nx-border rounded-lg text-xs cursor-pointer text-nx-dim hover:text-nx-bright"
                         >
-                          Cancelar
+                          {t('flashcards.manage.cancel', 'Cancelar')}
                         </button>
                       </div>
                     </div>
@@ -976,12 +976,12 @@ export default function FlashcardsPage() {
                         </span>
                         {paraRev && (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--nx-warning)]/15 text-[var(--nx-warning)] font-bold border border-[var(--nx-warning)]/30">
-                            revisar
+                            {t('flashcards.manage.reviewBadge', 'revisar')}
                           </span>
                         )}
                         {dom && (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--nx-secondary)]/15 text-[var(--nx-secondary)] font-bold border border-[var(--nx-secondary)]/30">
-                            dominado
+                            {t('flashcards.manage.masteredBadge', 'dominado')}
                           </span>
                         )}
                       </div>
@@ -993,21 +993,21 @@ export default function FlashcardsPage() {
                           setEditFrente(card.frente);
                           setEditVerso(card.verso);
                         }}
-                        aria-label="Editar flashcard"
-                        title="Editar flashcard"
+                        aria-label={t('flashcards.manage.edit', 'Editar')}
+                        title={t('flashcards.manage.edit', 'Editar')}
                         className="px-2.5 py-1.5 rounded-lg bg-nx-depth text-nx-dim hover:text-nx-bright text-xs flex items-center gap-1 cursor-pointer border border-nx-border/50"
                       >
                         <Edit size={13} />
-                        <span>Editar</span>
+                        <span>{t('flashcards.manage.edit', 'Editar')}</span>
                       </button>
                       <button
                         onClick={() => remove(card.id)}
-                        aria-label="Excluir flashcard"
-                        title="Excluir flashcard"
+                        aria-label={t('flashcards.manage.delete', 'Excluir')}
+                        title={t('flashcards.manage.delete', 'Excluir')}
                         className="px-2.5 py-1.5 rounded-lg bg-nx-depth text-nx-dim hover:text-[var(--nx-error)] text-xs flex items-center gap-1 cursor-pointer border border-nx-border/50"
                       >
                         <Trash2 size={13} />
-                        <span>Excluir</span>
+                        <span>{t('flashcards.manage.delete', 'Excluir')}</span>
                       </button>
                     </div>
                   </div>

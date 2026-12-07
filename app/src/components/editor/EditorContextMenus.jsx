@@ -4,8 +4,10 @@ import {
   Bold, Italic, Underline, Highlighter,
   Heading1, Heading2, List, ListOrdered, Code, Quote, Sparkles, Bot
 } from 'lucide-react';
+import { useTranslation } from '../../lib/i18n';
 
 export default function EditorContextMenus({ editor, onAIAction }) {
+  const { t } = useTranslation();
   if (!editor) return null;
 
   return (
@@ -46,10 +48,10 @@ export default function EditorContextMenus({ editor, onAIAction }) {
         <ContextButton
           onClick={() => onAIAction?.('summarize')}
           className="text-accent-light hover:bg-accent-main/20"
-          title="Resumir seleção com IA"
+          title={t('editor.context.summarizeTitle', 'Resumir seleção com IA')}
         >
           <Sparkles size={14} />
-          <span className="text-[10px] font-bold uppercase ml-1">Resumo</span>
+          <span className="text-[10px] font-bold uppercase ml-1">{t('editor.context.summarize', 'Resumo')}</span>
         </ContextButton>
 
         <ContextButton
@@ -67,10 +69,10 @@ export default function EditorContextMenus({ editor, onAIAction }) {
             }
           }}
           className="text-indigo-400 hover:bg-indigo-500/20"
-          title="Discutir seleção no Copiloto"
+          title={t('editor.context.copilotTitle', 'Discutir seleção no Copiloto')}
         >
           <Bot size={14} />
-          <span className="text-[10px] font-bold uppercase ml-1">Copiloto</span>
+          <span className="text-[10px] font-bold uppercase ml-1">{t('editor.context.copilot', 'Copiloto')}</span>
         </ContextButton>
       </BubbleMenu>
 

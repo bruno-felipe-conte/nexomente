@@ -123,7 +123,9 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
   }, []);
 
   useEffect(() => {
-    refreshMics();
+    queueMicrotask(() => {
+      void refreshMics();
+    });
     if (typeof navigator !== 'undefined' && navigator.mediaDevices?.addEventListener) {
       navigator.mediaDevices.addEventListener('devicechange', refreshMics);
       return () => navigator.mediaDevices.removeEventListener('devicechange', refreshMics);
@@ -178,19 +180,23 @@ export function useVosk({ onResult, onPartialResult, onError, grammar = null, au
   }, []);
 
   useEffect(() => {
-    if (!autoLoad) return;
+    if (!autoLoad) return undefined;
     let mounted = true;
-    loadVoskModel()
-      .then((model) => {
+    const init = async () => {
+      try {
+        await Promise.resolve();
+        if (!mounted) return;
+        const model = await loadVoskModel();
         if (mounted && model) {
           modelRef.current = model;
           setIsReady(true);
           setStatus((prev) => (prev === 'listening' ? 'listening' : 'ready'));
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         log.error('[VOSK] ❌ Erro Init:', err);
-      });
+      }
+    };
+    void init();
     return () => {
       mounted = false;
     };

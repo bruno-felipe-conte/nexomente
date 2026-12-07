@@ -5,15 +5,16 @@ import {
   Lightbulb, BookMarked, Bookmark, Folder
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '../../lib/i18n';
 
 export const CATEGORIAS_VAULT = [
-  { id: 'pasta_raiz', nome: 'Todas as Notas', icon: Folder, desc: 'Visão geral do Vault' },
-  { id: 'inbox', nome: 'Inbox', icon: FileText, desc: 'Captura rápida sem pasta' },
-  { id: 'livro', nome: 'Livros', icon: BookOpen, desc: 'Fichamentos e sínteses literárias' },
-  { id: 'projeto', nome: 'Projetos', icon: FileText, desc: 'Planos de ação e documentações' },
-  { id: 'ideia', nome: 'Ideias', icon: Lightbulb, desc: 'Insights e centelhas criativas' },
-  { id: 'estudo', nome: 'Estudo', icon: BookMarked, desc: 'Material acadêmico e matérias' },
-  { id: 'biblia', nome: 'Bíblia', icon: Bookmark, desc: 'Estudos e passagens bíblicas' },
+  { id: 'pasta_raiz', nome: 'Todas as Notas', nomeKey: 'notes.cat.all', icon: Folder, desc: 'Visão geral do Vault', descKey: 'notes.cat.allDesc' },
+  { id: 'inbox', nome: 'Inbox', icon: FileText, desc: 'Captura rápida sem pasta', descKey: 'notes.cat.inboxDesc' },
+  { id: 'livro', nome: 'Livros', nomeKey: 'notes.cat.books', icon: BookOpen, desc: 'Fichamentos e sínteses literárias', descKey: 'notes.cat.booksDesc' },
+  { id: 'projeto', nome: 'Projetos', nomeKey: 'notes.cat.projects', icon: FileText, desc: 'Planos de ação e documentações', descKey: 'notes.cat.projectsDesc' },
+  { id: 'ideia', nome: 'Ideias', nomeKey: 'notes.cat.ideas', icon: Lightbulb, desc: 'Insights e centelhas criativas', descKey: 'notes.cat.ideasDesc' },
+  { id: 'estudo', nome: 'Estudo', nomeKey: 'notes.cat.study', icon: BookMarked, desc: 'Material acadêmico e matérias', descKey: 'notes.cat.studyDesc' },
+  { id: 'biblia', nome: 'Bíblia', nomeKey: 'notes.cat.bible', icon: Bookmark, desc: 'Estudos e passagens bíblicas', descKey: 'notes.cat.bibleDesc' },
 ];
 
 export default function CategoriaSelector({
@@ -22,6 +23,7 @@ export default function CategoriaSelector({
   notas = [],
   todasNotas = []
 }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -67,7 +69,7 @@ export default function CategoriaSelector({
             <IconeAtual size={13} />
           </div>
           <span className="text-xs font-bold text-text-hi truncate">
-            {categoriaAtualObj.nome}
+            {categoriaAtualObj.nomeKey ? t(categoriaAtualObj.nomeKey, categoriaAtualObj.nome) : categoriaAtualObj.nome}
           </span>
           <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-white/5 text-text-lo/50 border border-white/5">
             {countAtual}
@@ -91,8 +93,8 @@ export default function CategoriaSelector({
             className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-nx-overlay/95 backdrop-blur-xl border border-nx-border rounded-2xl shadow-2xl overflow-hidden p-1.5"
           >
             <div className="px-3 py-2 border-b border-white/5 flex items-center justify-between text-[9px] font-mono font-bold uppercase tracking-widest text-text-lo/40">
-              <span>Pastas & Categorias</span>
-              <span>{todasNotas.length || notas.length} Notas</span>
+              <span>{t('notes.cat.foldersHeader', 'Pastas & Categorias')}</span>
+              <span>{todasNotas.length || notas.length} {t('notes.cat.countSuffix', 'Notas')}</span>
             </div>
 
             <div className="max-h-[260px] overflow-y-auto p-1 space-y-0.5 custom-scrollbar">
@@ -122,10 +124,10 @@ export default function CategoriaSelector({
                       />
                       <div className="flex flex-col min-w-0">
                         <span className={`text-xs ${isSelected ? 'font-bold text-text-hi' : 'font-medium'}`}>
-                          {cat.nome}
+                          {cat.nomeKey ? t(cat.nomeKey, cat.nome) : cat.nome}
                         </span>
                         <span className="text-[9px] text-text-lo/30 truncate">
-                          {cat.desc}
+                          {cat.descKey ? t(cat.descKey, cat.desc) : cat.desc}
                         </span>
                       </div>
                     </div>

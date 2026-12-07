@@ -27,9 +27,11 @@ import EditorContextMenus from '../components/editor/EditorContextMenus';
 import ImporterModal from '../components/common/ImporterModal';
 import { getModel } from '../lib/ai/aiProvider';
 import { useUIStore } from '../store/useUIStore';
+import { useTranslation } from '../lib/i18n';
 import toast from 'react-hot-toast';
 
 export default function NotasPage() {
+  const { t } = useTranslation();
   const { notas, create, update, remove, search, getById, addTag, removeTag } = useNotes();
   const { create: createCard } = useFlashcards();
 
@@ -242,7 +244,9 @@ export default function NotasPage() {
                 {/* Indicador de Status Auto-Save */}
                 <div className="hidden sm:flex items-center gap-1.5 text-[10.5px] font-mono text-nx-dim mr-2" title="Salvamento contínuo em background">
                   <span className={`w-1.5 h-1.5 rounded-full ${saveStatus === 'saving' ? 'bg-nx-accent animate-pulse' : 'bg-nx-secondary'}`} />
-                  <span data-testid="save-status">{saveStatus === 'saving' ? 'Salvando…' : 'Salvo'}</span>
+                  <span data-testid="save-status">
+                    {saveStatus === 'saving' ? t('notes.toolbar.saving', 'Salvando…') : t('notes.toolbar.saved', 'Salvo')}
+                  </span>
                 </div>
 
                 {/* Ações de IA: Pílulas limpas */}
@@ -250,40 +254,40 @@ export default function NotasPage() {
                   onClick={handleResumoOpen}
                   disabled={aiLoadingResumo}
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-nx-surface hover:bg-nx-overlay text-nx-bright text-xs font-semibold border border-nx-border transition-all cursor-pointer disabled:opacity-40 shadow-xs"
-                  title="Resumo via IA local"
+                  title={t('notes.toolbar.aiSummary', 'Resumo IA')}
                 >
                   {aiLoadingResumo ? <Loader2 size={12} className="animate-spin text-nx-primary" /> : <Sparkles size={12} className="text-nx-primary" />}
-                  <span className="hidden md:inline">Resumo IA</span>
+                  <span className="hidden md:inline">{t('notes.toolbar.aiSummary', 'Resumo IA')}</span>
                 </button>
 
                 <button
                   onClick={handleTagsOpen}
                   disabled={aiLoadingTags}
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-nx-surface hover:bg-nx-overlay text-nx-bright text-xs font-semibold border border-nx-border transition-all cursor-pointer disabled:opacity-40 shadow-xs"
-                  title="Sugerir tags semânticas"
+                  title={t('notes.toolbar.tags', 'Tags')}
                 >
                   {aiLoadingTags ? <Loader2 size={12} className="animate-spin text-nx-secondary" /> : <Tag size={12} className="text-nx-secondary" />}
-                  <span className="hidden md:inline">Tags</span>
+                  <span className="hidden md:inline">{t('notes.toolbar.tags', 'Tags')}</span>
                 </button>
 
                 <button
                   onClick={handleCardsOpen}
                   disabled={aiLoadingCards}
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-nx-primary-bg hover:bg-nx-primary/15 text-nx-primary text-xs font-semibold border border-nx-primary/30 transition-all cursor-pointer disabled:opacity-40 shadow-xs"
-                  title="Forjar flashcards para repetição espaçada"
+                  title={t('notes.toolbar.forgeCards', 'Forjar Cards')}
                 >
                   {aiLoadingCards ? <Loader2 size={12} className="animate-spin" /> : <Layers size={12} />}
-                  <span className="hidden md:inline">Forjar Cards</span>
+                  <span className="hidden md:inline">{t('notes.toolbar.forgeCards', 'Forjar Cards')}</span>
                 </button>
 
                 {/* Abrir Copiloto com a nota ativa vinculada */}
                 <button
                   onClick={() => handleAbrirCopiloto()}
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-nx-secondary-bg hover:bg-nx-secondary/20 text-nx-secondary text-xs font-semibold border border-nx-secondary/30 transition-all cursor-pointer shadow-xs"
-                  title="Discutir esta nota com o Copiloto"
+                  title={t('notes.toolbar.copilot', 'Copiloto')}
                 >
                   <Sparkles size={12} className="text-nx-secondary" />
-                  <span className="hidden md:inline">Copiloto</span>
+                  <span className="hidden md:inline">{t('notes.toolbar.copilot', 'Copiloto')}</span>
                 </button>
 
                 <div className="h-4 w-px bg-nx-border mx-1" />
@@ -307,7 +311,7 @@ export default function NotasPage() {
                   className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
                     focoMode ? 'bg-nx-primary-bg text-nx-primary border-nx-primary/30' : 'text-nx-dim border-transparent hover:text-nx-bright hover:bg-nx-overlay/60'
                   }`}
-                  title={focoMode ? 'Sair do Modo Foco' : 'Modo Foco Zen'}
+                  title={focoMode ? t('notes.toolbar.focusExit', 'Sair do Modo Foco') : t('notes.toolbar.focusEnter', 'Modo Foco Zen')}
                 >
                   {focoMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                 </button>
@@ -316,7 +320,7 @@ export default function NotasPage() {
                 <button
                   onClick={() => excluirNota(notaSelecionada.id)}
                   className="p-1.5 rounded-lg text-nx-dim hover:text-nx-error hover:bg-nx-error-bg transition-all cursor-pointer"
-                  title="Excluir nota"
+                  title={t('notes.toolbar.deleteNote', 'Excluir nota')}
                 >
                   <Trash2 size={15} />
                 </button>
@@ -329,7 +333,7 @@ export default function NotasPage() {
                 {/* TÍTULO GRANDE DIRETAMENTE ACIMA DO TEXTO (Tipografia Lora) */}
                 <input
                   type="text"
-                  aria-label="Título da nota"
+                  aria-label={t('notes.titleLabel', 'Título da nota')}
                   value={notaSelecionada.titulo}
                   onChange={(e) => {
                     const novoTitulo = e.target.value;
@@ -338,7 +342,7 @@ export default function NotasPage() {
                     update(notaSelecionada.id, { titulo: novoTitulo, conteudo: conteudoAtual });
                   }}
                   className="w-full bg-transparent text-3xl md:text-4xl font-display font-bold text-nx-bright placeholder:text-nx-subtle/30 focus:outline-none border-none p-0 mb-3 tracking-tight"
-                  placeholder="Título da nota..."
+                  placeholder={t('notes.titlePlaceholder', 'Título da nota...')}
                 />
 
                 {/* Tags em pílulas editoriais */}
@@ -385,9 +389,11 @@ export default function NotasPage() {
                   const tempoMin = Math.max(1, Math.ceil(palavras / 200));
                   return (
                     <>
-                      <span>{palavras} {palavras === 1 ? 'palavra' : 'palavras'}</span>
+                      <span>
+                        {palavras} {palavras === 1 ? t('notes.footer.wordOne', 'palavra') : t('notes.footer.wordMany', 'palavras')}
+                      </span>
                       <span className="opacity-30">•</span>
-                      <span>~{tempoMin} min de leitura</span>
+                      <span>{t('notes.footer.readTime', '~{min} min de leitura', { min: tempoMin })}</span>
                     </>
                   );
                 })()}
@@ -395,13 +401,13 @@ export default function NotasPage() {
               <div className="flex items-center gap-2">
                 <span>
                   {saveStatus === 'saving'
-                    ? 'Salvando alterações…'
+                    ? t('notes.footer.savingChanges', 'Salvando alterações…')
                     : lastSavedAt
-                      ? `Salvo às ${lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
-                      : 'Todas as alterações salvas'}
+                      ? t('notes.footer.savedAt', 'Salvo às {time}', { time: lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
+                      : t('notes.footer.allSaved', 'Todas as alterações salvas')}
                 </span>
                 <span className="opacity-30">•</span>
-                <span className="text-[10px] uppercase tracking-wider text-nx-subtle">Ctrl+S salva</span>
+                <span className="text-[10px] uppercase tracking-wider text-nx-subtle">{t('notes.footer.ctrlS', 'Ctrl+S salva')}</span>
               </div>
             </div>
           </>
@@ -409,12 +415,12 @@ export default function NotasPage() {
           <div className="nx-empty">
             <FileText strokeWidth={1.5} />
             <h3 className="text-lg font-display font-bold text-nx-bright">
-              Selecione uma nota do Vault
+              {t('notes.empty.selectTitle', 'Selecione uma nota do Vault')}
             </h3>
             <p className="text-xs text-nx-dim max-w-sm leading-relaxed">
               {(notas || []).length > 0
-                ? 'Escolha um card ao lado para continuar sua escrita, ou use o botão + no topo da lista (Ctrl+Shift+N) para criar uma nova nota.'
-                : 'Seu Vault está pronto para receber suas reflexões, sínteses e conexões neurais.'}
+                ? t('notes.empty.hasNotesDesc', 'Escolha um card ao lado para continuar sua escrita, ou use o botão + no topo da lista (Ctrl+Shift+N) para criar uma nova nota.')
+                : t('notes.empty.emptyVaultDesc', 'Seu Vault está pronto para receber suas reflexões, sínteses e conexões neurais.')}
             </p>
             {/* CTA único de boas-vindas exibido apenas quando não houver notas cadastradas */}
             {(notas || []).length === 0 && (
@@ -422,7 +428,7 @@ export default function NotasPage() {
                 onClick={() => criarNota()}
                 className="mt-2 nx-btn-primary px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
               >
-                + Criar Primeira Nota
+                {t('notes.empty.createFirst', '+ Criar Primeira Nota')}
               </button>
             )}
           </div>
