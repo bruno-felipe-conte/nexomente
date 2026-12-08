@@ -22,7 +22,14 @@
 | `E13` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e13-fechada` (relatório: `docs/retro/etapa-13.md`) |
 | `E14` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e14-fechada` (relatório: `docs/retro/etapa-14.md`) |
 | `E15` | P → D → C → A | 2026-12-06 | ✅ Concluída | `e15-fechada` (relatório: `docs/retro/etapa-15.md`) |
-| `Release v1.1.0` | `/release` (Pré-voo) | 2026-12-07 | ⏳ Aguardando aprovação | Tag local `v1.1.0` + `docs/release-v1.1.0.md` (push pendente de `"aprovado"`) |
+| `Release v1.1.0` | `/release` (Pós-Release) | 2026-12-07 | ✅ Publicada (CI passing; script NSIS pronto) | Tag remota `v1.1.0` (`79dec10`), `CI - passing`, `scripts/build-release-win.ps1` e `docs/release-v1.1.0.md` |
+
+## Evidências Pós-Release — `Release v1.1.0` (`2026-12-07T22:01:32-03:00`, `/auto-process`)
+- `origin/master` em `79dec10` e tags remotas (`v1.1.0`, `e8-fechada..e15-fechada`, `pre-e13-limpeza`) confirmadas em `origin`.
+- GitHub Actions (`ci.yml`): **`CI - passing`** (`chore(release)` `completed`); GitHub Release `v1.1.0` responde `HTTP 200`.
+- Validação local pós-release: `npm run mapa:check` (`89` arquivos / `18` canais IPC), `npx eslint app/src/ electron/ --max-warnings 0` (`0` erros/warnings) e `node --check` em `electron/` aprovados (`exit code 0`).
+- Smoke check ao vivo em `http://localhost:5174/?tab=settings` (`1280×800`): painel `Configurações → Avançado → Diagnóstico & Histórico de Erros` validado com `0` erros de console e rede (`final_step_107.png`).
+- Script idempotente [`scripts/build-release-win.ps1`](../scripts/build-release-win.ps1) criado para empacotamento NSIS/Desktop no Windows PowerShell com geração de `dist-electron/SHA256SUMS.txt`.
 
 ## Evidências de Pré-voo — `Release v1.1.0` (2026-12-07)
 - `npm run mapa:check`: exit code 0 — `89` arquivos e `18` canais IPC `100%` sincronizados.

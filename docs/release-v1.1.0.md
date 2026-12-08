@@ -1,9 +1,9 @@
 # Checklist & Plano de Release — NexoMente `v1.1.0`
 
 - **Data:** 2026-12-07
-- **Baseline de código:** commit `e9759d6` (tag `e15-fechada`), branch `master` (`10` commits funcionais à frente de `origin/master`: `e8-fechada`..`e15-fechada`)
+- **Baseline de código:** commit `79dec10` (tag `v1.1.0`, baseado em `e9759d6` / tag `e15-fechada`), branch `master` sincronizada com `origin/master`
 - **Versão SemVer:** `1.1.0` (`package.json`)
-- **Status:** Pré-voo local preparado — **aguardando `"aprovado"` explícito para `git push` e distribuição externa**
+- **Status:** ✅ Código e tags publicados em `origin` (`CI - passing` + página GitHub Release `v1.1.0` HTTP 200); empacotamento Windows NSIS pronto via `scripts/build-release-win.ps1` para execução no Windows PowerShell e anexo do `.exe` na GitHub Release `v1.1.0`.
 
 ---
 
@@ -40,13 +40,19 @@
 
 ## 3. Empacotamento Desktop Windows (NSIS)
 
-O ambiente atual (WSL2 Linux) não possui `wine` instalado e o modelo local `electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf` (`3.427.880.384` bytes / ~3,4 GB) encontra-se em `/mnt/c`. Portanto, o empacotamento Windows não foi executado no WSL2 e deve ser gerado nativamente no **Windows PowerShell** na raiz do repositório:
+O ambiente atual (WSL2 Linux) não possui `wine` instalado e o modelo local `electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf` (`3.427.880.384` bytes / ~3,4 GB) encontra-se em `/mnt/c`. Portanto, o empacotamento Windows deve ser gerado nativamente no **Windows PowerShell** na raiz do repositório usando o script idempotente [`scripts/build-release-win.ps1`](../scripts/build-release-win.ps1), que valida Node.js/npm, `build/icon.png`, o modelo GGUF local e ≥ 10 GB livres antes de gerar os artefatos e o arquivo `dist-electron/SHA256SUMS.txt`:
 
 ```powershell
-# Opcional: gerar diretório portátil sem instalador em dist-electron/
-npm run build:desktop
+# Gerar instalador Windows NSIS (.exe) + dist-electron/SHA256SUMS.txt
+powershell -ExecutionPolicy Bypass -File .\scripts\build-release-win.ps1
 
-# Gerar instalador Windows NSIS em dist-electron/
+# Opcional: gerar apenas diretório portátil win-unpacked/ em dist-electron/
+powershell -ExecutionPolicy Bypass -File .\scripts\build-release-win.ps1 -Mode desktop
+```
+
+Equivalentes diretos npm:
+```powershell
+npm run build:desktop
 npm run build:win
 ```
 
@@ -86,9 +92,18 @@ npm run build:win
 
 ---
 
-## 7. Comandos de Publicação (Pendentes de `"aprovado"` Explícito)
+## 7. Evidências Pós-Release (`2026-12-07` — `/auto-process`)
 
-```bash
-git push origin master
-git push origin v1.1.0 e8-fechada e9-fechada e10-fechada e10.1-fechada e11-fechada e12-fechada pre-e13-limpeza e13-fechada e14-fechada e15-fechada
+1. **Publicação em `origin`:** `master` em `79dec10` e tags remotas (`v1.1.0`, `e8-fechada..e15-fechada`, `pre-e13-limpeza`) verificadas via `git ls-remote --tags origin`.
+2. **GitHub Actions CI:** badge oficial `https://github.com/bruno-felipe-conte/nexomente/actions/workflows/ci.yml/badge.svg` confirmado como **`CI - passing`** (`chore(release)` concluído).
+3. **GitHub Release `v1.1.0`:** URL `https://github.com/bruno-felipe-conte/nexomente/releases/tag/v1.1.0` respondendo `HTTP 200`, pronta para receber o anexo `.exe` NSIS e `dist-electron/SHA256SUMS.txt` gerados via `scripts/build-release-win.ps1`.
+4. **Validação Local Pós-Release:** `npm run mapa:check` (`89` arquivos / `18` IPC), `npx eslint app/src/ electron/ --max-warnings 0` (`0` erros / `0` warnings) e `node --check` em `electron/` aprovados (`exit code 0`).
+5. **Monitoramento Ao Vivo (`E14`):** smoke check no navegador em `http://localhost:5174/?tab=settings` (`1280×800`) com **Configurações → Avançado → Diagnóstico & Histórico de Erros** aberto (`Total registrado: 13`, controles de exportação JSON/MD e filtros operacionais, sem cortes visuais e `0` erros de console/rede).
+
+## 8. Comandos para Publicação do Instalador Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build-release-win.ps1
 ```
+Em seguida, anexar o instalador `.exe` gerado em `dist-electron/` e `dist-electron/SHA256SUMS.txt` em:
+- https://github.com/bruno-felipe-conte/nexomente/releases/tag/v1.1.0

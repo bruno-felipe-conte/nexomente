@@ -1,0 +1,100 @@
+<#
+.SYNOPSIS
+  Gera o pacote Desktop Windows (NSIS ou diretorio portatil) do NexoMente v1.1.0
+  e calcula checksums SHA-256 dos artefatos produzidos em dist-electron/.
+
+.DESCRIPTION
+  Script idempotente de empacotamento para execucao no Windows PowerShell
+  na raiz do repositorio (WSL2 nao possui wine para gerar NSIS).
+
+.PARAMETER Mode
+  "installer" -> executa `npm run build:win` (instalador NSIS .exe)
+  "desktop"   -> executa `npm run build:desktop` (diretorio portatil win-unpacked)
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\scripts\build-release-win.ps1
+  powershell -ExecutionPolicy Bypass -File .\scripts\build-release-win.ps1 -Mode desktop
+#>
+
+[CmdletBinding()]
+param(
+  [ValidateSet('installer', 'desktop')]
+  [string]$Mode = 'installer'
+)
+
+$ErrorActionPreference = 'Stop'
+
+$RepoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
+Set-Location $RepoRoot
+
+Write-Host '=== NexoMente - Empacotamento Windows Desktop ===' -ForegroundColor Cyan
+Write-Host "Diretorio: $RepoRoot"
+Write-Host "Modo selecionado: $Mode"
+
+# 1. Validar Node.js e npm
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+$npmCmd = Get-Command npm -ErrorAction SilentlyContinue
+if (-not $nodeCmd -or -not $npmCmd) {
+  throw 'Node.js e npm sao obrigatorios no PATH do Windows para gerar o build Desktop.'
+}
+Write-Host "Node.js: $(node -v) | npm: $(npm -v)"
+
+# 2. Validar ativos obrigatorios de build
+$requiredFiles = @(
+  (Join-Path $RepoRoot 'package.json'),
+  (Join-Path $RepoRoot 'build\icon.png'),
+  (Join-Path $RepoRoot 'electron\models\gemma-4-E2B-it-GGUF\gemma-4-E2B-it-Q4_K_M.gguf')
+)
+foreach ($req in $requiredFiles) {
+  if (-not (Test-Path $req)) {
+    throw "Arquivo obrigatorio nao encontrado para empacotamento: $req"
+  }
+}
+Write-Host 'Ativos obrigatorios validados (icon.png e modelo GGUF local presentes).' -ForegroundColor Green
+
+# 3. Validar espaco livre minimo (10 GB) no drive atual
+$driveLetter = (Get-Location).Drive.Name
+$psDrive = Get-PSDrive -Name $driveLetter
+$freeGb = [math]::Round($psDrive.Free / 1GB, 2)
+Write-Host "Espaco livre no drive ${driveLetter}: $freeGb GB"
+if ($psDrive.Free -lt 10GB) {
+  throw "Espaco livre insuficiente no drive ${driveLetter}: ($freeGb GB). Sao necessarios pelo menos 10 GB livres."
+}
+
+# 4. Executar empacotamento
+$npmScript = if ($Mode -eq 'installer') { 'build:win' } else { 'build:desktop' }
+Write-Host "Executando: npm run $npmScript ..." -ForegroundColor Yellow
+& npm run $npmScript
+if ($LASTEXITCODE -ne 0) {
+  throw "Falha ao executar 'npm run $npmScript' (exit code $LASTEXITCODE)."
+}
+
+# 5. Inventariar artefatos e gerar SHA256SUMS.txt
+$distElectron = Join-Path $RepoRoot 'dist-electron'
+if (-not (Test-Path $distElectron)) {
+  throw "Diretorio dist-electron nao foi gerado em $distElectron."
+}
+
+$artifacts = Get-ChildItem -Path $distElectron -File | Where-Object {
+  $_.Name -ne 'SHA256SUMS.txt'
+} | Sort-Object Name
+
+$sumsFile = Join-Path $distElectron 'SHA256SUMS.txt'
+$sumLines = @()
+Write-Host "`nArtefatos em dist-electron/:" -ForegroundColor Green
+foreach ($item in $artifacts) {
+  $hash = (Get-FileHash -Path $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+  $sizeMb = [math]::Round($item.Length / 1MB, 2)
+  $sumLines += "$hash  $($item.Name)"
+  Write-Host ("  - {0} ({1} MB) | SHA256: {2}" -f $item.Name, $sizeMb, $hash)
+}
+
+if ($sumLines.Count -gt 0) {
+  Set-Content -Path $sumsFile -Value $sumLines -Encoding UTF8
+  Write-Host "`nArquivo de checksums gerado: $sumsFile" -ForegroundColor Cyan
+} else {
+  Write-Host "`nAviso: nenhum arquivo raiz encontrado em dist-electron/ para SHA256SUMS.txt (verifique subdiretorios como win-unpacked/)." -ForegroundColor Yellow
+}
+
+Write-Host "`nProximo passo: anexe o instalador (.exe) e SHA256SUMS.txt na GitHub Release v1.1.0:" -ForegroundColor Cyan
+Write-Host 'https://github.com/bruno-felipe-conte/nexomente/releases/tag/v1.1.0' -ForegroundColor White
