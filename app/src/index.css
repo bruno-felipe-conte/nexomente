@@ -24,6 +24,28 @@ html[data-theme="vanilla"] {
   --nx-text:        #2E2722;  /* corpo padrão — tinta café escuro */
   --nx-bright:      #1D1713;  /* títulos — marrom-espresso profundo */
 
+  /* ── CANAIS RGB PARA SUPORTE A ALPHA MODIFIERS NO TAILWIND ── */
+  --nx-void-rgb:          244 239 230;
+  --nx-depth-rgb:         234 226 210;
+  --nx-surface-rgb:       255 255 255;
+  --nx-overlay-rgb:       226 215 195;
+  --nx-border-rgb:        210 197 176;
+  --nx-muted-rgb:         176 164 144;
+  --nx-subtle-rgb:        133 120 103;
+  --nx-dim-rgb:           92 81 68;
+  --nx-text-rgb:          46 39 34;
+  --nx-bright-rgb:        29 23 19;
+  --nx-primary-rgb:       184 93 67;
+  --nx-primary-hover-rgb: 163 78 54;
+  --nx-primary-active-rgb:143 66 44;
+  --nx-secondary-rgb:     90 125 104;
+  --nx-accent-rgb:        184 131 46;
+  --nx-hot-rgb:           184 93 67;
+  --nx-success-rgb:       78 125 91;
+  --nx-error-rgb:         181 72 64;
+  --nx-warning-rgb:       194 125 44;
+  --nx-info-rgb:          83 115 138;
+
   /* ── PRIMÁRIA — Terracota Editorial ── */
   --nx-primary:         #B85D43;
   --nx-primary-hover:   #A34E36;
@@ -145,6 +167,28 @@ html[data-theme="roasted"] {
   --nx-text:        #DFD6C7;  /* creme suave para leitura noturna */
   --nx-bright:      #F4EFE6;  /* marfim aquecido */
 
+  /* ── CANAIS RGB PARA SUPORTE A ALPHA MODIFIERS NO TAILWIND ── */
+  --nx-void-rgb:          28 25 23;
+  --nx-depth-rgb:         35 31 28;
+  --nx-surface-rgb:       42 37 33;
+  --nx-overlay-rgb:       53 47 42;
+  --nx-border-rgb:        66 58 51;
+  --nx-muted-rgb:         102 91 80;
+  --nx-subtle-rgb:        140 127 114;
+  --nx-dim-rgb:           179 166 152;
+  --nx-text-rgb:          223 214 199;
+  --nx-bright-rgb:        244 239 230;
+  --nx-primary-rgb:       206 116 88;
+  --nx-primary-hover-rgb: 220 132 104;
+  --nx-primary-active-rgb:184 98 71;
+  --nx-secondary-rgb:     118 158 134;
+  --nx-accent-rgb:        212 155 75;
+  --nx-hot-rgb:           206 116 88;
+  --nx-success-rgb:       104 159 119;
+  --nx-error-rgb:         207 101 93;
+  --nx-warning-rgb:       214 149 69;
+  --nx-info-rgb:          114 149 173;
+
   --nx-primary:         #CE7458;
   --nx-primary-hover:   #DC8468;
   --nx-primary-active:  #B86247;
@@ -160,9 +204,13 @@ html[data-theme="roasted"] {
   --nx-accent-bg:       rgba(212, 155, 75, 0.12);
 
   --nx-success:         #689F77;
+  --nx-success-bg:      rgba(104, 159, 119, 0.14);
   --nx-error:           #CF655D;
+  --nx-error-bg:        rgba(207, 101, 93, 0.14);
   --nx-warning:         #D69545;
+  --nx-warning-bg:      rgba(214, 149, 69, 0.14);
   --nx-info:            #7295AD;
+  --nx-info-bg:         rgba(114, 149, 173, 0.14);
 }
 
 @layer base {
@@ -281,47 +329,43 @@ html[data-theme="roasted"] {
     box-shadow: 0 4px 12px rgba(44, 38, 35, 0.10), 0 20px 40px -8px rgba(44, 38, 35, 0.18);
   }
 
-  /* ── FUNDO AMBIENTE ORGÂNICO (Para o efeito vidro / backdrop-filter ter profundidade) ── */
+  /* ── FUNDO AMBIENTE ORGÂNICO (Leve e sem background-attachment: fixed) ── */
   .nx-app-bg {
     background-color: var(--nx-void);
     background-image:
-      radial-gradient(900px 500px at 8% 0%,  rgba(184, 93, 67, 0.16), transparent 60%),
-      radial-gradient(800px 520px at 100% 20%, rgba(90, 125, 104, 0.16), transparent 60%),
-      radial-gradient(700px 500px at 60% 100%, rgba(184, 131, 46, 0.13), transparent 60%);
-    background-attachment: fixed;
+      radial-gradient(900px 500px at 8% 0%,  rgba(184, 93, 67, 0.14), transparent 60%),
+      radial-gradient(800px 520px at 100% 20%, rgba(90, 125, 104, 0.14), transparent 60%),
+      radial-gradient(700px 500px at 60% 100%, rgba(184, 131, 46, 0.11), transparent 60%);
   }
 
   [data-theme="roasted"] .nx-app-bg {
     background-color: var(--nx-void);
     background-image:
-      radial-gradient(900px 500px at 8% 0%,  rgba(206, 116, 88, 0.14), transparent 60%),
-      radial-gradient(800px 520px at 100% 20%, rgba(118, 158, 134, 0.14), transparent 60%),
-      radial-gradient(700px 500px at 60% 100%, rgba(212, 155, 75, 0.12), transparent 60%);
-    background-attachment: fixed;
+      radial-gradient(900px 500px at 8% 0%,  rgba(206, 116, 88, 0.13), transparent 60%),
+      radial-gradient(800px 520px at 100% 20%, rgba(118, 158, 134, 0.13), transparent 60%),
+      radial-gradient(700px 500px at 60% 100%, rgba(212, 155, 75, 0.11), transparent 60%);
   }
 
-  /* ── CLASSE DE VIDRO (Apple-style Glassmorphism) ── */
+  /* ── SUPERFÍCIES TRANSLÚCIDAS OTIMIZADAS (Sem gargalo de recompositing GPU) ── */
   .nx-glass {
-    background: rgba(255, 255, 255, 0.55);
-    -webkit-backdrop-filter: blur(22px) saturate(1.5);
-    backdrop-filter: blur(22px) saturate(1.5);
-    border: 1px solid rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.90);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--nx-border);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.7),
-      0 1px 3px rgba(44, 38, 35, 0.08),
-      0 12px 32px -8px rgba(44, 38, 35, 0.12);
+      0 1px 3px rgba(44, 38, 35, 0.06),
+      0 10px 26px -8px rgba(44, 38, 35, 0.09);
     border-radius: 20px;
   }
 
   .nx-glass-strong {
-    background: rgba(255, 255, 255, 0.78);
-    -webkit-backdrop-filter: blur(26px) saturate(1.6);
-    backdrop-filter: blur(26px) saturate(1.6);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.95);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--nx-border);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.85),
-      0 1px 3px rgba(44, 38, 35, 0.08),
-      0 16px 36px -8px rgba(44, 38, 35, 0.14);
+      0 1px 3px rgba(44, 38, 35, 0.06),
+      0 12px 28px -8px rgba(44, 38, 35, 0.10);
     border-radius: 20px;
   }
 
@@ -331,19 +375,54 @@ html[data-theme="roasted"] {
   }
 
   [data-theme="roasted"] .nx-glass {
-    background: rgba(46, 39, 34, 0.55);
-    border-color: rgba(210, 197, 176, 0.14);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 12px 32px -8px rgba(0, 0, 0, 0.5);
+    background: rgba(42, 37, 33, 0.90);
+    border-color: var(--nx-border);
+    box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.42);
   }
 
   [data-theme="roasted"] .nx-glass-strong {
-    background: rgba(46, 39, 34, 0.82);
-    border-color: rgba(210, 197, 176, 0.2);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      0 16px 36px -8px rgba(0, 0, 0, 0.6);
+    background: rgba(42, 37, 33, 0.95);
+    border-color: var(--nx-border);
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.50);
+  }
+
+  /* ── ANIMAÇÕES GPU PURAS (TRANSFORM + OPACITY) ── */
+  @keyframes nxPageEnter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .nx-page-enter {
+    animation: nxPageEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nx-stagger-1 {
+    animation: nxPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+  }
+
+  .nx-stagger-2 {
+    animation: nxPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+  }
+
+  .nx-stagger-3 {
+    animation: nxPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nx-page-enter,
+    .nx-stagger-1,
+    .nx-stagger-2,
+    .nx-stagger-3 {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
   }
 
   /* ── LAYOUT DE 2 COLUNAS (NOTAS & VAULT) ── */

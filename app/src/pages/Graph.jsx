@@ -211,17 +211,20 @@ const tipoCores = {
 };
 
 export default function Graph() {
-  useDBStore((s) => s.version);
-  const { Notas: dbNotasRepo, db, loading: dbLoading } = useDBStore();
+  const dbVersion = useDBStore((s) => s.version);
+  const dbNotasRepo = useDBStore((s) => s.Notas);
+  const db = useDBStore((s) => s.db);
+  const dbLoading = useDBStore((s) => s.loading);
   const { notas: summaryNotas } = useNotes();
 
-  // Usa notas completas (getAll) para extrair todos os [[WikiLinks]], com fallback para useNotes()
+  // Usa notas completas (getAll) para extrair todos os [[WikiLinks]] apenas quando version muda
   const notas = useMemo(() => {
     if (dbNotasRepo && !dbLoading && db && typeof dbNotasRepo.getAll === 'function') {
+      void dbVersion;
       return dbNotasRepo.getAll() || [];
     }
     return summaryNotas || [];
-  }, [dbNotasRepo, dbLoading, db, summaryNotas]);
+  }, [dbNotasRepo, dbLoading, db, dbVersion, summaryNotas]);
 
   const { t } = useTranslation();
   const setActiveTab = useUIStore((s) => s.setActiveTab);

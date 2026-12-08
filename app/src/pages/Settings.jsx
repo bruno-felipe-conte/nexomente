@@ -7,11 +7,9 @@ import AdvancedSettingsFocusView from '../components/settings/AdvancedSettingsFo
 export const FEATURE_ADVANCED_FOCUS_MODE = true;
 
 export default function Settings() {
-  const {
-    advancedSettingsOpen,
-    openAdvancedSettings,
-    closeAdvancedSettings,
-  } = useUIStore();
+  const advancedSettingsOpen = useUIStore((s) => s.advancedSettingsOpen);
+  const openAdvancedSettings = useUIStore((s) => s.openAdvancedSettings);
+  const closeAdvancedSettings = useUIStore((s) => s.closeAdvancedSettings);
 
   useEffect(() => {
     return () => {

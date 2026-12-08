@@ -77,7 +77,10 @@ export default function FlashcardsPage() {
     window.addEventListener('flashcards-tab', trocarAba);
     return () => window.removeEventListener('flashcards-tab', trocarAba);
   }, []);
-  const paraRevisao = getParaRevisao();
+  const paraRevisao = useMemo(() => {
+    void cards;
+    return getParaRevisao();
+  }, [getParaRevisao, cards]);
   const [cardAtual, setCardAtual] = useState(() => (paraRevisao.length > 0 ? paraRevisao[0] : null));
   const cardAtivo = (cardAtual && cards.some((c) => c.id === cardAtual.id)) ? cardAtual : (paraRevisao[0] || null);
   const [mostrandoFrente, setMostrandoFrente] = useState(true);
@@ -272,19 +275,18 @@ export default function FlashcardsPage() {
 
 
 
-  const cardsFiltrados = cards.filter((c) => {
-    if (
-      busca &&
-      !c.frente.toLowerCase().includes(busca.toLowerCase()) &&
-      !c.verso.toLowerCase().includes(busca.toLowerCase())
-    ) {
-      return false;
+  const cardsFiltrados = useMemo(() => cards.filter((c) => {
+    if (busca) {
+      const q = busca.toLowerCase();
+      if (!(c.frente || '').toLowerCase().includes(q) && !(c.verso || '').toLowerCase().includes(q)) {
+        return false;
+      }
     }
     if (filtroMateria !== 'todas' && c.materia !== filtroMateria) return false;
     if (filtro === 'dominados') return c.ef >= 2.5 && c.repetitions >= 3;
     if (filtro === 'revisar') return paraRevisao.some((p) => p.id === c.id);
     return true;
-  });
+  }), [cards, busca, filtroMateria, filtro, paraRevisao]);
 
   const totalSessao = revisadosSessao + paraRevisao.length;
   const atualSessao = revisadosSessao;

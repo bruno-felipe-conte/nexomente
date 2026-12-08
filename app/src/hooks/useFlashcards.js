@@ -75,14 +75,17 @@ export function useFlashcards() {
     return { novos, aprendendo, devidos };
   }, [cards]);
 
-  const stats = {
-    total: cards.length,
-    paraRevisar: getParaRevisao().length,
-    dominados: getDominados().length,
-    novos: contadoresAnki.novos,
-    aprendendo: contadoresAnki.aprendendo,
-    devidos: contadoresAnki.devidos,
-  };
+  const stats = useMemo(
+    () => ({
+      total: cards.length,
+      paraRevisar: contadoresAnki.novos + contadoresAnki.aprendendo + contadoresAnki.devidos,
+      dominados: cards.filter((c) => c.repeticoes >= 3 && c.ease_factor >= 2.5).length,
+      novos: contadoresAnki.novos,
+      aprendendo: contadoresAnki.aprendendo,
+      devidos: contadoresAnki.devidos,
+    }),
+    [cards, contadoresAnki]
+  );
 
   return {
     cards,

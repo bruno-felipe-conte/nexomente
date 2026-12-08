@@ -239,7 +239,8 @@ export function createTables(db) {
       lapses INTEGER DEFAULT 0,
       state TEXT DEFAULT 'new',
       step_index INTEGER DEFAULT 0,
-      created_at TEXT DEFAULT (datetime('now'))
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
     )
   `);
 
@@ -247,6 +248,7 @@ export function createTables(db) {
   try { db.run("ALTER TABLE flashcards ADD COLUMN lapses INTEGER DEFAULT 0"); } catch { /* ignore */ }
   try { db.run("ALTER TABLE flashcards ADD COLUMN state TEXT DEFAULT 'new'"); } catch { /* ignore */ }
   try { db.run("ALTER TABLE flashcards ADD COLUMN step_index INTEGER DEFAULT 0"); } catch { /* ignore */ }
+  try { db.run("ALTER TABLE flashcards ADD COLUMN updated_at TEXT"); } catch { /* ignore */ }
 
   db.run(`
     CREATE TABLE IF NOT EXISTS transacoes_xp (

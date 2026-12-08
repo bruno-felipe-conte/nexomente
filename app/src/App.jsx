@@ -24,13 +24,32 @@ import {
   syncElectronDiagnostics,
 } from "./core/errorCenter";
 
-// Code Splitting — cada página e overlay pesado carrega só quando necessário
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Notas = lazy(() => import("./pages/Notas"));
-const Flashcards = lazy(() => import("./pages/Flashcards"));
-const Graph = lazy(() => import("./pages/Graph"));
-const Settings = lazy(() => import("./pages/Settings"));
-const Poemas = lazy(() => import("./pages/Poemas"));
+// Code Splitting — cada página e overlay pesado carrega sob demanda ou via prefetch ocioso
+const PAGE_LOADERS = {
+  dashboard: () => import("./pages/Dashboard"),
+  notes: () => import("./pages/Notas"),
+  flashcards: () => import("./pages/Flashcards"),
+  graph: () => import("./pages/Graph"),
+  settings: () => import("./pages/Settings"),
+  poemas: () => import("./pages/Poemas"),
+};
+
+const prefetchedPages = new Map();
+function prefetchPage(pageId) {
+  const loader = PAGE_LOADERS[pageId];
+  if (!loader || prefetchedPages.has(pageId)) return;
+  const promise = loader().catch(() => {
+    prefetchedPages.delete(pageId);
+  });
+  prefetchedPages.set(pageId, promise);
+}
+
+const Dashboard = lazy(PAGE_LOADERS.dashboard);
+const Notas = lazy(PAGE_LOADERS.notes);
+const Flashcards = lazy(PAGE_LOADERS.flashcards);
+const Graph = lazy(PAGE_LOADERS.graph);
+const Settings = lazy(PAGE_LOADERS.settings);
+const Poemas = lazy(PAGE_LOADERS.poemas);
 const AICopilotDrawer = lazy(() => import("./components/ai/AICopilotDrawer"));
 const LevelUpOverlay = lazy(() => import("./components/gamification/LevelUpOverlay"));
 
@@ -58,15 +77,28 @@ PageLoader.propTypes = {
 
 function App() {
   const { t } = useTranslation();
-  const {
-    sidebarOpen,
-    toggleSidebar,
-    loadingGlobal,
-    activeTab: currentPage,
-    setActiveTab: setCurrentPage,
-    setPendingNoteAction,
-    advancedSettingsOpen,
-  } = useUIStore();
+  const sidebarOpen = useUIStore((s) => s.sidebarOpen);
+  const toggleSidebar = useUIStore((s) => s.toggleSidebar);
+  const loadingGlobal = useUIStore((s) => s.loadingGlobal);
+  const currentPage = useUIStore((s) => s.activeTab);
+  const setCurrentPage = useUIStore((s) => s.setActiveTab);
+  const setPendingNoteAction = useUIStore((s) => s.setPendingNoteAction);
+  const advancedSettingsOpen = useUIStore((s) => s.advancedSettingsOpen);
+
+  // Pré-aquecimento silencioso dos chunks de navegação em período ocioso após o boot
+  useEffect(() => {
+    const targets = ["notes", "graph", "flashcards", "poemas", "settings"];
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(() => {
+        targets.forEach(prefetchPage);
+      }, { timeout: 2500 });
+      return () => window.cancelIdleCallback?.(idleId);
+    }
+    const timer = setTimeout(() => {
+      targets.forEach(prefetchPage);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   const isImmersiveSettingsFocus = currentPage === "settings" && advancedSettingsOpen;
 
@@ -292,6 +324,7 @@ function App() {
           isOpen={sidebarOpen}
           currentPage={currentPage}
           onNavigate={setCurrentPage}
+          onPrefetch={prefetchPage}
           onCloseMobile={toggleSidebar}
           className="z-[100]"
         />
@@ -314,12 +347,14 @@ function App() {
         >
           <ErrorBoundary context={currentPage} key={currentPage}>
             <Suspense fallback={<PageLoader variant={currentPage === "dashboard" ? "grid" : "workspace"} />}>
-              {currentPage === "dashboard" && <Dashboard />}
-              {currentPage === "notes" && <Notas />}
-              {currentPage === "flashcards" && <Flashcards />}
-              {currentPage === "graph" && <Graph />}
-              {currentPage === "settings" && <Settings />}
-              {currentPage === "poemas" && <Poemas />}
+              <div key={currentPage} className="h-full w-full nx-page-enter">
+                {currentPage === "dashboard" && <Dashboard />}
+                {currentPage === "notes" && <Notas />}
+                {currentPage === "flashcards" && <Flashcards />}
+                {currentPage === "graph" && <Graph />}
+                {currentPage === "settings" && <Settings />}
+                {currentPage === "poemas" && <Poemas />}
+              </div>
             </Suspense>
           </ErrorBoundary>
         </main>

@@ -32,9 +32,11 @@ import { toast } from 'react-hot-toast';
 export default function Dashboard() {
   const { notas } = useNotes();
   const { poemas, registrarRecitacao } = usePoemas();
-  const { cards, getParaRevisao, getDominados } = useFlashcards();
-  const { SessoesEstudo } = useDBStore();
-  const { setActiveTab, setPendingNoteAction } = useUIStore();
+  const { cards, getDominados, stats } = useFlashcards();
+  const dbVersion = useDBStore((s) => s.version);
+  const SessoesEstudo = useDBStore((s) => s.SessoesEstudo);
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
+  const setPendingNoteAction = useUIStore((s) => s.setPendingNoteAction);
   const { t } = useTranslation();
 
   const [showAnual, setShowAnual] = useState(() => {
@@ -52,7 +54,10 @@ export default function Dashboard() {
     return () => window.removeEventListener('dashboard-anual', abrir);
   }, []);
 
-  const sessoes = useMemo(() => SessoesEstudo?.getAll() || [], [SessoesEstudo]);
+  const sessoes = useMemo(() => {
+    void dbVersion;
+    return SessoesEstudo?.getAll() || [];
+  }, [SessoesEstudo, dbVersion]);
 
   const sessoesEsteMes = useMemo(
     () =>
@@ -133,7 +138,7 @@ export default function Dashboard() {
   };
 
   // Métricas 100% reais do banco de dados
-  const dueCards = (getParaRevisao?.() || []).length;
+  const dueCards = stats?.paraRevisar ?? 0;
   const totalCards = (cards || []).length;
   const reviewedToday = Math.max(0, totalCards - dueCards);
 
@@ -284,7 +289,7 @@ export default function Dashboard() {
       )}
 
       {/* ── PASSO 1: SUMÁRIO DO DIA ("POR ONDE COMEÇAR AGORA") ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch nx-stagger-1">
         {/* Card Principal: Revisão do Dia (7 colunas) */}
         <div className="lg:col-span-7 nx-sheet p-6 md:p-7 flex flex-col justify-between gap-5">
           <div>
@@ -413,7 +418,7 @@ export default function Dashboard() {
       </section>
 
       {/* ── PASSO 2: PANORAMA DE ESTUDO & ESTABILIDADE DA MEMÓRIA (DADOS REAIS) ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 nx-stagger-2">
         {/* Gráfico de Barras 7 Dias (7 colunas) */}
         <div className="lg:col-span-7 nx-sheet p-6 md:p-7 flex flex-col justify-between">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
@@ -556,7 +561,7 @@ export default function Dashboard() {
       </section>
 
       {/* ── PASSO 3: LEITURA POÉTICA (DOJO) & CONSISTÊNCIA ANUAL SOB DEMANDA ── */}
-      <section className="nx-sheet p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <section className="nx-sheet p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 nx-stagger-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
             <BookOpen size={14} className="text-nx-secondary" />

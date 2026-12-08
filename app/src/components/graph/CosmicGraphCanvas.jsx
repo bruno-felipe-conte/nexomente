@@ -14,6 +14,9 @@ import React, { useRef, useEffect, useCallback, useMemo, forwardRef, useImperati
 import { getClusterHue, computeClusterHull } from './clusterGeometry';
 import { Sparkles } from 'lucide-react';
 
+// Cache de posições entre visitas à aba do Grafo (evita recalcular 75 passos de física a cada troca)
+const persistedLayoutCache = new Map();
+
 // Paleta terrosa de fallback por tipo de nota
 const TIPO_COLORS = {
   nota: '#B85D43',
@@ -174,6 +177,43 @@ function drawEditorialDotGrid(ctx, camX, camY, k, width, height, dotColor) {
   }
 }
 
+function renderEditorialBackgroundGrid(ctx, camX, camY, k, width, height, dotColor, dotPatternCacheRef) {
+  const baseStep = k < 0.55 ? 88 : 44;
+  if (
+    typeof ctx.createPattern === 'function' &&
+    typeof document !== 'undefined' &&
+    dotPatternCacheRef
+  ) {
+    const cacheKey = `${baseStep}|${dotColor}`;
+    if (dotPatternCacheRef.current.key !== cacheKey) {
+      const tile = document.createElement('canvas');
+      tile.width = baseStep;
+      tile.height = baseStep;
+      const tCtx = tile.getContext?.('2d');
+      if (tCtx) {
+        tCtx.fillStyle = dotColor;
+        tCtx.fillRect(Math.floor(baseStep / 2) - 1, Math.floor(baseStep / 2) - 1, 2, 2);
+        dotPatternCacheRef.current = {
+          key: cacheKey,
+          pattern: ctx.createPattern(tile, 'repeat'),
+        };
+      }
+    }
+
+    if (dotPatternCacheRef.current.pattern) {
+      const minWX = (0 - camX) / k;
+      const maxWX = (width - camX) / k;
+      const minWY = (0 - camY) / k;
+      const maxWY = (height - camY) / k;
+      ctx.fillStyle = dotPatternCacheRef.current.pattern;
+      ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+      return;
+    }
+  }
+
+  drawEditorialDotGrid(ctx, camX, camY, k, width, height, dotColor);
+}
+
 function drawSmoothClosedPath(ctx, points) {
   if (!points || points.length < 3) return;
   const hasQuad = typeof ctx.quadraticCurveTo === 'function';
@@ -282,6 +322,9 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
   const isDirtyRef = useRef(true);
   const rafIdRef = useRef(null);
   const simEnergyRef = useRef(1.0);
+  const dotPatternCacheRef = useRef({ key: null, pattern: null });
+  const clusterHullsCacheRef = useRef(new Map());
+  const hullDirtyRef = useRef(true);
   const themeRef = useRef(null);
   if (!themeRef.current) {
     themeRef.current = readEditorialTheme();
@@ -310,6 +353,21 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     });
     return () => themeObserver.disconnect();
   }, [markDirty]);
+
+  // Garante repintura imediata ao alterar seleção, busca ou filtro de agrupamento
+  useEffect(() => {
+    markDirty();
+  }, [selectedNodeId, searchFilter, activeTag, markDirty]);
+
+  // Preserva posições calculadas ao desmontar para retorno instantâneo à aba
+  useEffect(() => {
+    const layoutMap = layoutNodesRef.current;
+    return () => {
+      for (const [id, item] of layoutMap.entries()) {
+        persistedLayoutCache.set(id, { x: item.x, y: item.y });
+      }
+    };
+  }, []);
 
   const normalizedNodes = useMemo(() => {
     return (nodes || []).map((n) => {
@@ -371,6 +429,12 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
   const nodeClusterLookup = useMemo(() => {
     const map = new Map();
     normalizedNodes.forEach((n) => map.set(n.id, n.cluster));
+    return map;
+  }, [normalizedNodes]);
+
+  const nodeByIdMap = useMemo(() => {
+    const map = new Map();
+    normalizedNodes.forEach((n) => map.set(n.id, n));
     return map;
   }, [normalizedNodes]);
 
@@ -622,27 +686,40 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     });
     clusterCentroidsRef.current = clusterCenters;
 
-    // Distribuição em espiral áurea dentro da constelação
+    // Distribuição em espiral áurea dentro da constelação (com restauração do cache entre abas)
     const clusterOffsets = new Map();
     normalizedNodes.forEach((node) => {
       const localIdx = clusterOffsets.get(node.cluster) || 0;
       clusterOffsets.set(node.cluster, localIdx + 1);
 
       if (!layout.has(node.id)) {
-        hasNewNodes = true;
-        const center = clusterCenters.get(node.cluster) || { x: 0, y: 0 };
-        const goldenAngle = localIdx * 2.3999632; // Ângulo áureo em radianos
-        const localDist = 42 + Math.sqrt(localIdx + 1) * 44;
+        const cachedPos = persistedLayoutCache.get(node.id);
+        if (cachedPos) {
+          layout.set(node.id, {
+            id: node.id,
+            x: cachedPos.x,
+            y: cachedPos.y,
+            vx: 0,
+            vy: 0,
+            radius: node.isSocratic ? 14 : Math.min(18, Math.max(8, 8 + (node.tags?.length || 0) * 1.2)),
+            degree: 0,
+          });
+        } else {
+          hasNewNodes = true;
+          const center = clusterCenters.get(node.cluster) || { x: 0, y: 0 };
+          const goldenAngle = localIdx * 2.3999632; // Ângulo áureo em radianos
+          const localDist = 42 + Math.sqrt(localIdx + 1) * 44;
 
-        layout.set(node.id, {
-          id: node.id,
-          x: center.x + Math.cos(goldenAngle) * localDist,
-          y: center.y + Math.sin(goldenAngle) * localDist,
-          vx: 0,
-          vy: 0,
-          radius: node.isSocratic ? 14 : Math.min(18, Math.max(8, 8 + (node.tags?.length || 0) * 1.2)),
-          degree: 0,
-        });
+          layout.set(node.id, {
+            id: node.id,
+            x: center.x + Math.cos(goldenAngle) * localDist,
+            y: center.y + Math.sin(goldenAngle) * localDist,
+            vx: 0,
+            vy: 0,
+            radius: node.isSocratic ? 14 : Math.min(18, Math.max(8, 8 + (node.tags?.length || 0) * 1.2)),
+            degree: 0,
+          });
+        }
       }
     });
 
@@ -655,27 +732,35 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     for (const [id, item] of layout.entries()) {
       const deg = degreeMap.get(id) || 0;
       item.degree = deg;
-      const node = normalizedNodes.find((n) => n.id === id);
+      const node = nodeByIdMap.get(id);
       if (node && !node.isSocratic) {
         item.radius = Math.min(21, Math.max(8, 8 + Math.sqrt(deg) * 2.7));
       }
     }
 
-    // Pré-aquecimento síncrono para o grafo já aparecer desembaraçado no 1º frame
+    hullDirtyRef.current = true;
+
+    // Pré-aquecimento síncrono apenas para nós verdadeiramente inéditos
     if (hasNewNodes && normalizedNodes.length > 1) {
       simEnergyRef.current = 1.0;
       for (let step = 0; step < 75; step++) {
         if (!stepPhysics()) break;
       }
+      simEnergyRef.current = 0.2;
+    } else {
+      simEnergyRef.current = 0;
     }
 
-    simEnergyRef.current = 0.25;
+    for (const [id, item] of layout.entries()) {
+      persistedLayoutCache.set(id, { x: item.x, y: item.y });
+    }
+
     if (!hasFittedOnceRef.current || hasNewNodes) {
       hasFittedOnceRef.current = true;
       fitCameraToNodes();
     }
     markDirty();
-  }, [normalizedNodes, normalizedEdges, clustersMap, stepPhysics, fitCameraToNodes, markDirty]);
+  }, [normalizedNodes, normalizedEdges, clustersMap, nodeByIdMap, stepPhysics, fitCameraToNodes, markDirty]);
 
   /**
    * Renderização principal no Canvas 2D
@@ -714,7 +799,7 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
 
     // Estado vazio canônico
     if (normalizedNodes.length === 0) {
-      drawEditorialDotGrid(ctx, 0, 0, 1, width, height, theme.dotColor);
+      renderEditorialBackgroundGrid(ctx, 0, 0, 1, width, height, theme.dotColor, dotPatternCacheRef);
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -739,8 +824,8 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     ctx.translate(camX, camY);
     ctx.scale(k, k);
 
-    // 1. Grade pontilhada editorial em coordenadas de mundo
-    drawEditorialDotGrid(ctx, camX, camY, k, width, height, theme.dotColor);
+    // 1. Grade pontilhada editorial com CanvasPattern em cache
+    renderEditorialBackgroundGrid(ctx, camX, camY, k, width, height, theme.dotColor, dotPatternCacheRef);
 
     const layout = layoutNodesRef.current;
     const hoveredId = interactionRef.current.hoveredNodeId;
@@ -756,56 +841,72 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       });
     }
 
-    // 2. Áreas de Constelação em Aquarela Suave (curvas spline + tracejado editorial)
+    // 2. Áreas de Constelação em Aquarela Suave (Convex Hulls cacheados quando parado)
     const totalClustersCount = clustersMap.size;
-    for (const [clusterName, clNodes] of clustersMap.entries()) {
-      if (clNodes.length === 0) continue;
+    const shouldRecomputeHulls =
+      isSimulating ||
+      interactionRef.current.dragMode === 'node' ||
+      hullDirtyRef.current ||
+      clusterHullsCacheRef.current.size !== totalClustersCount;
 
-      const points = [];
-      let centroidX = 0;
-      let centroidY = 0;
+    if (shouldRecomputeHulls) {
+      const nextHulls = new Map();
+      for (const [clusterName, clNodes] of clustersMap.entries()) {
+        if (clNodes.length === 0) continue;
+        const points = [];
+        let centroidX = 0;
+        let centroidY = 0;
 
-      clNodes.forEach((n) => {
-        const pos = layout.get(n.id);
-        if (pos) {
-          points.push({ x: pos.x, y: pos.y });
-          centroidX += pos.x;
-          centroidY += pos.y;
+        clNodes.forEach((n) => {
+          const pos = layout.get(n.id);
+          if (pos) {
+            points.push({ x: pos.x, y: pos.y });
+            centroidX += pos.x;
+            centroidY += pos.y;
+          }
+        });
+
+        if (points.length === 0) continue;
+        centroidX /= points.length;
+        centroidY /= points.length;
+
+        let maxR = 90;
+        for (const p of points) {
+          const d = Math.hypot(p.x - centroidX, p.y - centroidY) + 52;
+          if (d > maxR) maxR = d;
         }
-      });
 
-      if (points.length === 0) continue;
-      centroidX /= points.length;
-      centroidY /= points.length;
+        const hull = totalClustersCount > 1 ? computeClusterHull(points, 48) : [];
+        nextHulls.set(clusterName, { centroidX, centroidY, maxR, hull });
+      }
+      clusterHullsCacheRef.current = nextHulls;
+      hullDirtyRef.current = false;
+    }
 
+    for (const [clusterName] of clustersMap.entries()) {
+      const cachedCluster = clusterHullsCacheRef.current.get(clusterName);
+      if (!cachedCluster) continue;
+
+      const { centroidX, centroidY, maxR, hull } = cachedCluster;
       const { h, s, l } = getConstellationHsl(clusterName, theme);
       const isClusterFiltered = activeTag !== 'todos' && clusterName !== activeTag;
       const washAlpha = isClusterFiltered ? 0.015 : theme.clusterFillAlpha;
-
-      let maxR = 90;
-      for (const p of points) {
-        const d = Math.hypot(p.x - centroidX, p.y - centroidY) + 52;
-        if (d > maxR) maxR = d;
-      }
 
       const washGrad = ctx.createRadialGradient(centroidX, centroidY, 10, centroidX, centroidY, maxR * 1.15);
       washGrad.addColorStop(0, `hsla(${h}, ${s}%, ${l}%, ${washAlpha})`);
       washGrad.addColorStop(0.68, `hsla(${h}, ${s}%, ${l}%, ${washAlpha * 0.45})`);
       washGrad.addColorStop(1, `hsla(${h}, ${s}%, ${l}%, 0)`);
 
-      if (totalClustersCount > 1) {
-        const hull = computeClusterHull(points, 48);
-        if (hull.length >= 3) {
-          drawSmoothClosedPath(ctx, hull);
-          ctx.fillStyle = washGrad;
-          ctx.fill();
-          const strokeL = theme.isRoasted ? Math.min(72, l + 8) : Math.max(30, l - 6);
-          ctx.strokeStyle = `hsla(${h}, ${s}%, ${strokeL}%, ${isClusterFiltered ? 0.05 : theme.clusterStrokeAlpha})`;
-          ctx.lineWidth = 1.05 / k;
-          ctx.setLineDash([4 / k, 4 / k]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
+      if (totalClustersCount > 1 && hull.length >= 3) {
+        drawSmoothClosedPath(ctx, hull);
+        ctx.fillStyle = washGrad;
+        ctx.fill();
+        const strokeL = theme.isRoasted ? Math.min(72, l + 8) : Math.max(30, l - 6);
+        ctx.strokeStyle = `hsla(${h}, ${s}%, ${strokeL}%, ${isClusterFiltered ? 0.05 : theme.clusterStrokeAlpha})`;
+        ctx.lineWidth = 1.05 / k;
+        ctx.setLineDash([4 / k, 4 / k]);
+        ctx.stroke();
+        ctx.setLineDash([]);
       } else {
         ctx.fillStyle = washGrad;
         ctx.beginPath();
@@ -827,14 +928,14 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
       }
     }
 
-    // 3. Arestas Curvas Orgânicas com Iluminação de Hover
+    // 3. Arestas Curvas Orgânicas com Lookup O(1) e Iluminação de Hover
     normalizedEdges.forEach((edge) => {
       const a = layout.get(edge.source);
       const b = layout.get(edge.target);
       if (!a || !b) return;
 
-      const sourceNode = normalizedNodes.find((n) => n.id === edge.source);
-      const targetNode = normalizedNodes.find((n) => n.id === edge.target);
+      const sourceNode = nodeByIdMap.get(edge.source);
+      const targetNode = nodeByIdMap.get(edge.target);
       const isClusterMuted =
         activeTag !== 'todos' &&
         sourceNode?.cluster !== activeTag &&
@@ -877,14 +978,9 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
           ctx.lineWidth = 0.9 / k;
           ctx.stroke();
         } else {
-          const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-          const colA = getConstellationColor(sourceNode?.cluster, sourceNode?.tipo, theme);
-          const colB = getConstellationColor(targetNode?.cluster, targetNode?.tipo, theme);
-          grad.addColorStop(0, colA);
-          grad.addColorStop(1, colB);
           ctx.save();
-          ctx.globalAlpha = 0.42;
-          ctx.strokeStyle = grad;
+          ctx.globalAlpha = 0.36;
+          ctx.strokeStyle = getConstellationColor(sourceNode?.cluster, sourceNode?.tipo, theme);
           ctx.lineWidth = 1.35 / k;
           ctx.stroke();
           ctx.restore();
@@ -1003,21 +1099,24 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
           ctx.stroke();
         }
 
-        // Disco editorial fosco com nuance quente sutil (sem brilho plástico 3D)
-        const discGrad = ctx.createRadialGradient(
-          pos.x - r * 0.25,
-          pos.y - r * 0.25,
-          r * 0.1,
-          pos.x,
-          pos.y,
-          r
-        );
-        discGrad.addColorStop(0, `hsla(${h}, ${s}%, ${Math.min(78, l + 6)}%, ${alpha})`);
-        discGrad.addColorStop(1, `hsla(${h}, ${s}%, ${Math.max(24, l - 4)}%, ${alpha})`);
-
+        // Disco editorial fosco (gradiente só em foco; sólido nos nós ociosos/esmaecidos)
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = discGrad;
+        if (isFocused && (isHovered || isSelected || isConnectedNeighbor)) {
+          const discGrad = ctx.createRadialGradient(
+            pos.x - r * 0.25,
+            pos.y - r * 0.25,
+            r * 0.1,
+            pos.x,
+            pos.y,
+            r
+          );
+          discGrad.addColorStop(0, `hsla(${h}, ${s}%, ${Math.min(78, l + 6)}%, ${alpha})`);
+          discGrad.addColorStop(1, `hsla(${h}, ${s}%, ${Math.max(24, l - 4)}%, ${alpha})`);
+          ctx.fillStyle = discGrad;
+        } else {
+          ctx.fillStyle = `hsla(${h}, ${s}%, ${l}%, ${alpha})`;
+        }
         ctx.fill();
 
         // Anel de recorte na cor de superfície para separação limpa das arestas
@@ -1128,6 +1227,9 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
         rafIdRef.current = requestAnimationFrame(renderLoopRef.current);
       }
     } else {
+      for (const [id, item] of layout.entries()) {
+        persistedLayoutCache.set(id, { x: item.x, y: item.y });
+      }
       isDirtyRef.current = false;
       rafIdRef.current = null;
     }
@@ -1136,6 +1238,7 @@ const CosmicGraphCanvas = forwardRef(function CosmicGraphCanvas(
     normalizedNodes,
     normalizedEdges,
     clustersMap,
+    nodeByIdMap,
     selectedNodeId,
     searchFilter,
     activeTag,

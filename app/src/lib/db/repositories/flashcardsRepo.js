@@ -1,54 +1,48 @@
 import ankiSRS from '../../../hooks/sm2.js';
 
+const FLASHCARD_SELECT =
+  "SELECT id, nota_id, materia_id, frente, verso, intervalo, repeticoes, ease_factor, next_review, lapses, state, step_index, created_at, updated_at FROM flashcards";
+
+function mapFlashcardRow(row) {
+  return {
+    id: row[0],
+    nota_id: row[1],
+    materia_id: row[2],
+    materia: row[2] || 'geral',
+    frente: row[3],
+    verso: row[4],
+    intervalo: row[5],
+    repeticoes: row[6],
+    repetitions: row[6],
+    ease_factor: row[7],
+    ef: row[7],
+    next_review: row[8],
+    lapses: row[9] ?? 0,
+    state: row[10] || 'new',
+    stepIndex: row[11] ?? 0,
+    created_at: row[12] ?? null,
+    updated_at: row[13] || row[12] || null,
+  };
+}
+
 export function createFlashcardsRepository(get, saveDB) {
   return {
     getAll: () => {
       const db = get().db;
       if (!db) return [];
-      const result = db.exec("SELECT * FROM flashcards ORDER BY created_at DESC");
+      const result = db.exec(`${FLASHCARD_SELECT} ORDER BY created_at DESC`);
       if (!result[0]) return [];
-      return result[0].values.map(row => ({
-        id: row[0],
-        nota_id: row[1],
-        materia_id: row[2],
-        materia: row[2] || 'geral',
-        frente: row[3],
-        verso: row[4],
-        intervalo: row[5],
-        repeticoes: row[6],
-        repetitions: row[6],
-        ease_factor: row[7],
-        ef: row[7],
-        next_review: row[8],
-        lapses: row[9] ?? 0,
-        state: row[10] || 'new',
-        stepIndex: row[11] ?? 0,
-        created_at: row[12] || row[9],
-      }));
+      return result[0].values.map(mapFlashcardRow);
     },
 
     getParaRevisao: () => {
       const db = get().db;
       if (!db) return [];
-      const result = db.exec("SELECT * FROM flashcards WHERE next_review IS NULL OR next_review <= datetime('now') ORDER BY next_review");
+      const result = db.exec(
+        `${FLASHCARD_SELECT} WHERE next_review IS NULL OR next_review <= datetime('now') ORDER BY next_review`
+      );
       if (!result[0]) return [];
-      return result[0].values.map(row => ({
-        id: row[0],
-        nota_id: row[1],
-        materia_id: row[2],
-        materia: row[2] || 'geral',
-        frente: row[3],
-        verso: row[4],
-        intervalo: row[5],
-        repeticoes: row[6],
-        repetitions: row[6],
-        ease_factor: row[7],
-        ef: row[7],
-        next_review: row[8],
-        lapses: row[9] ?? 0,
-        state: row[10] || 'new',
-        stepIndex: row[11] ?? 0,
-      }));
+      return result[0].values.map(mapFlashcardRow);
     },
 
     create: (card) => {
@@ -91,7 +85,8 @@ export function createFlashcardsRepository(get, saveDB) {
           lapses = ?,
           state = ?,
           step_index = ?,
-          next_review = ?
+          next_review = ?,
+          updated_at = datetime('now')
         WHERE id = ?`,
         [
           srsResult.intervalo ?? 0,
@@ -128,6 +123,7 @@ export function createFlashcardsRepository(get, saveDB) {
         values.push(updates.stepIndex ?? updates.step_index);
       }
       if (fields.length === 0) return false;
+      fields.push("updated_at = datetime('now')");
       values.push(id);
       db.run(`UPDATE flashcards SET ${fields.join(', ')} WHERE id = ?`, values);
       saveDB();

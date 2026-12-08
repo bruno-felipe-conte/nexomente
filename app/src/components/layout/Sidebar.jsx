@@ -19,20 +19,21 @@ import { useNotes } from '../../hooks/useNotes';
 import { useTranslation } from '../../lib/i18n';
 import KoraProfileModal from '../gamification/KoraProfileModal';
 
-export default function Sidebar({ isOpen = false, currentPage, onNavigate, onCloseMobile, className = '' }) {
+export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPrefetch, onCloseMobile, className = '' }) {
   const [isHovered, setIsHovered] = useState(false);
   const [koraModalOpen, setKoraModalOpen] = useState(false);
-  const { sidebarPinned, toggleSidebarPinned } = useUIStore();
+  const sidebarPinned = useUIStore((s) => s.sidebarPinned);
+  const toggleSidebarPinned = useUIStore((s) => s.toggleSidebarPinned);
   const isPinned = Boolean(sidebarPinned);
 
-  const { status } = useAIStore();
-  const { player } = useTamagotchiStore();
-  const { getParaRevisao } = useFlashcards();
+  const status = useAIStore((s) => s.status);
+  const player = useTamagotchiStore((s) => s.player);
+  const { stats } = useFlashcards();
   const { notas } = useNotes();
   const { t, locale, setLocale } = useTranslation();
 
   const isOnline = status === 'online';
-  const dueCardsCount = (getParaRevisao?.() || []).length;
+  const dueCardsCount = stats?.paraRevisar ?? 0;
   const totalNodes = (notas || []).length;
   const xpInfo = getLevelProgress(player?.xp || 0);
   const progressPct = typeof xpInfo === 'number' ? xpInfo : (xpInfo.progress ?? 0);
@@ -195,6 +196,8 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onClo
               <button
                 key={item.id}
                 onClick={() => handleNavigate(item.id)}
+                onMouseEnter={() => onPrefetch?.(item.id)}
+                onFocus={() => onPrefetch?.(item.id)}
                 title={!isExpanded ? item.label : undefined}
                 className={`w-full h-11 flex items-center justify-start rounded-xl px-0 relative group cursor-pointer transition-colors duration-150 ${
                   isActive
@@ -352,6 +355,7 @@ Sidebar.propTypes = {
   isOpen: PropTypes.bool,
   currentPage: PropTypes.string,
   onNavigate: PropTypes.func.isRequired,
+  onPrefetch: PropTypes.func,
   onCloseMobile: PropTypes.func,
   className: PropTypes.string,
 };

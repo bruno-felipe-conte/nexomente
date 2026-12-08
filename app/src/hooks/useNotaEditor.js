@@ -73,6 +73,7 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
   const lastLoadedNoteIdRef = useRef(null);
   const lastLoadedContentRef = useRef(null);
   const debounceTimerRef = useRef(null);
+  const saveStatusRef = useRef("saved");
 
   const notaRef = useRef(notaSelecionada);
   const updateRef = useRef(update);
@@ -104,17 +105,24 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
     onUpdate: ({ editor: ed }) => {
       const nota = notaRef.current;
       if (!nota) return;
-      const conteudo = sanitizeHtml(ed.getHTML());
-      if (conteudo === lastLoadedContentRef.current) return;
-      setNotaSelecionada?.(prev => (prev && prev.id === nota.id ? { ...prev, conteudo } : prev));
-      setSaveStatus("saving");
+      if (saveStatusRef.current !== "saving") {
+        saveStatusRef.current = "saving";
+        setSaveStatus("saving");
+      }
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = setTimeout(() => {
         const atual = notaRef.current;
-        if (!atual) return;
+        if (!atual || atual.id !== nota.id) return;
         const html = sanitizeHtml(ed.getHTML());
+        if (html === lastLoadedContentRef.current) {
+          saveStatusRef.current = "saved";
+          setSaveStatus("saved");
+          return;
+        }
         updateRef.current(atual.id, { titulo: atual.titulo, conteudo: html });
+        setNotaSelecionada?.(prev => (prev && prev.id === atual.id ? { ...prev, conteudo: html } : prev));
         lastLoadedContentRef.current = html;
+        saveStatusRef.current = "saved";
         setSaveStatus("saved");
         setLastSavedAt(new Date());
         if (!atual.tags || atual.tags.length === 0) {
@@ -154,12 +162,14 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
         }
         lastLoadedNoteIdRef.current = notaSelecionada.id;
         lastLoadedContentRef.current = notaSelecionada.conteudo || "";
+        saveStatusRef.current = "saved";
         editor.commands.setContent(notaSelecionada.conteudo || "");
       } else if (
         notaSelecionada.isExternalUpdate &&
         notaSelecionada.conteudo !== lastLoadedContentRef.current
       ) {
         lastLoadedContentRef.current = notaSelecionada.conteudo || "";
+        saveStatusRef.current = "saved";
         editor.commands.setContent(notaSelecionada.conteudo || "");
       }
     } else if (!notaSelecionada) {
@@ -169,6 +179,7 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
       }
       lastLoadedNoteIdRef.current = null;
       lastLoadedContentRef.current = null;
+      saveStatusRef.current = "saved";
     }
   }, [editor, notaSelecionada]);
 
@@ -178,6 +189,7 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
     update(notaSelecionada.id, { titulo: notaSelecionada.titulo, conteudo });
     setNotaSelecionada?.(prev => (prev && prev.id === notaSelecionada.id ? { ...prev, conteudo } : prev));
     lastLoadedContentRef.current = conteudo;
+    saveStatusRef.current = "saved";
     setSaveStatus("saved");
     setLastSavedAt(new Date());
     enqueueNote(notaSelecionada.id, { titulo: notaSelecionada.titulo, conteudo }).catch(() => {});

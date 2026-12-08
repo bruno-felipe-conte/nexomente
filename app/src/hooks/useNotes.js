@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useDBStore } from '../store/useDBStore';
 import { LocalStorageAdapter } from '../lib/storage/localAdapter';
 import { enqueueNote } from '../lib/ai/tagQueueService.js';
@@ -11,15 +11,19 @@ function generateId() {
 }
 
 export function useNotes() {
-  useDBStore((s) => s.version);
-  const { Notas, loading: dbLoading, db } = useDBStore();
+  const version = useDBStore((s) => s.version);
+  const Notas = useDBStore((s) => s.Notas);
+  const dbLoading = useDBStore((s) => s.loading);
+  const db = useDBStore((s) => s.db);
   const [localNotas, setLocalNotas] = useState(() => notasStorage.getAll());
 
   const isDBReady = Boolean(Notas && !dbLoading && db && typeof Notas.getAll === 'function');
-  // version garante reatividade automática do hook em inserções, updates e deleções no DB WASM
-  const notas = isDBReady
-    ? (typeof Notas.getAllSummaries === 'function' ? Notas.getAllSummaries() : Notas.getAll()) || []
-    : localNotas;
+  // Memoiza para evitar queries SQLite WASM síncronas e novas referências em renders sem alteração do DB
+  const notas = useMemo(() => {
+    if (!isDBReady) return localNotas;
+    void version;
+    return (typeof Notas.getAllSummaries === 'function' ? Notas.getAllSummaries() : Notas.getAll()) || [];
+  }, [isDBReady, Notas, version, localNotas]);
   const loading = isDBReady ? dbLoading : false;
 
   const persistLocal = useCallback((updater) => {
@@ -129,11 +133,18 @@ export function useNotes() {
 }
 
 export function usePastas() {
-  const { Pastas, loading: dbLoading, db } = useDBStore();
+  const version = useDBStore((s) => s.version);
+  const Pastas = useDBStore((s) => s.Pastas);
+  const dbLoading = useDBStore((s) => s.loading);
+  const db = useDBStore((s) => s.db);
   const [localPastas, setLocalPastas] = useState(() => pastasStorage.getAll());
 
   const isDBReady = Boolean(Pastas && !dbLoading && db && typeof Pastas.getAll === 'function');
-  const pastas = isDBReady ? (Pastas.getAll() || []) : localPastas;
+  const pastas = useMemo(() => {
+    if (!isDBReady) return localPastas;
+    void version;
+    return Pastas.getAll() || [];
+  }, [isDBReady, Pastas, version, localPastas]);
 
   const create = useCallback((data = {}) => {
     if (isDBReady) {

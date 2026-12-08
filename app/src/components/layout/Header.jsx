@@ -13,7 +13,7 @@ import {
   Menu, Search, Minus, Square, X, Bell, Edit2, FileText, Brain, Flame, Check,
   Clock, Play, Pause, Sparkles, Sun, Moon
 } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PropTypes from 'prop-types';
 import { useUIStore } from '../../store/useUIStore';
@@ -34,18 +34,24 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
   const [tempName, setTempName] = useState('');
   const searchInputRef = useRef(null);
 
-  const { userName, setUserName, setPendingNoteAction, theme, toggleTheme } = useUIStore();
-  const { player } = useTamagotchiStore();
+  const userName = useUIStore((s) => s.userName);
+  const setUserName = useUIStore((s) => s.setUserName);
+  const setPendingNoteAction = useUIStore((s) => s.setPendingNoteAction);
+  const theme = useUIStore((s) => s.theme);
+  const toggleTheme = useUIStore((s) => s.toggleTheme);
+  const player = useTamagotchiStore((s) => s.player);
   const { notas } = useNotes();
-  const { cards, getParaRevisao } = useFlashcards();
+  const { cards, stats } = useFlashcards();
   const { t } = useTranslation();
 
-  // Store global de Timer Pomodoro
-  const {
-    timer, rodando, modo: modoTimer,
-    iniciar: iniciarTimer, pausar: pausarTimer, trocarModo: trocarModoTimer,
-    concluirSessao: concluirSessaoTimer
-  } = useStudyTimerStore();
+  // Store global de Timer Pomodoro com seletores granulares
+  const timer = useStudyTimerStore((s) => s.timer);
+  const rodando = useStudyTimerStore((s) => s.rodando);
+  const modoTimer = useStudyTimerStore((s) => s.modo);
+  const iniciarTimer = useStudyTimerStore((s) => s.iniciar);
+  const pausarTimer = useStudyTimerStore((s) => s.pausar);
+  const trocarModoTimer = useStudyTimerStore((s) => s.trocarModo);
+  const concluirSessaoTimer = useStudyTimerStore((s) => s.concluirSessao);
 
   const currentModoTimer = MODOS_ESTUDO.find(m => m.id === modoTimer) || MODOS_ESTUDO[0];
   const formatTimer = (s) => {
@@ -59,7 +65,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
   const guestName = t('header.guest', 'Visitante');
   const displayName = (userName && userName !== 'Visitante') ? userName : (player?.name && player.name !== 'Visitante' ? player.name : guestName);
   const userInitial = displayName ? displayName.charAt(0).toUpperCase() : 'V';
-  const cardsPendentes = getParaRevisao();
+  const pendingCardsCount = useMemo(() => stats?.paraRevisar ?? 0, [stats]);
 
   const getGreetingText = () => {
     const hour = new Date().getHours();
@@ -439,7 +445,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
               className="relative h-[38px] w-[38px] rounded-[10px] bg-nx-surface border border-nx-border flex items-center justify-center text-nx-dim hover:text-nx-bright transition-colors cursor-pointer"
             >
               <Bell size={15} />
-              {(cardsPendentes.length > 0 || player.hp < 50) && (
+              {(pendingCardsCount > 0 || player.hp < 50) && (
                 <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-nx-primary" />
               )}
             </button>
@@ -456,7 +462,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                   >
                     <div className="flex items-center justify-between border-b border-nx-border pb-2">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-nx-bright">{t('header.notifications.title', 'Notificações')}</span>
-                      <span className="text-[10px] font-mono text-nx-primary">{t('header.notifications.pending', '{count} pendentes', { count: cardsPendentes.length })}</span>
+                      <span className="text-[10px] font-mono text-nx-primary">{t('header.notifications.pending', '{count} pendentes', { count: pendingCardsCount })}</span>
                     </div>
                     <div className="space-y-2">
                       <button
@@ -466,8 +472,8 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
                         <Brain size={15} className="text-nx-primary shrink-0" />
                         <div>
                           <p className="text-xs font-bold text-nx-bright">
-                            {cardsPendentes.length > 0
-                              ? t('header.notifications.reviewCount', '{count} cards para revisar', { count: cardsPendentes.length })
+                            {pendingCardsCount > 0
+                              ? t('header.notifications.reviewCount', '{count} cards para revisar', { count: pendingCardsCount })
                               : t('header.notifications.allDone', 'Revisões em dia!')}
                           </p>
                           <p className="text-[10px] text-nx-dim">{t('header.notifications.fsrsReady', 'Motor FSRS-5 pronto')}</p>
