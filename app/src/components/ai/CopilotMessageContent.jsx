@@ -10,21 +10,38 @@
 import React, { useState, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import katex from 'katex';
+import DOMPurify from 'dompurify';
 import 'katex/dist/katex.min.css';
 import { Copy, Check, Terminal, TrendingUp, BarChart2, GraduationCap } from 'lucide-react';
 import MermaidViewer from './MermaidViewer';
 import { useTranslation } from '../../lib/i18n';
+import { escapeHtmlText } from '../../core/urlSecurity';
 
-// Renderizador seguro do KaTeX
-function renderLatex(formula, displayMode = false) {
+export { escapeHtmlText };
+
+// Renderizador seguro do KaTeX (E17 / SEC-01: trust:false + DOMPurify + fallback escapado)
+export function renderLatex(formula, displayMode = false) {
+  const safeFormula = typeof formula === 'string' ? formula : String(formula ?? '');
   try {
-    return katex.renderToString(formula, {
+    const rendered = katex.renderToString(safeFormula, {
       displayMode,
       throwOnError: false,
       output: 'htmlAndMathml',
+      trust: false,
+      strict: 'ignore',
+      maxSize: 10,
+      maxExpand: 100,
     });
+    if (typeof DOMPurify?.sanitize === 'function') {
+      return DOMPurify.sanitize(rendered, {
+        USE_PROFILES: { html: true, mathMl: true },
+        ALLOW_UNKNOWN_PROTOCOLS: false,
+      });
+    }
+    return rendered;
   } catch {
-    return displayMode ? `\n$$ ${formula} $$\n` : `$${formula}$`;
+    const fallback = displayMode ? `\n$$ ${safeFormula} $$\n` : `$${safeFormula}$`;
+    return escapeHtmlText(fallback);
   }
 }
 

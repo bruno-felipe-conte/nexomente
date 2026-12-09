@@ -148,4 +148,20 @@ describe('Contrato IPC preload ↔ renderer (E11)', () => {
     expect(ipcRenderer.removeListener).toHaveBeenCalledWith('diagnostics:error', listener);
     expect(() => api.onDiagnosticError('invalid')).toThrow(/invalido/i);
   });
+
+  it('expõe ponte de segredos nativos E17 (secretsGet/Set/Delete -> secrets:*)', async () => {
+    const { api, ipcRenderer } = loadPreload();
+    expect(typeof api.secretsGet).toBe('function');
+    expect(typeof api.secretsSet).toBe('function');
+    expect(typeof api.secretsDelete).toBe('function');
+
+    await api.secretsGet('nexomente_ai_http_api_key');
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('secrets:get', 'nexomente_ai_http_api_key');
+
+    await api.secretsSet('nexomente_ai_http_api_key', 'sk-demo');
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('secrets:set', 'nexomente_ai_http_api_key', 'sk-demo');
+
+    await api.secretsDelete('nexomente_ai_http_api_key');
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('secrets:delete', 'nexomente_ai_http_api_key');
+  });
 });

@@ -76,3 +76,22 @@
 | **RF-E16-02** | Configurar gate SCA em `.github/workflows/ci.yml` (`--omit=dev`) coerente com os patches disponíveis sem falsos bloqueios breaking | `E16` | `.github/workflows/ci.yml` + `npm audit --omit=dev --audit-level=critical` (`exit code 0`) | ✅ Concluído |
 | **RF-E16-03** | Registrar riscos residuais sem correção não-breaking upstream e seus controles compensatórios (ex.: `DOMPurify`, `Mermaid strict`, `KaTeX trust: false`, `vosk-browser`) | `E16` | `docs/threat-model.md`, `docs/adr/0012-hardening-sca-dependencias-e16.md`, `docs/05-buracos.md` (`BUR-25`/`BUR-26`) | ✅ Concluído |
 | **RNF-E16-01** | Zero regressões pós-upgrade: `mapa:check`, `eslint --max-warnings 0`, `node --check`, suítes Vitest críticas, `vite build` (`index < 600 kB`) e validação visual ao vivo sem erros de console/CSP | `E16` | `mapa:check` (89/18), `eslint` (0/0), `node --check` (10/10), `14/14` suítes Vitest (`117/117`), `vite build` (`337,08 kB`), browser ao vivo (`0` erros) | ✅ Concluído |
+
+---
+
+# Discovery da Etapa E17 — Hardening de Segurança Pós-Auditoria Master (`SEC-01`, `SEC-02`, `SEC-04..SEC-11`)
+
+## Decisões Aprovadas (Opção A ⭐ + `/auto-process`)
+- **E17-D1 (`⭐A`):** Fechar na `E17` os 10 achados cirúrgicos sem breaking change (`SEC-01`, `SEC-02`, `SEC-04`, `SEC-05`, `SEC-06`, `SEC-07`, `SEC-08`, `SEC-09`, `SEC-10`, `SEC-11`), mantendo o upgrade major do Electron (`SEC-03`) e Electron Fuses (`SEC-12`) isolados para a etapa **`E18`**.
+- **E17-D2 (`⭐A`):** No Desktop, proteger API keys com `electron.safeStorage` (DPAPI/Keychain/libsecret) via novos canais IPC (`secrets:get`, `secrets:set`, `secrets:delete`) com migração aditiva de chaves legadas do `localStorage`.
+- **E17-D3 (`⭐A`):** Validar origem IPC (`assertTrustedIpcSender`) em todos os 21 canais do Electron Main e impor HTTPS obrigatório para hosts de IA remotos em `httpProvider.js` (mantendo `http://` permitido apenas para loopback `localhost`/`127.0.0.1`/`[::1]`).
+
+## Requisitos & Matriz de Rastreabilidade (E17)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E17-01** | Eliminar XSS no KaTeX do Copiloto (`DOMPurify` + `trust: false` + fallback escapado) e entradas HTML no TipTap (`EditorToolbar`, `useNotaEditor`, `ImporterModal`) (`SEC-01`, `SEC-09`) | `E17` | `securityE17.test.js` + browser ao vivo | ✅ Concluído |
+| **RF-E17-02** | Endurecer isolamento Electron Main: igualdade exata de origem, remoção de CORS credenciado global, `will-navigate` restrito ao `dist/index.html`, `assertTrustedIpcSender` em todos os 21 canais IPC (`SEC-02`) | `E17` | `securityE17.test.js` + `preloadContract.test.js` | ✅ Concluído |
+| **RF-E17-03** | Cofre nativo Desktop `electron.safeStorage` (`secrets:get/set/delete`) + eliminação do fallback plaintext em `secureStorage.js` (`SEC-04`) | `E17` | `securityE17.test.js` + `preloadContract.test.js` | ✅ Concluído |
+| **RF-E17-04** | Endurecer CSP (`index.html` e `electron/main.js`), middleware dev `vite.config.js` (CSRF/DoS/`modelPath`), limites/realpath em `aiHandlers`/`audioHandlers`/`windowHandlers` e HTTPS obrigatório remoto em `httpProvider.js` (`SEC-05..SEC-08`) | `E17` | `securityE17.test.js` + browser ao vivo (`0` erros CSP) | ✅ Concluído |
+| **RF-E17-05** | Corrigir `.github/dependabot.yml` (`directory: "/"`), endurecer `.github/workflows/ci.yml` (`permissions: contents: read` + SHAs fixados) e sanitizar `Sentry.init` (`beforeSend`, `sendDefaultPii: false`) (`SEC-10`, `SEC-11`) | `E17` | `securityE17.test.js` + inspeção YAML | ✅ Concluído |
+| **RNF-E17-01** | `mapa:check` 100% (`21` canais IPC), `eslint --max-warnings 0` (0/0), `node --check` em `electron/`, suítes Vitest verdes, `vite build` (`index < 600 kB`) e validação ao vivo no browser (`0` erros console/CSP) | `E17` | `mapa:check` (92/21), `eslint` (0/0), `node --check` (15/15), `8/8` Vitest (`66/66`), `vite build` (`339,12 kB`), browser (`0` erros) | ✅ Concluído |

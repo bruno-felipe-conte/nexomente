@@ -1,6 +1,7 @@
 import electronPkg from "electron";
 import { electronLog } from "../logger.js";
 import { createVaultStorage } from "./vaultStorage.js";
+import { assertTrustedIpcSender } from "./utils/ipcSecurity.js";
 
 const { ipcMain, app } = electronPkg || {};
 
@@ -14,8 +15,9 @@ function getStorage() {
 }
 
 export function registerVaultHandlers() {
-  ipcMain.handle("vault:load", async () => {
+  ipcMain.handle("vault:load", async (event) => {
     try {
+      assertTrustedIpcSender(event);
       const snapshot = getStorage().load();
       if (!snapshot) {
         return { success: true, bytes: null, size: 0, source: null };
@@ -35,6 +37,7 @@ export function registerVaultHandlers() {
 
   ipcMain.handle("vault:save", async (event, bytes) => {
     try {
+      assertTrustedIpcSender(event);
       return await getStorage().save(bytes);
     } catch (error) {
       electronLog.error("[VAULT IPC] Falha em vault:save:", error);
@@ -42,8 +45,9 @@ export function registerVaultHandlers() {
     }
   });
 
-  ipcMain.handle("vault:purge", async () => {
+  ipcMain.handle("vault:purge", async (event) => {
     try {
+      assertTrustedIpcSender(event);
       return getStorage().purge();
     } catch (error) {
       electronLog.error("[VAULT IPC] Falha em vault:purge:", error);

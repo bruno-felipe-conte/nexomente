@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import DOMPurify from 'dompurify';
 import { UploadCloud, FileText, Layers, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { useTranslation } from '../../lib/i18n';
+
+const IMPORT_ALLOWED_TAGS = [
+  'p', 'br', 'strong', 'em', 'u', 's', 'code', 'pre', 'blockquote',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'a',
+  'span', 'div', 'hr', 'mark', 'sub', 'sup', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+];
+const IMPORT_ALLOWED_ATTR = ['href', 'target', 'rel', 'class'];
 
 /**
  * Converte Markdown simples para HTML compatível com TipTap, preservando
@@ -9,9 +17,17 @@ import { useTranslation } from '../../lib/i18n';
 export function markdownToTipTapHtml(md = '') {
   const raw = String(md || '').replace(/\r\n/g, '\n');
   if (!raw.trim()) return '';
-  // Se já parecer HTML estruturado, retorna como está
+  // Se já parecer HTML estruturado, sanitiza obrigatoriamente (E17 / SEC-09)
   if (/^\s*<(p|h[1-6]|div|ul|ol|blockquote|pre)\b/i.test(raw)) {
-    return raw;
+    if (typeof DOMPurify?.sanitize === 'function') {
+      return DOMPurify.sanitize(raw, {
+        ALLOWED_TAGS: IMPORT_ALLOWED_TAGS,
+        ALLOWED_ATTR: IMPORT_ALLOWED_ATTR,
+        ALLOW_UNKNOWN_PROTOCOLS: false,
+      });
+    }
+    const escaped = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<p>${escaped}</p>`;
   }
 
   const escapeHtml = (str) =>

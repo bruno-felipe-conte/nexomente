@@ -341,6 +341,9 @@
 
 | Canal IPC | Quem Chama (Renderer) | Quem Trata (Electron Main) | Retorno / Tipo |
 |---|---|---|---|
+| `secrets:get` | `electron/preload.js` (`secureStorage.js`) | `electron/ipc/secretsHandlers.js:20` | `{ success: boolean, value: string }` |
+| `secrets:set` | `electron/preload.js` (`secureStorage.js`) | `electron/ipc/secretsHandlers.js:31` | `{ success: boolean, stored?: boolean }` |
+| `secrets:delete` | `electron/preload.js` (`secureStorage.js`) | `electron/ipc/secretsHandlers.js:41` | `{ success: boolean }` |
 | `diagnostics:list` | `electron/preload.js` (`errorCenter.js`) | `electron/ipc/diagnosticsHandlers.js:40` | `{ success: boolean, entries: DiagnosticEntry[] }` |
 | `diagnostics:record` | `electron/preload.js` (`errorCenter.js`) | `electron/ipc/diagnosticsHandlers.js:49` | `{ success: boolean, entry?: DiagnosticEntry }` |
 | `diagnostics:clear` | `electron/preload.js` (`errorCenter.js`) | `electron/ipc/diagnosticsHandlers.js:61` | `{ success: boolean }` |

@@ -36,3 +36,13 @@
 2. **Gate Contínuo no CI (`RF-E16-02`):** `.github/workflows/ci.yml` executa auditoria SCA automatizada (`npm audit --omit=dev`) alinhada ao nível sem falsos positivos breaking.
 3. **Rastreabilidade de Riscos Residuais (`RF-E16-03`):** `ADR-0012`, `docs/threat-model.md` (STRIDE) e `docs/05-buracos.md` documentam 100% dos riscos residuais upstream e controles compensatórios.
 4. **Zero Regressão Funcional & Visual (`RNF-E16-01`):** `npm run mapa:check` 100%, `eslint --max-warnings 0` 0 erros/warnings, `node --check` em `electron/`, `9/9` suítes críticas Vitest verdes, `vite build` com chunk `index < 600 kB` e validação ao vivo em `http://localhost:5174/` (Dashboard, Notas, Copiloto, Dojo) com `0` erros de console/CSP.
+
+---
+
+# Meta da Etapa E17 (PDCA) — Hardening de Segurança Pós-Auditoria Master (`SEC-01`, `SEC-02`, `SEC-04..SEC-11`)
+
+## Metas Mensuráveis
+1. **Fechamento Integral dos 10 Achados Cirúrgicos (`RF-E17-01..05`):** 100% das 10 vulnerabilidades no escopo (`SEC-01`, `SEC-02`, `SEC-04`, `SEC-05`, `SEC-06`, `SEC-07`, `SEC-08`, `SEC-09`, `SEC-10`, `SEC-11`) mitigadas no código com testes automatizados de regressão em `app/src/test/securityE17.test.js`.
+2. **Contrato IPC & Mapa 100% Íntegro (`RNF-E17-01`):** `21` canais IPC sincronizados entre `electron/ipc/*`, `electron/preload.js`, `docs/MAPA.md` e `docs/mapa.json` (`npm run mapa:check` = `exit code 0`).
+3. **Qualidade & Regressão Zero (`RNF-E17-01`):** `eslint --max-warnings 0` (`0/0`), `node --check` em todos os módulos `electron/`, suíte Vitest `node` integral verde (incluindo `securityE17.test.js` e `preloadContract.test.js`), `vite build` com `index < 600 kB` e validação ao vivo no navegador (`Dashboard`, `Notas`, `Copiloto`, `Dojo`, `Configurações`) com `0` erros de console/CSP/rede.
+4. **Rastreabilidade de Onda Futura (`E18`):** `SEC-03` (upgrade Electron/Vite/SCA dev) e `SEC-12` (Electron Fuses / criptografia opt-in de backups) registrados em `docs/05-buracos.md` (`BUR-27`, `BUR-28`).

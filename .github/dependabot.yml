@@ -1,8 +1,8 @@
 version: 2
 updates:
-  # Dependências npm do Electron app
+  # Dependências npm do Electron app (raiz do repositório)
   - package-ecosystem: "npm"
-    directory: "/nexomente"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -26,3 +26,15 @@ updates:
         patterns:
           - "eslint-plugin-*"
           - "@eslint/*"
+
+  # Atualizações de GitHub Actions fixadas por SHA
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"

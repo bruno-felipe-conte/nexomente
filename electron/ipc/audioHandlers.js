@@ -1,28 +1,41 @@
 import { electronLog } from '../logger.js';
 import electronPkg from 'electron';
-const { ipcMain } = electronPkg;
+const { ipcMain } = electronPkg || {};
 import crypto from 'crypto';
+import { assertTrustedIpcSender } from './utils/ipcSecurity.js';
 
-// Cache em memória das últimas 50 frases sintetizadas para repetição instantânea sem lag
+// Cache em memória das últimas 50 frases sintetizadas com teto global de 16 MB
 const audioCache = new Map();
 const MAX_CACHE_SIZE = 50;
+const MAX_AUDIO_CACHE_BYTES = 16 * 1024 * 1024;
+export const MAX_TTS_TEXT_LENGTH = 4000;
+let audioCacheBytes = 0;
 
 /**
- * Normaliza o valor de rate (0.8 a 1.5) para o formato percentual do MsEdgeTTS (ex: "-10%", "+15%")
+ * Normaliza o valor de rate (clamp seguro entre 0.5 e 2.0) para percentual do MsEdgeTTS
  */
-function normalizeRate(rate) {
-  if (typeof rate !== 'number' || Number.isNaN(rate)) return '+0%';
-  const pct = Math.round((rate - 1.0) * 100);
+export function normalizeRate(rate) {
+  if (typeof rate !== 'number' || !Number.isFinite(rate)) return '+0%';
+  const clamped = Math.min(2.0, Math.max(0.5, rate));
+  const pct = Math.round((clamped - 1.0) * 100);
   return pct >= 0 ? `+${pct}%` : `${pct}%`;
 }
 
 /**
- * Normaliza o pitch (ex: 0 -> "+0Hz")
+ * Normaliza e valida pitch estritamente contra injeção SSML (apenas ±0..50Hz)
  */
-function normalizePitch(pitch) {
-  if (typeof pitch === 'string') return pitch;
-  if (typeof pitch !== 'number' || Number.isNaN(pitch)) return '+0Hz';
-  return pitch >= 0 ? `+${Math.round(pitch)}Hz` : `${Math.round(pitch)}Hz`;
+export function normalizePitch(pitch) {
+  if (typeof pitch === 'string') {
+    const trimmed = pitch.trim();
+    const match = trimmed.match(/^([+-]?)(\d{1,2})Hz$/i);
+    if (!match) return '+0Hz';
+    const sign = match[1] === '-' ? '-' : '+';
+    const num = Math.min(50, parseInt(match[2], 10));
+    return `${sign}${num}Hz`;
+  }
+  if (typeof pitch !== 'number' || !Number.isFinite(pitch)) return '+0Hz';
+  const clamped = Math.min(50, Math.max(-50, Math.round(pitch)));
+  return clamped >= 0 ? `+${clamped}Hz` : `${clamped}Hz`;
 }
 
 const SUPPORTED_VOICES = {
@@ -39,7 +52,13 @@ const SUPPORTED_VOICES = {
 };
 
 export function registerAudioHandlers() {
-  ipcMain.handle('audio:synthesizeSpeech', async (_, payload = {}) => {
+  ipcMain.handle('audio:synthesizeSpeech', async (event, payload = {}) => {
+    try {
+      assertTrustedIpcSender(event);
+    } catch (error) {
+      return { success: false, error: error?.message || 'Origem IPC não autorizada' };
+    }
+
     const {
       text,
       voice = 'pt-BR-FranciscaNeural',
@@ -51,8 +70,15 @@ export function registerAudioHandlers() {
       return { success: false, error: 'Texto não fornecido para síntese' };
     }
 
-    const cleanVoice = SUPPORTED_VOICES[voice] || 'pt-BR-FranciscaNeural';
     const cleanText = text.trim();
+    if (cleanText.length > MAX_TTS_TEXT_LENGTH) {
+      return {
+        success: false,
+        error: `Texto excede o limite seguro de ${MAX_TTS_TEXT_LENGTH} caracteres para síntese.`,
+      };
+    }
+
+    const cleanVoice = SUPPORTED_VOICES[voice] || 'pt-BR-FranciscaNeural';
     const rateStr = normalizeRate(rate);
     const pitchStr = normalizePitch(pitch);
 
@@ -125,12 +151,19 @@ export function registerAudioHandlers() {
 
         const audioBase64 = `data:audio/mp3;base64,${audioBuffer.toString('base64')}`;
 
-        // Armazenar no cache com eviction LRU simples
-        if (audioCache.size >= MAX_CACHE_SIZE) {
-          const firstKey = audioCache.keys().next().value;
-          audioCache.delete(firstKey);
+        // Armazenar no cache com eviction LRU por contagem e teto de bytes (16 MB)
+        const entryBytes = Buffer.byteLength(audioBase64, 'utf8');
+        if (entryBytes <= MAX_AUDIO_CACHE_BYTES) {
+          while (audioCache.size >= MAX_CACHE_SIZE || audioCacheBytes + entryBytes > MAX_AUDIO_CACHE_BYTES) {
+            const firstKey = audioCache.keys().next().value;
+            if (!firstKey) break;
+            const oldVal = audioCache.get(firstKey);
+            audioCacheBytes = Math.max(0, audioCacheBytes - Buffer.byteLength(oldVal || '', 'utf8'));
+            audioCache.delete(firstKey);
+          }
+          audioCache.set(cacheKey, audioBase64);
+          audioCacheBytes += entryBytes;
         }
-        audioCache.set(cacheKey, audioBase64);
 
         return {
           success: true,

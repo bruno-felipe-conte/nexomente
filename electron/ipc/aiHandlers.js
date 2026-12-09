@@ -7,6 +7,7 @@ import { detectHardware } from "../ai/hardwareDetector.js";
 import diagnostics from "../ai/diagnostics.js";
 import { SmartContextManager } from "../ai/SmartContextManager.js";
 import { createErrorResponse, createSuccessResponse, ErrorCodes } from "./utils/errorResponse.js";
+import { assertTrustedIpcSender } from "./utils/ipcSecurity.js";
 
 const { ipcMain, app } = electronPkg || {};
 
@@ -116,14 +117,30 @@ function isValidTextGguf(filename) {
   );
 }
 
-function isInsideAllowedDir(targetPath, allowedDirs) {
-  const normalizedTarget = path.resolve(targetPath);
-  return allowedDirs.some((baseDir) => {
-    if (!baseDir) return false;
-    const normalizedBase = path.resolve(baseDir);
-    const rel = path.relative(normalizedBase, normalizedTarget);
-    return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
-  });
+function resolveCanonicalPath(targetPath) {
+  const abs = path.resolve(targetPath);
+  if (fs.existsSync(abs)) {
+    return fs.realpathSync(abs);
+  }
+  const parent = path.dirname(abs);
+  if (parent !== abs && fs.existsSync(parent)) {
+    return path.join(fs.realpathSync(parent), path.basename(abs));
+  }
+  return abs;
+}
+
+export function isInsideAllowedDir(targetPath, allowedDirs) {
+  try {
+    const normalizedTarget = resolveCanonicalPath(targetPath);
+    return allowedDirs.some((baseDir) => {
+      if (!baseDir) return false;
+      const normalizedBase = resolveCanonicalPath(baseDir);
+      const rel = path.relative(normalizedBase, normalizedTarget);
+      return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+    });
+  } catch {
+    return false;
+  }
 }
 
 export function resolveEmbeddedModelPath(requestedPath) {
@@ -313,9 +330,16 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
 
       await ensureEmbeddedEngineReady(modelPath);
 
-      const systemMsg = messages.find((m) => m.role === "system");
-    const userMessages = messages.filter((m) => m.role !== "system");
-    const lastMessageObj = userMessages[userMessages.length - 1] || messages[messages.length - 1] || {};
+      const boundedMessages = Array.isArray(messages)
+        ? messages.slice(-50).map((m) => ({
+            ...m,
+            content: typeof m?.content === "string" ? m.content.slice(0, 32000) : m?.content,
+            texto: typeof m?.texto === "string" ? m.texto.slice(0, 32000) : m?.texto,
+          }))
+        : [];
+      const systemMsg = boundedMessages.find((m) => m.role === "system");
+    const userMessages = boundedMessages.filter((m) => m.role !== "system");
+    const lastMessageObj = userMessages[userMessages.length - 1] || boundedMessages[boundedMessages.length - 1] || {};
     const lastMessage = lastMessageObj.content || lastMessageObj.texto || "";
 
     await smartContext.addMessage("user", lastMessage);
@@ -339,8 +363,10 @@ export async function runEmbeddedInference({ modelPath, messages = [], options =
       systemPrompt: systemMsg?.content || undefined,
     });
 
-    const maxTokens = Number(options.max_tokens || options.num_predict) || 800;
-    const maxChars = Number(options.maxChars) || 1500;
+    const rawMaxTokens = Number(options.max_tokens || options.num_predict) || 800;
+    const maxTokens = Math.min(Math.max(1, Math.floor(rawMaxTokens)), 4096);
+    const rawMaxChars = Number(options.maxChars) || 1500;
+    const maxChars = Math.min(Math.max(0, Math.floor(rawMaxChars)), 24000);
     const promptOptions = {
       maxTokens,
       temperature: Number(options.temperature ?? 0.35),
@@ -477,8 +503,13 @@ export function registerAiHandlers() {
 
   // Embedded LLM (node-llama-cpp) com Rate Limiting e Streaming
   ipcMain.handle("ai:embeddedChat", async (event, payload) => {
-    // Rate limit por session (senderFrameId) ou IP se disponível
-    const key = event.senderFrameId || "default";
+    try {
+      assertTrustedIpcSender(event);
+    } catch (error) {
+      return createErrorResponse(error);
+    }
+    // Rate limit por frame/sender
+    const key = event?.frameId ?? event?.sender?.id ?? "default";
     const rateLimit = rateLimiter.tryConsume(key);
     if (!rateLimit.allowed) {
       electronLog.warn(`[AI RATE LIMIT] Bloqueado: ${key}, retry after ${rateLimit.retryAfterMs}ms`);
@@ -501,8 +532,9 @@ export function registerAiHandlers() {
     return runEmbeddedInference(payload || {});
   });
 
-  ipcMain.handle("ai:getHardwareInfo", async () => {
+  ipcMain.handle("ai:getHardwareInfo", async (event) => {
     try {
+      assertTrustedIpcSender(event);
       if (!cachedHardware) {
         cachedHardware = await detectHardware();
       }
@@ -512,7 +544,12 @@ export function registerAiHandlers() {
     }
   });
 
-  ipcMain.handle("ai:getContextStats", async () => {
+  ipcMain.handle("ai:getContextStats", async (event) => {
+    try {
+      assertTrustedIpcSender(event);
+    } catch (error) {
+      return createErrorResponse(error);
+    }
     if (!smartContext) return createSuccessResponse({ activeTokens: 0, maxTokens: 4096 });
     return createSuccessResponse({
       activeTokens: smartContext.getTotalActiveTokens(),

@@ -8,6 +8,11 @@ import { registerAiHandlers } from './ipc/aiHandlers.js';
 import { registerAudioHandlers } from './ipc/audioHandlers.js';
 import { registerVaultHandlers } from './ipc/vaultHandlers.js';
 import { registerDiagnosticsHandlers, recordMainError } from './ipc/diagnosticsHandlers.js';
+import { registerSecretsHandlers } from './ipc/secretsHandlers.js';
+import {
+  isAllowedNavigationUrl,
+  isAllowedExternalUrl,
+} from './ipc/utils/ipcSecurity.js';
 
 setElectronErrorSink((payload) => {
   recordMainError(payload);
@@ -48,40 +53,38 @@ const isDev = process.env.NODE_ENV === 'development';
 let mainWindow = null;
 
 const DEV_PORT = process.env.VITE_PORT || 5174;
-const ALLOWED_ORIGINS = [
-  'file://',
-  `http://localhost:${DEV_PORT}`,
-  `http://127.0.0.1:${DEV_PORT}`,
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-];
-
-function isAllowedOrigin(origin) {
-  return ALLOWED_ORIGINS.some(allowed => origin.startsWith(allowed));
-}
+const DIST_INDEX_PATH = path.resolve(__dirname, '../dist/index.html');
 
 app.whenReady().then(() => {
   electronLog.info('====================================');
   electronLog.info('NEXOMENTE MAIN PROCESS STARTING...');
   electronLog.info('====================================');
 
-  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-    const responseHeaders = { ...details.responseHeaders };
-    const requestOrigin = details.requestHeaders?.Origin || details.requestHeaders?.origin;
-    const origin = Array.isArray(requestOrigin) ? requestOrigin[0] : requestOrigin;
-    const allowedOrigin = origin && isAllowedOrigin(origin) ? origin : 'file://';
+  const appUrlFilters = {
+    urls: [
+      'file://*',
+      `http://localhost:${DEV_PORT}/*`,
+      `http://127.0.0.1:${DEV_PORT}/*`,
+      'http://localhost:5173/*',
+      'http://127.0.0.1:5173/*',
+    ],
+  };
 
-    if (responseHeaders['Access-Control-Allow-Origin']) delete responseHeaders['Access-Control-Allow-Origin'];
-    if (responseHeaders['access-control-allow-origin']) delete responseHeaders['access-control-allow-origin'];
+  session.defaultSession.webRequest.onHeadersReceived(appUrlFilters, (details, callback) => {
+    const responseHeaders = { ...details.responseHeaders };
+
+    const scriptSrc = isDev
+      ? "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:"
+      : "script-src 'self' 'wasm-unsafe-eval' blob:";
 
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:",
+      scriptSrc,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      `connect-src 'self' https: http://localhost:1234 http://localhost:11434 http://localhost:${DEV_PORT} ws://localhost:${DEV_PORT} http://localhost:5173 ws://localhost:5173 data: blob:`,
-      "worker-src 'self' blob: data:",
+      `connect-src 'self' https: http://localhost:1234 http://localhost:11434 http://localhost:${DEV_PORT} http://127.0.0.1:${DEV_PORT} ws://localhost:${DEV_PORT} ws://127.0.0.1:${DEV_PORT} http://localhost:5173 ws://localhost:5173 data: blob:`,
+      "worker-src 'self' blob:",
       "media-src 'self' blob: data: mediastream:",
       "object-src 'none'",
       "base-uri 'none'",
@@ -92,10 +95,6 @@ app.whenReady().then(() => {
     callback({
       responseHeaders: {
         ...responseHeaders,
-        'Access-Control-Allow-Origin': [allowedOrigin],
-        'Access-Control-Allow-Headers': ['Content-Type', 'Authorization'],
-        'Access-Control-Allow-Methods': ['GET', 'POST', 'OPTIONS'],
-        'Access-Control-Allow-Credentials': ['true'],
         'Content-Security-Policy': [csp],
         'X-Content-Type-Options': ['nosniff'],
         'X-Frame-Options': ['DENY'],
@@ -142,16 +141,18 @@ function createWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) {
+    if (isAllowedExternalUrl(url)) {
       shell.openExternal(url).catch(() => {});
     }
     return { action: 'deny' };
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const isAllowedNav = isDev
-      ? url.startsWith(`http://localhost:${DEV_PORT}`) || url.startsWith(`http://127.0.0.1:${DEV_PORT}`)
-      : url.startsWith('file://');
+    const isAllowedNav = isAllowedNavigationUrl(url, {
+      isDev,
+      devPort: DEV_PORT,
+      distIndexPath: DIST_INDEX_PATH,
+    });
     if (!isAllowedNav) {
       event.preventDefault();
     }
@@ -196,6 +197,7 @@ async function bootstrap() {
     registerAiHandlers();
     registerAudioHandlers();
     registerVaultHandlers();
+    registerSecretsHandlers();
     createWindow();
   } catch (error) {
     electronLog.error('[BOOTSTRAP] Falha critica na inicializacao:', error);

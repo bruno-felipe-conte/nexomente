@@ -67,3 +67,22 @@
 2. **Fase D (`/build`):** executar `npm audit fix --omit=dev --legacy-peer-deps`, validar `npm audit --omit=dev` por severidade, adicionar gate SCA em `.github/workflows/ci.yml` e registrar em `CHANGELOG.md`.
 3. **Fase C (`/check`):** executar em série `npm audit --omit=dev`, `npm run mapa:check`, `npx eslint app/src/ electron/ --max-warnings 0`, `node --check` no Electron, `9` suítes Vitest críticas, `npx vite build` e auditoria visual ao vivo no navegador (`http://localhost:5174/`).
 4. **Fase A (`/act`):** atualizar `docs/05-buracos.md` (`BUR-25` resolvido + eventual `BUR-26`), `docs/discovery.md`, `docs/04-registro-pdca.md`, criar `docs/retro/etapa-16.md`, commitar localmente e criar tag `e16-fechada` (parando antes de `git push`).
+
+---
+
+# Plano de Implementação — Etapa E17 (Hardening de Segurança P1 + P2)
+
+## Tabela das 5 Fronteiras (E17)
+- **Leitura:** `secrets:get` lê blobs cifrados em `<userData>/secrets.json` (via `electron.safeStorage`); `isAllowedOrigin`, `isAllowedNavigationUrl` e `assertTrustedIpcSender` validam origens por igualdade exata via `new URL()` antes de qualquer operação privilegiada.
+- **Tempo:** Rate limiter em `aiHandlers.js` indexado por `event.frameId`; middleware dev `vite.config.js` aborta leitura de stream assim que o body excede `256 KB`; `audioHandlers.js` mantém timeout de `6s` + teto de memória no `audioCache`.
+- **Estado:** Escrita atômica (`.tmp` + `renameSync`) em `secrets.json` e `config.json`; `secureStorage.js` falha fechado (sem fallback plaintext) quando `!crypto.subtle` no Web e migra chaves legadas do `localStorage` para `electron.safeStorage` no Desktop; `CopilotMessageContent` e `useNotaEditor` sanitizam HTML antes de entrar no DOM/TipTap.
+- **Módulo:** Fronteiras isoladas em `electron/ipc/utils/ipcSecurity.js`, `electron/ipc/secretsStorage.js`, `electron/ipc/secretsHandlers.js`, `electron/main.js`, `electron/preload.js`, handlers IPC, `app/src/lib/storage/secureStorage.js`, `app/src/lib/ai/httpProvider.js`, `app/src/components/ai/CopilotMessageContent.jsx`, `app/src/components/editor/EditorToolbar.jsx`, `app/src/hooks/useNotaEditor.js`, `app/src/components/common/ImporterModal.jsx`, `app/src/main.jsx`, `index.html`, `vite.config.js`, `.github/dependabot.yml` e `.github/workflows/ci.yml`.
+- **Ciclo:** Nenhuma migration destrutiva de banco; rollback simples via `git revert` para `e16-fechada` / `v1.1.1`; segredos no Desktop migram de forma aditiva do `localStorage` para `secrets.json` na primeira hidratação.
+
+## Tarefas Atômicas
+1. **Fase P:** criar `ADR-0013` e atualizar `docs/discovery.md`, `docs/goal.md`, `docs/plan.md`, `docs/threat-model.md`, `docs/05-buracos.md` (`BUR-27`/`BUR-28` para `E18`) e `docs/04-registro-pdca.md`.
+2. **Fatia D1 (Electron Main, Preload, IPC & `safeStorage`):** `electron/ipc/utils/ipcSecurity.js`, `electron/ipc/secretsStorage.js`, `electron/ipc/secretsHandlers.js`, `electron/main.js`, `electron/preload.js`, `windowHandlers.js`, `vaultHandlers.js`, `aiHandlers.js`, `audioHandlers.js`, `diagnosticsHandlers.js`, `app/src/lib/storage/secureStorage.js`.
+3. **Fatia D2 (XSS, TipTap, CSP, HTTP Provider, Vite Dev & Sentry):** `CopilotMessageContent.jsx`, `EditorToolbar.jsx`, `useNotaEditor.js`, `ImporterModal.jsx`, `httpProvider.js`, `index.html`, `vite.config.js`, `app/src/main.jsx`.
+4. **Fatia D3 (DevSecOps, Mapa & Testes):** `.github/dependabot.yml`, `.github/workflows/ci.yml`, `docs/MAPA.md`, `docs/mapa.json`, `app/src/test/preloadContract.test.js` e `app/src/test/securityE17.test.js`.
+5. **Fase C (`/check`):** `mapa:check`, `eslint --max-warnings 0`, `node --check`, Vitest (`node` suites + `securityE17.test.js` + `preloadContract.test.js`), `vite build` e validação ao vivo no navegador (`0` erros de console/CSP).
+6. **Fase A (`/act`):** atualizar `docs/discovery.md`, `docs/04-registro-pdca.md`, `CHANGELOG.md`, criar `docs/retro/etapa-17.md`, commitar localmente e criar tag `e17-fechada` (parando antes de `git push`).

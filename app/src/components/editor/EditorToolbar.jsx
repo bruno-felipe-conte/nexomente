@@ -5,6 +5,7 @@ import {
   Undo, Redo, Link
 } from 'lucide-react';
 import { useTranslation } from '../../lib/i18n';
+import { isSafeLinkUrl } from '../../core/urlSecurity';
 
 function ToolbarButton({ onClick, active, disabled, title, children }) {
   return (
@@ -198,9 +199,17 @@ export default function EditorToolbar({ editor }) {
           const url = window.prompt(t('editor.toolbar.linkPrompt', 'Informe a URL do link:'), previousUrl);
           if (!url || !url.trim() || url.trim() === 'https://') return;
           const cleanUrl = url.trim();
+          if (!isSafeLinkUrl(cleanUrl)) return;
           const { empty } = editor.state.selection;
           if (empty) {
-            editor.chain().focus().insertContent(`<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a> `).run();
+            editor.chain().focus().insertContent([
+              {
+                type: 'text',
+                text: cleanUrl,
+                marks: [{ type: 'link', attrs: { href: cleanUrl, target: '_blank', rel: 'noopener noreferrer' } }],
+              },
+              { type: 'text', text: ' ' },
+            ]).run();
           } else {
             editor.chain().focus().extendMarkRange('link').setLink({ href: cleanUrl }).run();
           }

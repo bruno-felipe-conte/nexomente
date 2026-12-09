@@ -150,9 +150,12 @@
       "linha": 3,
       "implementacao": [
         "electron/main.js",
+        "electron/ipc/utils/ipcSecurity.js",
         "electron/ipc/aiHandlers.js",
         "electron/ipc/vaultHandlers.js",
         "electron/ipc/vaultStorage.js",
+        "electron/ipc/secretsHandlers.js",
+        "electron/ipc/secretsStorage.js",
         "electron/ipc/windowHandlers.js"
       ],
       "usado_por": [
@@ -546,6 +549,9 @@
     }
   ],
   "ipc_canais": [
+    { "canal": "secrets:get", "chama": "electron/preload.js", "trata": "electron/ipc/secretsHandlers.js", "retorno": "{ success: boolean, value: string }" },
+    { "canal": "secrets:set", "chama": "electron/preload.js", "trata": "electron/ipc/secretsHandlers.js", "retorno": "{ success: boolean, stored?: boolean }" },
+    { "canal": "secrets:delete", "chama": "electron/preload.js", "trata": "electron/ipc/secretsHandlers.js", "retorno": "{ success: boolean }" },
     { "canal": "diagnostics:list", "chama": "electron/preload.js", "trata": "electron/ipc/diagnosticsHandlers.js", "retorno": "{ success: boolean, entries: DiagnosticEntry[] }" },
     { "canal": "diagnostics:record", "chama": "electron/preload.js", "trata": "electron/ipc/diagnosticsHandlers.js", "retorno": "{ success: boolean, entry?: DiagnosticEntry }" },
     { "canal": "diagnostics:clear", "chama": "electron/preload.js", "trata": "electron/ipc/diagnosticsHandlers.js", "retorno": "{ success: boolean }" },

@@ -7,6 +7,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
+### 🔒 Segurança (`E17`, `ADR-0013`, `e17-fechada`)
+- **Proteção contra XSS no Copiloto & Editor TipTap (`SEC-01`, `SEC-09`):** `CopilotMessageContent.jsx` agora aplica `DOMPurify`, `trust: false`, `maxExpand: 100`, `maxSize: 10` e escape HTML no fallback de erro do KaTeX; `EditorToolbar.jsx`, `useNotaEditor.js` e `ImporterModal.jsx` impõem allowlist de protocolos (`http:`, `https:`, `mailto:`), sanitização na entrada (`setContent` e importação `.md`) e inserção estruturada ProseMirror sem interpolação de HTML cru.
+- **Isolamento Electron Main & Origem IPC (`SEC-02`, `SEC-07`):** criado `electron/ipc/utils/ipcSecurity.js` com validação exata de origens via `new URL()`, restrição de `will-navigate` em produção exatamente para `dist/index.html`, remoção de `Access-Control-Allow-Credentials: true` global de `onHeadersReceived`, verificação `assertTrustedIpcSender` nos `21` canais IPC, proteção contra escape por symlink via `fs.realpathSync()` em `aiHandlers.js`, limites rígidos de tokens/mensagens/TTS/cache e escrita atômica em `config.json`.
+- **Cofre Nativo de Segredos Desktop (`SEC-04`):** adicionados `electron/ipc/secretsStorage.js`, `electron/ipc/secretsHandlers.js` e canais `secrets:get/set/delete` respaldados por `electron.safeStorage` (DPAPI/Keychain/libsecret) com migração aditiva do `localStorage`; modo Web agora falha fechado sem gravar texto plano quando `crypto.subtle` não está disponível.
+- **CSP, Transporte HTTPS, Middleware Dev, CI/Dependabot & Sentry (`SEC-05`, `SEC-06`, `SEC-08`, `SEC-10`, `SEC-11`):** removidos `'unsafe-eval'`, `data:` em `script-src` e `http:`/`ws:` irrestritos em `index.html`; `httpProvider.js` exige `https:` para hosts remotos e compara `hostname` exato; `vite.config.js` valida `Origin`/`Host`/`Content-Type: application/json`, limita body a `256 KB` e omite `modelPath`; `.github/dependabot.yml` corrigido para `directory: "/"` + `github-actions`; `.github/workflows/ci.yml` com `permissions: { contents: read }` e Actions fixadas por SHA; `main.jsx` aplica `sendDefaultPii: false`, `beforeSend`/`beforeBreadcrumb` com `sanitizeDiagnosticData()` e replay apenas via opt-in.
+- **Relatórios da Auditoria Master:** adicionados os 6 documentos completos em `docs/auditoria-seguranca/`.
+
 ---
 
 ## [1.1.1] — 2026-12-09

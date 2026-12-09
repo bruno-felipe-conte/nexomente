@@ -42,31 +42,37 @@ async function getDeviceKey() {
   return cachedKey;
 }
 
+function hasNativeSecretsBridge() {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.electronAPI?.secretsGet === "function" &&
+    typeof window.electronAPI?.secretsSet === "function" &&
+    typeof window.electronAPI?.secretsDelete === "function"
+  );
+}
+
 export async function encryptSensitiveData(plainText) {
   if (typeof plainText !== "string") {
     plainText = JSON.stringify(plainText);
   }
-  try {
-    const key = await getDeviceKey();
-    if (!key) return plainText;
-
-    const iv = window.crypto.getRandomValues(new Uint8Array(12));
-    const encodedData = new TextEncoder().encode(plainText);
-
-    const ciphertext = await window.crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      key,
-      encodedData
-    );
-
-    const ivBase64 = btoa(String.fromCharCode(...iv));
-    const cipherBase64 = btoa(String.fromCharCode(...new Uint8Array(ciphertext)));
-
-    return `${ENCRYPTION_PREFIX}${ivBase64}:${cipherBase64}`;
-  } catch (e) {
-    log.warn("[SECURE STORAGE] Falha na encriptação, usando valor original:", e.message);
-    return plainText;
+  const key = await getDeviceKey();
+  if (!key) {
+    throw new Error("Web Crypto API indisponível para cifrar segredo com segurança.");
   }
+
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const encodedData = new TextEncoder().encode(plainText);
+
+  const ciphertext = await window.crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encodedData
+  );
+
+  const ivBase64 = btoa(String.fromCharCode(...iv));
+  const cipherBase64 = btoa(String.fromCharCode(...new Uint8Array(ciphertext)));
+
+  return `${ENCRYPTION_PREFIX}${ivBase64}:${cipherBase64}`;
 }
 
 export async function decryptSensitiveData(encryptedData) {
@@ -122,8 +128,11 @@ export const secureStorage = {
 const secretCache = new Map();
 
 export function getSecretSync(key) {
+  const cached = secretCache.get(key);
+  if (hasNativeSecretsBridge()) {
+    return cached?.plain || "";
+  }
   if (typeof localStorage === "undefined") {
-    const cached = secretCache.get(key);
     return cached?.plain || "";
   }
   const raw = localStorage.getItem(key);
@@ -137,7 +146,6 @@ export function getSecretSync(key) {
     setSecret(key, raw).catch(() => {});
     return raw;
   }
-  const cached = secretCache.get(key);
   if (cached && cached.raw === raw) {
     return cached.plain || "";
   }
@@ -145,6 +153,40 @@ export function getSecretSync(key) {
 }
 
 export async function hydrateSecret(key) {
+  // Desktop (Electron): usa cofre criptográfico do SO (safeStorage) e migra legado do localStorage
+  if (hasNativeSecretsBridge()) {
+    try {
+      const res = await window.electronAPI.secretsGet(key);
+      if (res?.success && res.value) {
+        secretCache.set(key, { raw: "__native__", plain: res.value });
+        if (typeof localStorage !== "undefined") localStorage.removeItem(key);
+        return res.value;
+      }
+      // Migração aditiva única de valor legado do localStorage para safeStorage
+      if (typeof localStorage !== "undefined") {
+        const legacyRaw = localStorage.getItem(key);
+        if (legacyRaw) {
+          const plain = legacyRaw.startsWith(ENCRYPTION_PREFIX)
+            ? await decryptSensitiveData(legacyRaw)
+            : legacyRaw;
+          if (typeof plain === "string" && plain.trim()) {
+            const setRes = await window.electronAPI.secretsSet(key, plain.trim());
+            if (setRes?.success) {
+              localStorage.removeItem(key);
+              secretCache.set(key, { raw: "__native__", plain: plain.trim() });
+              return plain.trim();
+            }
+          }
+        }
+      }
+      secretCache.delete(key);
+      return "";
+    } catch (e) {
+      log.warn("[SECURE STORAGE] Falha ao hidratar segredo via safeStorage:", e.message);
+      return "";
+    }
+  }
+
   if (typeof localStorage === "undefined") return "";
   const raw = localStorage.getItem(key);
   if (!raw) {
@@ -153,7 +195,11 @@ export async function hydrateSecret(key) {
   }
   if (!raw.startsWith(ENCRYPTION_PREFIX)) {
     secretCache.set(key, { raw, plain: raw });
-    await setSecret(key, raw);
+    try {
+      await setSecret(key, raw);
+    } catch {
+      // Mantém apenas em memória se Web Crypto estiver indisponível
+    }
     return raw;
   }
   const decrypted = await decryptSensitiveData(raw);
@@ -166,12 +212,24 @@ export async function setSecret(key, value) {
   const clean = typeof value === "string" ? value.trim() : "";
   if (!clean) {
     secretCache.delete(key);
+    if (hasNativeSecretsBridge()) {
+      await window.electronAPI.secretsDelete(key).catch(() => {});
+    }
     if (typeof localStorage !== "undefined") localStorage.removeItem(key);
     return "";
   }
+
+  if (hasNativeSecretsBridge()) {
+    const res = await window.electronAPI.secretsSet(key, clean);
+    if (!res?.success) {
+      throw new Error(res?.error || "Falha ao gravar segredo no cofre nativo (safeStorage).");
+    }
+    if (typeof localStorage !== "undefined") localStorage.removeItem(key);
+    secretCache.set(key, { raw: "__native__", plain: clean });
+    return "__native__";
+  }
+
   if (typeof localStorage !== "undefined") {
-    // Atualiza cache antes da escrita assíncrona para leitura síncrona imediata
-    secretCache.set(key, { raw: clean, plain: clean });
     const encrypted = await encryptSensitiveData(clean);
     localStorage.setItem(key, encrypted);
     secretCache.set(key, { raw: encrypted, plain: clean });

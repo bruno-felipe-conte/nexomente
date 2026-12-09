@@ -1,5 +1,6 @@
 import electronPkg from "electron";
 import { createDiagnosticsStorage } from "./diagnosticsStorage.js";
+import { assertTrustedIpcSender } from "./utils/ipcSecurity.js";
 
 const { ipcMain, app } = electronPkg || {};
 
@@ -40,8 +41,9 @@ export function recordMainError(payload) {
 export function registerDiagnosticsHandlers(getMainWindow) {
   windowGetter = typeof getMainWindow === "function" ? getMainWindow : () => null;
 
-  ipcMain.handle("diagnostics:list", async () => {
+  ipcMain.handle("diagnostics:list", async (event) => {
     try {
+      assertTrustedIpcSender(event);
       const entries = getStorage().list();
       return { success: true, entries };
     } catch (error) {
@@ -49,8 +51,9 @@ export function registerDiagnosticsHandlers(getMainWindow) {
     }
   });
 
-  ipcMain.handle("diagnostics:record", async (_event, entry) => {
+  ipcMain.handle("diagnostics:record", async (event, entry) => {
     try {
+      assertTrustedIpcSender(event);
       if (!entry || typeof entry !== "object") {
         return { success: false, error: "Registro diagnóstico inválido" };
       }
@@ -61,8 +64,9 @@ export function registerDiagnosticsHandlers(getMainWindow) {
     }
   });
 
-  ipcMain.handle("diagnostics:clear", async () => {
+  ipcMain.handle("diagnostics:clear", async (event) => {
     try {
+      assertTrustedIpcSender(event);
       return getStorage().clear();
     } catch (error) {
       return { success: false, error: error?.message || String(error) };

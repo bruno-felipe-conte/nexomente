@@ -3,22 +3,62 @@
  */
 import { getSecretSync } from '../storage/secureStorage.js';
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+/**
+ * Valida URL base de provedor HTTP (E17 / SEC-08):
+ * - Exige https: para qualquer host remoto (protege Bearer token e notas em trânsito).
+ * - Permite http: exclusivamente para loopback local (LM Studio / Ollama).
+ */
+export function validateBaseUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) {
+    return { valid: false, error: 'URL do provedor HTTP não informada.' };
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { valid: false, error: 'URL do provedor HTTP inválida.' };
+  }
+
+  const protocol = parsed.protocol.toLowerCase();
+  const hostname = parsed.hostname.toLowerCase();
+
+  if (protocol === 'https:') {
+    return { valid: true, parsed, hostname };
+  }
+  if (protocol === 'http:' && LOOPBACK_HOSTS.has(hostname)) {
+    return { valid: true, parsed, hostname };
+  }
+  return {
+    valid: false,
+    error: 'Conexões HTTP sem TLS são permitidas apenas em localhost/127.0.0.1. Use HTTPS para servidores remotos.',
+  };
+}
+
 export const httpProvider = {
   name: 'http',
   defaultBaseUrl: 'http://localhost:1234/v1',
+  validateBaseUrl,
 
   _normalizeBaseUrl(rawUrl) {
     let url = (rawUrl || this.getBaseUrl() || '').trim().replace(/\/+$/, '');
-    if (url.includes('generativelanguage.googleapis.com')) {
-      if (!url.includes('/openai')) {
-        if (url.endsWith('/v1beta')) {
-          url = `${url}/openai`;
-        } else if (url.endsWith('googleapis.com')) {
-          url = `${url}/v1beta/openai`;
-        } else {
-          url = `${url}/openai`;
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname.toLowerCase() === 'generativelanguage.googleapis.com') {
+        if (!parsed.pathname.includes('/openai')) {
+          if (url.endsWith('/v1beta')) {
+            url = `${url}/openai`;
+          } else if (parsed.pathname === '' || parsed.pathname === '/') {
+            url = `${url}/v1beta/openai`;
+          } else {
+            url = `${url}/openai`;
+          }
         }
       }
+    } catch {
+      // Será rejeitada por validateBaseUrl antes de qualquer fetch
     }
     return url;
   },
@@ -35,15 +75,20 @@ export const httpProvider = {
   _buildHeaders(customApiKey, baseUrl) {
     const headers = { 'Content-Type': 'application/json' };
     const apiKey = customApiKey !== undefined ? customApiKey : this.getApiKey();
-    const targetUrl = (baseUrl || this.getBaseUrl() || '').toLowerCase();
+    let hostname = '';
+    try {
+      hostname = new URL(baseUrl || this.getBaseUrl()).hostname.toLowerCase();
+    } catch {
+      // URL inválida mantém hostname vazio
+    }
 
     if (apiKey) {
       headers['Authorization'] = `Bearer ${apiKey}`;
-      if (targetUrl.includes('generativelanguage.googleapis.com')) {
+      if (hostname === 'generativelanguage.googleapis.com') {
         headers['x-goog-api-key'] = apiKey;
       }
     }
-    if (targetUrl.includes('openrouter')) {
+    if (hostname === 'openrouter.ai' || hostname.endsWith('.openrouter.ai')) {
       headers['HTTP-Referer'] = 'https://nexomente.app';
       headers['X-Title'] = 'NexoMente';
     }
@@ -53,6 +98,16 @@ export const httpProvider = {
   async checkStatus() {
     try {
       const baseUrl = this.getBaseUrl();
+      const check = validateBaseUrl(baseUrl);
+      if (!check.valid) {
+        return {
+          status: 'offline',
+          available: false,
+          provider: 'http',
+          error: check.error,
+          models: [],
+        };
+      }
       const headers = this._buildHeaders(undefined, baseUrl);
 
       const res = await fetch(`${baseUrl}/models`, {
@@ -95,6 +150,14 @@ export const httpProvider = {
 
   async chat(messages, options = {}) {
     const baseUrl = this.getBaseUrl();
+    const check = validateBaseUrl(baseUrl);
+    if (!check.valid) {
+      return {
+        success: false,
+        error: check.error,
+        isProviderError: true,
+      };
+    }
     const rawModel = options.model || localStorage.getItem('nexomente_ai_http_model') || 'local-model';
     const model = rawModel.replace(/^models\//, '');
     const headers = this._buildHeaders(options.apiKey, baseUrl);

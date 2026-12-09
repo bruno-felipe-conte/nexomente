@@ -61,4 +61,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Audio & Speech
   synthesizeSpeech: (payload) => ipcRenderer.invoke('audio:synthesizeSpeech', payload),
+
+  // Secrets (OS-backed safeStorage — E17 / SEC-04)
+  secretsGet: (key) => ipcRenderer.invoke('secrets:get', key),
+  secretsSet: (key, value) => ipcRenderer.invoke('secrets:set', key, value),
+  secretsDelete: (key) => ipcRenderer.invoke('secrets:delete', key),
 });

@@ -26,6 +26,15 @@
 | `E16.1` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16.1-fechada` (`fc784df`; relatório: `docs/retro/etapa-16.1-fluidez-60fps.md`) |
 | `E16` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16-fechada` (Hardening SCA `BUR-25`, `ADR-0012`, gate CI; relatório: `docs/retro/etapa-16.md`) |
 | `Release v1.1.1` | `/release` (Pós-Release) | 2026-12-09 | ✅ Publicada (`CI - passing`) | Tag remota `v1.1.1` (`08427d6`), tags `e16.1-fechada`/`e16-fechada`, GitHub Actions run `#48401322559` 100% verde (`docs/release-v1.1.1.md`) |
+| `E17` | P → D → C → A (`/auto-process`) | 2026-12-09 | ✅ Concluída | `e17-fechada` (10 achados da Auditoria Master fechados: `SEC-01`, `SEC-02`, `SEC-04..SEC-11`, `ADR-0013`; relatório: `docs/retro/etapa-17.md`) |
+
+## Evidências de Check — `E17` (`2026-12-09`, `/auto-process`)
+- `npm run mapa:check`: **exit code 0** — `92` arquivos e `21` canais IPC (`secrets:get/set/delete` adicionados) `100%` sincronizados.
+- `npx eslint app/src/ electron/ --max-warnings 0`: **exit code 0** — `0` erros e `0` warnings.
+- `node --check` em `electron/` (`15` arquivos incluindo `ipcSecurity.js`, `secretsStorage.js`, `secretsHandlers.js`): **15/15 OK**.
+- Vitest (`--environment node --no-isolate --maxWorkers=1`): **`securityE17.test.js` (8/8) + `preloadContract.test.js` (7/7) + `diagnosticsStorage`, `performanceAndFixesE16`, `i18nParity`, `srsParity`, `adversarialM1`, `adversarialM4` = `8/8` suítes / `66/66` testes verdes**.
+- `npx vite build`: **exit code 0** — chunk inicial `dist/assets/index-C770OFlp.js` = `339,12 kB` (`gzip: 110,27 kB`, meta `< 600 kB`); `dist/index.html` confirmado sem scripts inline e sem `'unsafe-eval'`.
+- Browser ao vivo (`http://localhost:5174/`, `1280×800`, `final_step_170.png`): `Dashboard`, `Notas`/TipTap, `Copiloto IA` (`GET /api/embedded/status` HTTP 200 sem `modelPath`), `Dojo` (`worker-src 'self' blob:`) e `Configurações → Avançado` validados com **0 erros de console, `pageerror`, CSP ou rede**.
 
 ## Evidências Pós-Release — `Release v1.1.1` (`2026-12-09`, `/release`)
 - `origin/master` em `08427d6` e tags remotas (`v1.1.1`, `e16-fechada`, `e16.1-fechada`) publicadas em `origin`.

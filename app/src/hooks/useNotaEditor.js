@@ -33,6 +33,9 @@ import DOMPurify from "dompurify";
 import * as aiProvider from "../lib/ai/aiProvider";
 import { useUIStore } from "../store/useUIStore";
 import { enqueueNote, onTagsUpdated } from "../lib/ai/tagQueueService.js";
+import { isSafeLinkUrl } from "../core/urlSecurity.js";
+
+export { isSafeLinkUrl };
 
 const ALLOWED_TAGS = [
   "p", "br", "strong", "em", "u", "s", "code", "pre", "blockquote",
@@ -48,9 +51,16 @@ const ALLOWED_ATTRS = [
 ];
 
 function sanitizeHtml(html) {
+  if (typeof DOMPurify?.sanitize !== "function") {
+    return String(html || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS,
     ALLOWED_ATTR: ALLOWED_ATTRS,
+    ALLOW_UNKNOWN_PROTOCOLS: false,
     KEEP_CONTENT: true,
     RETURN_DOM: false,
     RETURN_DOM_FRAGMENT: false,
@@ -86,7 +96,11 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
     extensions: [
       StarterKit.configure({ codeBlock: false, blockquote: false, taskList: false, taskItem: false }),
       Underline,
-      Link.configure({ openOnClick: false }),
+      Link.configure({
+        openOnClick: false,
+        protocols: ["http", "https", "mailto"],
+        validate: (href) => isSafeLinkUrl(href),
+      }),
       Placeholder.configure({ placeholder: "Comece a escrever... [[nota]] para linkar" }),
       CodeBlock,
       Blockquote,
@@ -160,17 +174,19 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
           clearTimeout(debounceTimerRef.current);
           debounceTimerRef.current = null;
         }
+        const safeContent = sanitizeHtml(notaSelecionada.conteudo || "");
         lastLoadedNoteIdRef.current = notaSelecionada.id;
-        lastLoadedContentRef.current = notaSelecionada.conteudo || "";
+        lastLoadedContentRef.current = safeContent;
         saveStatusRef.current = "saved";
-        editor.commands.setContent(notaSelecionada.conteudo || "");
+        editor.commands.setContent(safeContent);
       } else if (
         notaSelecionada.isExternalUpdate &&
         notaSelecionada.conteudo !== lastLoadedContentRef.current
       ) {
-        lastLoadedContentRef.current = notaSelecionada.conteudo || "";
+        const safeContent = sanitizeHtml(notaSelecionada.conteudo || "");
+        lastLoadedContentRef.current = safeContent;
         saveStatusRef.current = "saved";
-        editor.commands.setContent(notaSelecionada.conteudo || "");
+        editor.commands.setContent(safeContent);
       }
     } else if (!notaSelecionada) {
       if (debounceTimerRef.current) {
@@ -239,10 +255,20 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
       const res = await aiProvider.generate(prompt, { max_tokens: 256, temperature: 0.3 });
       const resumo = (res.success && (res.response || res.content)) ? (res.response || res.content).trim() : "";
       setResumoPreview(resumo);
-      const resumoEscapado = resumo.replace(/"/g, '&quot;');
-      editor.chain().focus().insertContentAt(0,
-        `<blockquote class="ai-resumo"><p>${resumoEscapado}</p></blockquote><p></p>`
-      ).run();
+      if (resumo) {
+        editor.chain().focus().insertContentAt(0, [
+          {
+            type: "blockquote",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: resumo }],
+              },
+            ],
+          },
+          { type: "paragraph" },
+        ]).run();
+      }
       salvarNota();
     } catch (e) {
       log.error("[AI RESUMO] Erro:", e);

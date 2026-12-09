@@ -6,14 +6,16 @@ import { recordBreadcrumb } from '../core/errorCenter';
  * Focado apenas em estados de UI (Navegação, Sidebar, Tema Vanilla-Reader, Modais).
  * Dados reais residem no useDBStore.
  */
-const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const urlParams = typeof window !== 'undefined' && window.location ? new URLSearchParams(window.location.search) : null;
 const initialUrlTab = urlParams?.get('tab');
 
 const getInitialTheme = () => {
-  if (typeof window === 'undefined') return 'vanilla';
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return 'vanilla';
   const saved = localStorage.getItem('nexomente_theme');
   const resolved = saved === 'roasted' ? 'roasted' : 'vanilla';
-  document.documentElement.setAttribute('data-theme', resolved);
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.setAttribute('data-theme', resolved);
+  }
   return resolved;
 };
 
@@ -21,8 +23,8 @@ export const useUIStore = create((set) => ({
   // Layout & Tema ("vanilla" = Papel & Café | "roasted" = Café Torrado / Luz de Velas)
   sidebarOpen: typeof window !== 'undefined' && window.innerWidth < 1024
     ? false
-    : localStorage.getItem('nexomente_sidebar_open') !== 'false',
-  sidebarPinned: typeof window !== 'undefined'
+    : (typeof localStorage === 'undefined' || localStorage.getItem('nexomente_sidebar_open') !== 'false'),
+  sidebarPinned: typeof window !== 'undefined' && typeof localStorage !== 'undefined'
     ? localStorage.getItem('nexomente_sidebar_pinned') === 'true'
     : false,
   loadingGlobal: false,
@@ -34,10 +36,10 @@ export const useUIStore = create((set) => ({
   advancedSettingsSection: null,
 
   // Onboarding
-  onboardingCompleted: Boolean(initialUrlTab) || localStorage.getItem('nexomente_onboarding_done') === 'true',
+  onboardingCompleted: Boolean(initialUrlTab) || (typeof localStorage !== 'undefined' && localStorage.getItem('nexomente_onboarding_done') === 'true'),
 
   // Identidade do Usuário
-  userName: localStorage.getItem('nexomente_user_name') || 'Visitante',
+  userName: (typeof localStorage !== 'undefined' && localStorage.getItem('nexomente_user_name')) || 'Visitante',
 
   // Ações pendentes de navegação cruzada
   pendingNoteAction: null,
