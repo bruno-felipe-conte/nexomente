@@ -7,9 +7,26 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
-### 🔒 Segurança (`E16`, `ADR-0012`)
-- **Hardening SCA de Dependências de Produção (`BUR-25`):** atualização não-breaking via `npm audit fix --omit=dev --legacy-peer-deps` (`@tiptap/core`, `dompurify`, `prosemirror-view`, `markdown-it`, `linkify-it`, `cross-spawn`, `ws`, `nanoid`, `node-llama-cpp`/`simple-git`, `tar@7.5.24`, `katex@0.16.47`), reduzindo vulnerabilidades em produção de `16` (`4` críticas, `7` altas) para `5` (`0` críticas, `1` high build-tooling em `tar`, `2` moderate, `2` low — registradas em `BUR-26`).
+---
+
+## [1.1.1] — 2026-12-09
+
+### ⚡ Performance, Fluidez 60 FPS & UI (`E16.1`, `e16.1-fechada`)
+- **Tokens CSS RGB & Design System Íntegro (`index.css`, `tailwind.config.js`):** adicionados os 20 canais `--nx-*-rgb` nos temas `vanilla` e `roasted` com suporte a modificadores de opacidade `rgb(var(--nx-*-rgb) / <alpha-value>)`, além do registro de `nx-primary-bg`, `nx-secondary-bg`, `nx-accent-bg`, `nx-success-bg`, `nx-error-bg`, `nx-warning-bg`, `nx-info-bg` e `shadow-xs` — corrigindo `269` classes de opacidade/badges antes descartadas no CSS compilado.
+- **Transições GPU & Menor Custo de Compositor:** removido `background-attachment: fixed` em `.nx-app-bg`, reduzido `backdrop-filter` de `.nx-glass`/`.nx-glass-strong` para `blur(8px)` e adicionadas animações GPU puras `.nx-page-enter` e `.nx-stagger-1/2/3` com suporte a `@media (prefers-reduced-motion: reduce)`.
+- **Grafo 60 FPS ("Atlas NexoMente"):** cache persistente de layout entre visitas (`persistedLayoutCache`), lookup `O(1)` (`nodeByIdMap`), cache de Convex Hulls (`clusterHullsCacheRef`), grade pontilhada em `CanvasPattern`, eliminação de gradientes ociosos por aresta e repintura imediata ao selecionar/filtrar nós em `CosmicGraphCanvas.jsx` e `Graph.jsx`.
+- **Troca de Abas & Editor sem Travamentos:** pré-carregamento lazy de páginas via `PAGE_LOADERS`/`prefetchPage` (idle + hover/focus na Sidebar), seletores granulares do Zustand (`App`, `Sidebar`, `Header`, `Dashboard`, `Settings`, `Graph`), memoização de queries SQLite WASM em `useNotes.js` e `useFlashcards.js`, e retirada de `DOMPurify`/`setNotaSelecionada` por tecla em `useNotaEditor.js` (executado no debounce de `600ms` e ao salvar).
+
+### 🐛 Corrigido (`E16.1`)
+- **Schema & Leitura de Flashcards (`wasmEngine.js`, `flashcardsRepo.js`):** migration 100% aditiva da coluna `updated_at` em `flashcards` e `FLASHCARD_SELECT` nominal em `getAll()`/`getParaRevisao()`, eliminando desalinhamento de colunas pós-`ALTER TABLE` e registrando `updated_at` em `revisar()`/`update()`.
+- **Reatividade do Dashboard & Guarda em Flashcards:** corrigida atualização de `sessoes` (`[SessoesEstudo, dbVersion]`) e `stats.paraRevisar` no `Dashboard.jsx`, além de guarda `null`-safe em `Flashcards.jsx`.
+
+### 🔒 Segurança (`E16`, `ADR-0012`, `e16-fechada`)
+- **Hardening SCA de Dependências de Produção (`BUR-25`):** atualização não-breaking via `npm audit fix --omit=dev --legacy-peer-deps` (`@tiptap/core@2.27.3`, `dompurify@3.5.1`, `prosemirror-view@1.44.2`, `markdown-it@14.3.3`, `linkify-it@5.0.2`, `cross-spawn@7.1.2`, `ws@8.23.1`, `node-llama-cpp@3.22.4` / `simple-git@4.2.1` / `@simple-git/argv-parser@3.1.1` / `nanoid@5.1.16`, `tar@7.5.24`, `katex@0.16.47`), reduzindo vulnerabilidades em produção de `16` (`4` críticas, `7` altas) para `5` (`0` críticas, `1` high build-tooling em `tar`, `2` moderate em `vosk-browser → uuid`, `2` low em `katex` — registradas em `BUR-26` com controles compensatórios).
 - **Gate SCA no CI:** adicionado step `SCA Audit (Prod Critical)` (`npm audit --omit=dev --audit-level=critical`) em `.github/workflows/ci.yml`.
+
+### 📦 Empacotamento & Release
+- **Script Windows NSIS Idempotente:** adicionado `scripts/build-release-win.ps1` com leitura dinâmica da versão em `package.json`, validação de ativos/espaço em disco e geração automática de `dist-electron/SHA256SUMS.txt`.
 
 ---
 

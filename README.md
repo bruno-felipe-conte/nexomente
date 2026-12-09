@@ -7,12 +7,12 @@
 <p><strong>Seu Segundo Cérebro Local-First — Notas, Flashcards FSRS, Grafo Cósmico, Dojo de Voz e IA Híbrida em um único ecossistema.</strong></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Vers%C3%A3o-v1.1.0-B85D3B?style=for-the-badge" alt="Versão v1.1.0" />
+  <img src="https://img.shields.io/badge/Vers%C3%A3o-v1.1.1-B85D3B?style=for-the-badge" alt="Versão v1.1.1" />
   <img src="https://img.shields.io/badge/Electron-41-1E293B?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 41" />
   <img src="https://img.shields.io/badge/React_18_+_Vite_8-4F46E5?style=for-the-badge&logo=vite&logoColor=white" alt="React 18 + Vite 8" />
   <img src="https://img.shields.io/badge/SQLite-Dual_Engine-5E7863?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite Dual Engine" />
   <img src="https://img.shields.io/badge/IA-Local_GGUF_%2B_Cloud-B88A2E?style=for-the-badge" alt="LLM Local GGUF + Cloud" />
-  <img src="https://img.shields.io/badge/Testes-504_Verdes-16A34A?style=for-the-badge&logo=vitest&logoColor=white" alt="504 Testes Verdes" />
+  <img src="https://img.shields.io/badge/Testes-507_Verdes-16A34A?style=for-the-badge&logo=vitest&logoColor=white" alt="507 Testes Verdes" />
   <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-334155?style=for-the-badge" alt="Licença MIT" />
 </p>
 
@@ -220,7 +220,7 @@ flowchart TD
 
 | Versão | Cobertura de Testes | Linter | Barramento Nativo | Fontes | Arquitetura |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`v1.1.0`** | **504 testes** *(55 suítes)* | **0 erros / 0 warnings ESLint** | **18 canais IPC** | **100% locais WOFF2** | **Offline-First** |
+| **`v1.1.1`** | **507 testes** *(56 suítes)* | **0 erros / 0 warnings ESLint** | **18 canais IPC** | **100% locais WOFF2** | **Offline-First** |
 
 </div>
 
@@ -231,7 +231,7 @@ flowchart TD
 | **Editor & Matemática** | `TipTap 2.2` (*StarterKit, Link, Highlight, TaskList, Underline, Placeholder*), `KaTeX`, `DOMPurify` |
 | **Desktop & IPC** | `Electron 41`, `electron-builder`, janela frameless customizada, 18 canais IPC tipados, sandbox: true e CSP endurecida |
 | **Persistência** | `sql.js` (SQLite WASM + IndexedDB) no browser · Vault SQLite atômico (`nexomente-vault.sqlite` + `.bak1..3`) via IPC no Electron + diagnóstico JSONL independente |
-| **IA, Grafo & Diagramas** | `node-llama-cpp 3.22.1` (GGUF local), Fetch SSE (OpenAI-compatível), `Cytoscape 3.28`, `Canvas 2D`, `Mermaid 12` |
+| **IA, Grafo & Diagramas** | `node-llama-cpp 3.22.4` (GGUF local), Fetch SSE (OpenAI-compatível), `Cytoscape 3.28`, `Canvas 2D`, `Mermaid 12` |
 | **Áudio & Voz** | `vosk-browser` (lazy-loaded STT offline), Web Audio API (DSP 16kHz), `msedge-tts` + Web Speech Fallback |
 | **Qualidade & CI** | `Vitest 4.1`, `Testing Library`, `MSW 2.13`, `ESLint 10`, `Husky` + `lint-staged`, `scripts/verificar-mapa.js` |
 

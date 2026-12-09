@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Gera o pacote Desktop Windows (NSIS ou diretorio portatil) do NexoMente v1.1.0
-  e calcula checksums SHA-256 dos artefatos produzidos em dist-electron/.
+  Gera o pacote Desktop Windows (NSIS ou diretorio portatil) do NexoMente
+  (lendo a versao atual de package.json) e calcula checksums SHA-256 dos artefatos em dist-electron/.
 
 .DESCRIPTION
   Script idempotente de empacotamento para execucao no Windows PowerShell
@@ -96,5 +96,6 @@ if ($sumLines.Count -gt 0) {
   Write-Host "`nAviso: nenhum arquivo raiz encontrado em dist-electron/ para SHA256SUMS.txt (verifique subdiretorios como win-unpacked/)." -ForegroundColor Yellow
 }
 
-Write-Host "`nProximo passo: anexe o instalador (.exe) e SHA256SUMS.txt na GitHub Release v1.1.0:" -ForegroundColor Cyan
-Write-Host 'https://github.com/bruno-felipe-conte/nexomente/releases/tag/v1.1.0' -ForegroundColor White
+$PkgVersion = (Get-Content (Join-Path $RepoRoot 'package.json') -Raw | ConvertFrom-Json).version
+Write-Host "`nProximo passo: anexe o instalador (.exe) e SHA256SUMS.txt na GitHub Release v${PkgVersion}:" -ForegroundColor Cyan
+Write-Host "https://github.com/bruno-felipe-conte/nexomente/releases/tag/v${PkgVersion}" -ForegroundColor White
