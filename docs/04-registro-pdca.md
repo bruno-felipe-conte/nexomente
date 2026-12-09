@@ -25,7 +25,12 @@
 | `Release v1.1.0` | `/release` (Pós-Release) | 2026-12-07 | ✅ Publicada (CI passing; script NSIS pronto) | Tag remota `v1.1.0` (`79dec10`), `CI - passing`, `scripts/build-release-win.ps1` e `docs/release-v1.1.0.md` |
 | `E16.1` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16.1-fechada` (`fc784df`; relatório: `docs/retro/etapa-16.1-fluidez-60fps.md`) |
 | `E16` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16-fechada` (Hardening SCA `BUR-25`, `ADR-0012`, gate CI; relatório: `docs/retro/etapa-16.md`) |
-| `Release v1.1.1` | `/release` | 2026-12-09 | 🔄 Publicando | Tag `v1.1.1` (E16.1 + E16; checklist: `docs/release-v1.1.1.md`) |
+| `Release v1.1.1` | `/release` (Pós-Release) | 2026-12-09 | ✅ Publicada (`CI - passing`) | Tag remota `v1.1.1` (`08427d6`), tags `e16.1-fechada`/`e16-fechada`, GitHub Actions run `#48401322559` 100% verde (`docs/release-v1.1.1.md`) |
+
+## Evidências Pós-Release — `Release v1.1.1` (`2026-12-09`, `/release`)
+- `origin/master` em `08427d6` e tags remotas (`v1.1.1`, `e16-fechada`, `e16.1-fechada`) publicadas em `origin`.
+- GitHub Actions CI ([`run #48401322559`](https://github.com/bruno-felipe-conte/nexomente/actions/runs/48401322559)): **`completed / success`** em todas as etapas (`Install dependencies`, `SCA Audit (Prod Critical)`, `Mapa Check`, `Lint`, `Test` completo com `jsdom` em Linux, `Build` e `Coverage report`).
+- Script `scripts/build-release-win.ps1` atualizado com verificação/auto-sincronização de bindings nativos `win32-x64-msvc` quando `node_modules/` tiver sido instalado previamente via WSL2 Linux.
 
 ## Evidências de Check — `E16` (`2026-12-08`, `/auto-process`)
 - `npm audit --omit=dev`: reduzido de `16` (`4` critical, `7` high, `3` moderate, `2` low) para `5` (`0` critical, `1` high build-tooling em `tar@7.5.24`, `2` moderate em `vosk-browser → uuid@9.0.0`, `2` low em `@tiptap/extension-mathematics → katex@0.16.47`, migrados para `BUR-26`).

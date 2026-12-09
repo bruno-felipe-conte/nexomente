@@ -61,6 +61,17 @@ if ($psDrive.Free -lt 10GB) {
   throw "Espaco livre insuficiente no drive ${driveLetter}: ($freeGb GB). Sao necessarios pelo menos 10 GB livres."
 }
 
+# 3.5. Garantir bindings nativos Windows (quando node_modules foi instalado via WSL2 Linux)
+$winRolldownBinding = Join-Path $RepoRoot 'node_modules\@rolldown\binding-win32-x64-msvc'
+if (-not (Test-Path $winRolldownBinding)) {
+  Write-Host 'Bindings nativos Windows (@rolldown/binding-win32-x64-msvc) ausentes em node_modules (instalacao anterior feita no WSL2 Linux).' -ForegroundColor Yellow
+  Write-Host 'Executando npm ci --legacy-peer-deps no Windows para restaurar dependencias nativas win32...' -ForegroundColor Yellow
+  & npm ci --legacy-peer-deps
+  if ($LASTEXITCODE -ne 0) {
+    throw "Falha ao executar 'npm ci --legacy-peer-deps' no Windows (exit code $LASTEXITCODE)."
+  }
+}
+
 # 4. Executar empacotamento
 $npmScript = if ($Mode -eq 'installer') { 'build:win' } else { 'build:desktop' }
 Write-Host "Executando: npm run $npmScript ..." -ForegroundColor Yellow

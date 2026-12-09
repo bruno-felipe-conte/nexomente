@@ -60,3 +60,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-release-win.ps1
   - Restaurar lockfile exato da versão escolhida com `npm ci --legacy-peer-deps`.
 - **Reversão de dados:** a coluna `updated_at` adicionada em `flashcards` é 100% aditiva e tolerada pela `v1.1.0`; backups `.bak1..3` do vault desktop permanecem intactos.
 - **Pós-incidente:** abrir `/act` para 5 porquês e registro em `docs/05-buracos.md`.
+
+---
+
+## 6. Evidências Pós-Release (`2026-12-09`)
+1. **Publicação em `origin`:** `master` avançado `79dec10..08427d6` com tags `e16.1-fechada`, `e16-fechada` e `v1.1.1` publicadas em `https://github.com/bruno-felipe-conte/nexomente.git`.
+2. **GitHub Actions CI (`run #48401322559`):** **`completed / success`** em todas as etapas (`Install dependencies`, `SCA Audit (Prod Critical)`, `Mapa Check`, `Lint`, `Test` completo com `jsdom` no runner Linux, `Build` e `Coverage report`) — URL: `https://github.com/bruno-felipe-conte/nexomente/actions/runs/48401322559`.
+3. **Empacotamento Windows NSIS (`build-release-win.ps1`):** identificado que, quando `node_modules/` foi instalado no WSL2 Linux, o PowerShell precisa sincronizar os bindings opcionais `win32-x64-msvc` (`@rolldown/binding-win32-x64-msvc`, `lightningcss-win32-x64-msvc`, `@node-llama-cpp/win-x64*`) via `npm ci --legacy-peer-deps` antes do `npm run build:win`; verificação automática adicionada ao script.
