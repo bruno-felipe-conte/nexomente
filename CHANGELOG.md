@@ -11,6 +11,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [1.1.2] — 2026-12-09
 
+### 🐛 Corrigido
+- **Grafo Clássico (Cytoscape) — `Cannot read properties of null (reading 'notify')`:** layouts/animações assíncronos continuavam rodando após `cy.destroy()` ao trocar de aba/motor/filtro. Novo `app/src/components/graph/cyLifecycle.js` (`safeDestroyCy`) interrompe o layout ativo e as animações antes de destruir e guarda os callbacks `layoutstop`, `dragfree`, `MutationObserver` e `ResizeObserver` com `cy.destroyed()`; teste de regressão `cytoscapeLifecycleE17.test.js`.
+
 ### 🔒 Segurança (`E17`, `ADR-0013`, `e17-fechada`)
 - **Proteção contra XSS no Copiloto & Editor TipTap (`SEC-01`, `SEC-09`):** `CopilotMessageContent.jsx` agora aplica `DOMPurify`, `trust: false`, `maxExpand: 100`, `maxSize: 10` e escape HTML no fallback de erro do KaTeX; `EditorToolbar.jsx`, `useNotaEditor.js` e `ImporterModal.jsx` impõem allowlist de protocolos (`http:`, `https:`, `mailto:`), sanitização na entrada (`setContent` e importação `.md`) e inserção estruturada ProseMirror sem interpolação de HTML cru.
 - **Isolamento Electron Main & Origem IPC (`SEC-02`, `SEC-07`):** criado `electron/ipc/utils/ipcSecurity.js` com validação exata de origens via `new URL()`, restrição de `will-navigate` em produção exatamente para `dist/index.html`, remoção de `Access-Control-Allow-Credentials: true` global de `onHeadersReceived`, verificação `assertTrustedIpcSender` nos `21` canais IPC, proteção contra escape por symlink via `fs.realpathSync()` em `aiHandlers.js`, limites rígidos de tokens/mensagens/TTS/cache e escrita atômica em `config.json`.

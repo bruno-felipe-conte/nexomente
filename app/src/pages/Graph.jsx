@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import CosmicGraphCanvas from '../components/graph/CosmicGraphCanvas';
+import { safeDestroyCy } from '../components/graph/cyLifecycle';
 
 // 1. Utilitário de leitura das variáveis de design tokens do tema
 const cssVar = (n, fallback = '') => {
@@ -168,11 +169,16 @@ export function applyDegrees(cy) {
 }
 
 // 5. Interações estilo Obsidian (hover focado, rótulos adaptativos por zoom, física no drag)
+/**
+ * Destrói uma instância Cytoscape com segurança (ver cyLifecycle.js).
+ */
+export { safeDestroyCy };
+
 export function wireGraphInteractions(cy) {
   if (!cy) return;
 
   const updateLabels = () => {
-    if (!cy) return;
+    if (!cy || (typeof cy.destroyed === 'function' && cy.destroyed())) return;
     cy.nodes().toggleClass('show-label', cy.zoom() > 1.25);
   };
 
@@ -196,6 +202,7 @@ export function wireGraphInteractions(cy) {
   updateLabels();
 
   cy.on('dragfree', 'node', () => {
+    if (typeof cy.destroyed === 'function' && cy.destroyed()) return;
     cy.layout(forceLayout(false, false)).run();
   });
 }
@@ -232,6 +239,7 @@ export default function Graph() {
 
   const containerRef = useRef(null);
   const cyRef = useRef(null);
+  const layoutRunRef = useRef(null);
   const cosmicRef = useRef(null);
   const [notaSelecionada, setNotaSelecionada] = useState(null);
   const [layout, setLayout] = useState('cose');
@@ -253,7 +261,8 @@ export default function Graph() {
     setViewEngine(newEngine);
     localStorage.setItem('nexomente_graph_view_engine', newEngine);
     if (newEngine === 'cosmic' && cyRef.current) {
-      cyRef.current.destroy();
+      safeDestroyCy(cyRef.current, layoutRunRef.current);
+      layoutRunRef.current = null;
       cyRef.current = null;
     }
   };
@@ -431,7 +440,8 @@ export default function Graph() {
   useEffect(() => {
     if (viewEngine !== 'cytoscape') {
       if (cyRef.current) {
-        cyRef.current.destroy();
+        safeDestroyCy(cyRef.current, layoutRunRef.current);
+        layoutRunRef.current = null;
         cyRef.current = null;
       }
       return;
@@ -440,7 +450,8 @@ export default function Graph() {
     if (!containerRef.current || notas.length === 0) return;
 
     if (cyRef.current) {
-      cyRef.current.destroy();
+      safeDestroyCy(cyRef.current, layoutRunRef.current);
+      layoutRunRef.current = null;
     }
 
     const cy = cytoscape({
@@ -456,15 +467,16 @@ export default function Graph() {
 
     // Ordem de montagem estrita
     applyDegrees(cy);
-    if (layout === 'cose') {
-      cy.layout(forceLayout(true, true)).run();
-    } else {
-      cy.layout({ name: layout, animate: true, animationDuration: 500, fit: true, padding: 48 }).run();
-    }
+    const activeLayout = layout === 'cose'
+      ? cy.layout(forceLayout(true, true))
+      : cy.layout({ name: layout, animate: true, animationDuration: 500, fit: true, padding: 48 });
+    layoutRunRef.current = activeLayout;
+    activeLayout.run();
     wireGraphInteractions(cy);
 
     // Garante que, ao terminar o layout físico, todos os clusters fiquem perfeitamente centralizados
     cy.on('layoutstop', () => {
+      if (typeof cy.destroyed === 'function' && cy.destroyed()) return;
       cy.animate({
         fit: { padding: 48 },
         duration: 300,
@@ -473,6 +485,7 @@ export default function Graph() {
 
     // Observer para atualizar cores do grafo quando alternar entre Vanilla e Roasted
     const themeObserver = new MutationObserver(() => {
+      if (typeof cy.destroyed === 'function' && cy.destroyed()) return;
       cy.style(graphStyle());
     });
     themeObserver.observe(document.documentElement, {
@@ -482,9 +495,10 @@ export default function Graph() {
 
     // ResizeObserver: Garante que os clusters permaneçam centralizados caso a tela ou painel mude de tamanho
     const resizeObserver = new ResizeObserver(() => {
-      if (cyRef.current) {
-        cyRef.current.resize();
-        cyRef.current.fit(undefined, 48);
+      const current = cyRef.current;
+      if (current && !(typeof current.destroyed === 'function' && current.destroyed())) {
+        current.resize();
+        current.fit(undefined, 48);
       }
     });
 
@@ -521,7 +535,8 @@ export default function Graph() {
       themeObserver.disconnect();
       resizeObserver.disconnect();
       if (cyRef.current) {
-        cyRef.current.destroy();
+        safeDestroyCy(cyRef.current, layoutRunRef.current);
+        layoutRunRef.current = null;
         cyRef.current = null;
       }
     };
