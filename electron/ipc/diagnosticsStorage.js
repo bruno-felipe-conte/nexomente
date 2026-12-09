@@ -164,7 +164,7 @@ export function createDiagnosticsStorage({
       componentStack: rawEntry?.componentStack || "",
       breadcrumbs: Array.isArray(rawEntry?.breadcrumbs) ? rawEntry.breadcrumbs : [],
       environment: rawEntry?.environment || {
-        appVersion: "1.1.1",
+        appVersion: "1.1.2",
         runtime: "electron",
         platform: process.platform,
       },

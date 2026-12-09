@@ -27,6 +27,7 @@
 | `E16` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16-fechada` (Hardening SCA `BUR-25`, `ADR-0012`, gate CI; relatório: `docs/retro/etapa-16.md`) |
 | `Release v1.1.1` | `/release` (Pós-Release) | 2026-12-09 | ✅ Publicada (`CI - passing`) | Tag remota `v1.1.1` (`08427d6`), tags `e16.1-fechada`/`e16-fechada`, GitHub Actions run `#48401322559` 100% verde (`docs/release-v1.1.1.md`) |
 | `E17` | P → D → C → A (`/auto-process`) | 2026-12-09 | ✅ Concluída | `e17-fechada` (10 achados da Auditoria Master fechados: `SEC-01`, `SEC-02`, `SEC-04..SEC-11`, `ADR-0013`; relatório: `docs/retro/etapa-17.md`) |
+| `Release v1.1.2` | `/release` (Pré-voo local pronto) | 2026-12-09 | ⏳ Aguardando `git push` no PowerShell | Tag local `v1.1.2` (`E17` hardening de segurança; checklist: `docs/release-v1.1.2.md`) |
 
 ## Evidências de Check — `E17` (`2026-12-09`, `/auto-process`)
 - `npm run mapa:check`: **exit code 0** — `92` arquivos e `21` canais IPC (`secrets:get/set/delete` adicionados) `100%` sincronizados.
