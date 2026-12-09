@@ -7,6 +7,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
+### 🔒 Segurança (`E16`, `ADR-0012`)
+- **Hardening SCA de Dependências de Produção (`BUR-25`):** atualização não-breaking via `npm audit fix --omit=dev --legacy-peer-deps` (`@tiptap/core`, `dompurify`, `prosemirror-view`, `markdown-it`, `linkify-it`, `cross-spawn`, `ws`, `nanoid`, `node-llama-cpp`/`simple-git`, `tar@7.5.24`, `katex@0.16.47`), reduzindo vulnerabilidades em produção de `16` (`4` críticas, `7` altas) para `5` (`0` críticas, `1` high build-tooling em `tar`, `2` moderate, `2` low — registradas em `BUR-26`).
+- **Gate SCA no CI:** adicionado step `SCA Audit (Prod Critical)` (`npm audit --omit=dev --audit-level=critical`) em `.github/workflows/ci.yml`.
+
 ---
 
 ## [1.1.0] — 2026-12-07

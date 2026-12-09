@@ -38,3 +38,15 @@
 | **Vazamento de chaves de API, tokens Bearer ou caminhos/PII em logs exportados** | Information Disclosure | Alto | `errorSanitizer.js` e `diagnosticsStorage.js` aplicam redação determinística (`sk-*`, `AIza*`, `gsk_*`, `Bearer`, `apiKey/token/secret/password`, `/home/*`, `/Users/*`, `C:\Users\*`) antes de persistir e antes de exportar JSON/Markdown; conteúdo de notas e cards nunca é serializado. |
 | **DoS por tempestade/loop de erros ou estouro de cota/disco** | Denial of Service | Médio | Cooldown de deduplicação (`15s` por `fingerprint`), guarda anti-recursão entre `log.error` e `errorCenter`, teto estrito de `500` registros / `30 dias`, truncamento de `message`/`stack`, fallback de cota no `localStorage` e rotação `errors.bak.jsonl` acima de `2 MB`. |
 | **Exposição de canais IPC arbitrários fora da allowlist no `preload.js`** | Elevation of Privilege | Alto | `on(channel, cb)` mantém allowlist estrita `ai:stream:*`; diagnóstico expõe apenas API fechada (`diagnosticsList`, `diagnosticsRecord`, `diagnosticsClear`, `onDiagnosticError`) com validação de schema e sanitização no Main. |
+
+---
+
+# Threat Model — Etapa E16: Cadeia de Suprimentos (SCA) & Dependências de Produção
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **XSS / Bypass de sanitização em renderização rica (`dompurify`, `prosemirror-view`, `@tiptap/core`)** | Tampering / Elevation of Privilege | Alto | Atualizar `dompurify` (`3.4.17 → 3.5.1+`), `prosemirror-view` (`1.41.8 → 1.44.2+`) e `@tiptap/core` (`2.27.2 → 2.27.3+`); manter `MermaidViewer.jsx` com `securityLevel: 'strict'` + `DOMPurify` (`USE_PROFILES: { svg: true }`) e `sandbox: true` + CSP no Electron. |
+| **Command Injection / Parsing inseguro em subprocessos locais (`cross-spawn`, `@simple-git/argv-parser` via `node-llama-cpp`)** | Elevation of Privilege / Tampering | Crítico | Atualizar `cross-spawn` (`7.0.6 → 7.1.2+`) e `node-llama-cpp` (`3.22.1 → 3.22.4+`, puxando `simple-git@4.2.1` e `@simple-git/argv-parser@3.1.1+`), mantendo confinamento de caminhos em `resolveEmbeddedModelPath`. |
+| **DoS algorítmico ou de memória em parsing/rede (`markdown-it`, `linkify-it`, `ws`, `nanoid`)** | Denial of Service | Alto | Atualizar `markdown-it` (`14.1.1 → 14.3.3+`), `linkify-it` (`5.0.0 → 5.0.2+`), `ws` (`8.22.0 → 8.23.1+`) e `nanoid` (`5.1.9 → 5.1.16+`). |
+| **Extração maliciosa em tooling de build (`tar`)** | Tampering / DoS | Crítico | Atualizar `tar` (`7.5.13 → 7.5.24+`); escopo restrito a build-time (`cmake-js`/`electron-builder`), nunca exposto a arquivos não confiáveis em runtime do app. |
+| **Riscos residuais sem patch não-breaking upstream (`vosk-browser → uuid@9.0.0`, `katex@0.16.x`)** | Tampering / Information Disclosure | Moderado / Alto | Manter `katex` atualizado na linha `0.16.47+` (sem `trust: true` para comandos perigosos) até futura migração coordenada do TipTap v3; em `vosk-browser`, `uuid` é usado sem entradas `v3/v5/v6` com buffer externo; monitorar em `BUR-26` e validar via gate SCA no CI. |

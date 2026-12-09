@@ -23,6 +23,18 @@
 | `E14` | P → D → C → A | 2026-12-05 | ✅ Concluída | `e14-fechada` (relatório: `docs/retro/etapa-14.md`) |
 | `E15` | P → D → C → A | 2026-12-06 | ✅ Concluída | `e15-fechada` (relatório: `docs/retro/etapa-15.md`) |
 | `Release v1.1.0` | `/release` (Pós-Release) | 2026-12-07 | ✅ Publicada (CI passing; script NSIS pronto) | Tag remota `v1.1.0` (`79dec10`), `CI - passing`, `scripts/build-release-win.ps1` e `docs/release-v1.1.0.md` |
+| `E16.1` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16.1-fechada` (`fc784df`; relatório: `docs/retro/etapa-16.1-fluidez-60fps.md`) |
+| `E16` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16-fechada` (Hardening SCA `BUR-25`, `ADR-0012`, gate CI; relatório: `docs/retro/etapa-16.md`) |
+
+## Evidências de Check — `E16` (`2026-12-08`, `/auto-process`)
+- `npm audit --omit=dev`: reduzido de `16` (`4` critical, `7` high, `3` moderate, `2` low) para `5` (`0` critical, `1` high build-tooling em `tar@7.5.24`, `2` moderate em `vosk-browser → uuid@9.0.0`, `2` low em `@tiptap/extension-mathematics → katex@0.16.47`, migrados para `BUR-26`).
+- Gate CI (`npm audit --omit=dev --audit-level=critical` em `.github/workflows/ci.yml`): **exit code 0**.
+- `npm run mapa:check`: **exit code 0** — `89` arquivos e `18` canais IPC `100%` sincronizados.
+- `npx eslint app/src/ electron/ --max-warnings 0`: **exit code 0** — `0` erros e `0` warnings.
+- `node --check` (`electron/main.js`, `electron/preload.js`, `electron/logger.js`, `electron/ipc/*.js`): **10/10 OK**.
+- Vitest (`--environment node --no-isolate --maxWorkers=1`): **14/14 arquivos / 117/117 testes verdes** (`preloadContract`, `diagnosticsStorage`, `performanceAndFixesE16`, `adversarialM1`, `adversarialM2`, `adversarialM4`, `i18nParity`, `srsParity`, `parser`, `audioDecoder`, `speechFormatter`, `philosophySeed`, `localFonts`, `errorMessages`) + smoke Node dos módulos atualizados (`katex@0.16.47`, `markdown-it@14.3.3`, `linkify-it@5.0.2`). *(Nota de ambiente: suítes `jsdom` atingem `START_TIMEOUT` de `60s` do Vitest sobre DrvFs 9p em `/mnt/c` no WSL2; cobertura DOM/TipTap/Copiloto/Dojo validada ao vivo em Chromium e executada integralmente no runner Linux do GitHub Actions.)*
+- `npx vite build`: **exit code 0** — chunk inicial `dist/assets/index-BzsfiGcm.js` = `337,08 kB` (`gzip: 109,68 kB`, meta `< 600 kB`).
+- Browser ao vivo (`http://localhost:5174/`, `1280×800`, `final_step_153.png`): `Dashboard`, `Notas` (editor TipTap/ProseMirror), `Copiloto IA` (drawer) e `Dojo` (`Poemas`/Vosk) validados com **0 erros de console, `pageerror`, CSP ou rede**.
 
 ## Evidências Pós-Release — `Release v1.1.0` (`2026-12-07T22:01:32-03:00`, `/auto-process`)
 - `origin/master` em `79dec10` e tags remotas (`v1.1.0`, `e8-fechada..e15-fechada`, `pre-e13-limpeza`) confirmadas em `origin`.

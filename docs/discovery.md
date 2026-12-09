@@ -59,3 +59,20 @@
 | **RF-E14-06** | Toast amigável com deduplicação (`15s`) + ação `"Ver detalhes"` e `ErrorBoundary` com cópia/abertura do diagnóstico | `E14` | `diagnosticsSettings.test.jsx` + `errorCenter.test.js` | ✅ Concluído |
 | **RNF-E14-01** | Redação automática de API keys/tokens/senhas e caminhos pessoais; zero conteúdo privado de notas/cards nos logs exportados | `E14` | `errorCenter.test.js` + `diagnosticsStorage.test.js` | ✅ Concluído |
 | **RNF-E14-02** | Paridade i18n (`pt-BR`, `en-US`, `es-ES`), `mapa:check` 100%, ESLint 0 erros, `vite build` verde e verificação ao vivo (`1280×800` e `862×746`) | `E14` | `i18nParity.test.js`, `mapa:check`, `eslint`, `vite build`, browser | ✅ Concluído |
+
+---
+
+# Discovery da Etapa E16 — Hardening SCA & Segurança da Cadeia de Suprimentos (`BUR-25`)
+
+## Decisões Aprovadas (`/auto-process` com opções ⭐ recomendadas)
+- **E16-D1 (`⭐A`):** Aplicar exclusivamente correções SCA não-breaking nas dependências de produção via `npm audit fix --omit=dev --legacy-peer-deps`, preservando `@tiptap/extension-mathematics@3.22.4` + `katex@0.16.x` e evitando `--force` (`katex@0.19.1` seria breaking).
+- **E16-D2 (`⭐A`):** Adicionar gate automatizado de auditoria SCA no CI (`.github/workflows/ci.yml`) após `npm ci --legacy-peer-deps` para impedir regressão de vulnerabilidades críticas/altas resolvidas em produção.
+- **E16-D3 (`⭐A`):** Documentar formalmente em `docs/05-buracos.md` (`BUR-26`) quaisquer vulnerabilidades residuais sem patch não-breaking upstream (como `vosk-browser → uuid` e/ou tooling transitivo), mantendo controles compensatórios no código.
+
+## Requisitos & Matriz de Rastreabilidade (E16)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E16-01** | Reduzir vulnerabilidades SCA de produção (`BUR-25`) via patches não-breaking em `package-lock.json` mantendo compatibilidade com TipTap/KaTeX/Mermaid/Vosk/`node-llama-cpp` | `E16` | `npm audit --omit=dev` (`16 → 5`, `0` críticas) + smoke Node (`katex`/`markdown-it`/`linkify-it`) + browser ao vivo | ✅ Concluído |
+| **RF-E16-02** | Configurar gate SCA em `.github/workflows/ci.yml` (`--omit=dev`) coerente com os patches disponíveis sem falsos bloqueios breaking | `E16` | `.github/workflows/ci.yml` + `npm audit --omit=dev --audit-level=critical` (`exit code 0`) | ✅ Concluído |
+| **RF-E16-03** | Registrar riscos residuais sem correção não-breaking upstream e seus controles compensatórios (ex.: `DOMPurify`, `Mermaid strict`, `KaTeX trust: false`, `vosk-browser`) | `E16` | `docs/threat-model.md`, `docs/adr/0012-hardening-sca-dependencias-e16.md`, `docs/05-buracos.md` (`BUR-25`/`BUR-26`) | ✅ Concluído |
+| **RNF-E16-01** | Zero regressões pós-upgrade: `mapa:check`, `eslint --max-warnings 0`, `node --check`, suítes Vitest críticas, `vite build` (`index < 600 kB`) e validação visual ao vivo sem erros de console/CSP | `E16` | `mapa:check` (89/18), `eslint` (0/0), `node --check` (10/10), `14/14` suítes Vitest (`117/117`), `vite build` (`337,08 kB`), browser ao vivo (`0` erros) | ✅ Concluído |

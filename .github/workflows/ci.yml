@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: SCA Audit (Prod Critical)
+        run: npm audit --omit=dev --audit-level=critical
+
       - name: Mapa Check
         run: npm run mapa:check
 

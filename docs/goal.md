@@ -26,3 +26,13 @@
 2. **Persistência Resiliente Independente do SQLite (`RF-E14-04`):** Ring-buffer de até `500` registros / `30 dias` funcional no Web (`localStorage` com proteção de cota) e no Desktop (`errors.jsonl` + rotação `.bak.jsonl`), sobrevivendo inclusive a falhas de abertura do banco principal.
 3. **Investigação & Exportação em 1 Clique (`RF-E14-05`, `RF-E14-06`):** Seção dedicada em `Configurações → Avançado` com filtros, busca, exportação JSON (`schemaVersion: 1.0.0`), exportação Markdown (`.md`), cópia imediata, badge discreto de erros e toasts deduplicados (cooldown `15s`).
 4. **Privacidade & Qualidade (`RNF-E14-01`, `RNF-E14-02`):** 100% de redação de chaves/tokens/caminhos de usuário testada, paridade nos 3 idiomas, `mapa:check` 100%, `eslint --quiet` 0 erros, `vite build` verde, Vitest verde e validação visual ao vivo em `1280×800` e `862×746`.
+
+---
+
+# Meta da Etapa E16 (PDCA) — Hardening SCA & Cadeia de Suprimentos (`BUR-25`)
+
+## Metas Mensuráveis
+1. **Redução Efetiva de Vulnerabilidades (`RF-E16-01`):** Eliminar 100% das vulnerabilidades corrigíveis sem breaking change em `npm audit --omit=dev` (atualizando `@tiptap/core`, `dompurify`, `prosemirror-view`, `markdown-it`, `linkify-it`, `cross-spawn`, `ws`, `nanoid`, `node-llama-cpp`/`simple-git`, `tar`, `katex@0.16.x`), reduzindo de `16` (`4` críticas, `7` altas, `3` moderadas, `2` baixas) ao mínimo residual sem patch upstream.
+2. **Gate Contínuo no CI (`RF-E16-02`):** `.github/workflows/ci.yml` executa auditoria SCA automatizada (`npm audit --omit=dev`) alinhada ao nível sem falsos positivos breaking.
+3. **Rastreabilidade de Riscos Residuais (`RF-E16-03`):** `ADR-0012`, `docs/threat-model.md` (STRIDE) e `docs/05-buracos.md` documentam 100% dos riscos residuais upstream e controles compensatórios.
+4. **Zero Regressão Funcional & Visual (`RNF-E16-01`):** `npm run mapa:check` 100%, `eslint --max-warnings 0` 0 erros/warnings, `node --check` em `electron/`, `9/9` suítes críticas Vitest verdes, `vite build` com chunk `index < 600 kB` e validação ao vivo em `http://localhost:5174/` (Dashboard, Notas, Copiloto, Dojo) com `0` erros de console/CSP.
