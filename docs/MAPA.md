@@ -271,8 +271,8 @@
 
 ### NÓ: Grafo de Conhecimento - Visualizador Duplo (Cósmico 2D Canvas & Cytoscape Clássico)
 - **Arquivo**: `app/src/pages/Graph.jsx:210`
-- **Fluxo**: Alternador de visualização na barra superior `[ 🌌 Cósmico | 🕸️ Clássico ]` persistido em `localStorage('nexomente_graph_view_engine')` (padrão Cósmico) → sob motor cósmico ativa `CosmicGraphCanvas.jsx` e destrói Cytoscape; sob clássico inicializa Cytoscape em `containerRef` → ambos os motores compartilham a extração memoizada de nós e arestas de notas, tags e `[[wikilinks]]` → clique em um nó seleciona a nota → clique em "Abrir no Editor" dispara `setPendingNoteAction({ noteId })` e `setActiveTab('notes')` → redireciona diretamente para a edição da nota.
-- **Usa**: `CosmicGraphCanvas.jsx`, `clusterGeometry.js`, Cytoscape.js, `hook: useNotes`, `ui-store`
+- **Fluxo**: Alternador de visualização na barra superior `[ 🌌 Cósmico | 🕸️ Clássico ]` persistido em `localStorage('nexomente_graph_view_engine')` (padrão Cósmico) → sob motor cósmico ativa `CosmicGraphCanvas.jsx` e destrói Cytoscape com segurança via `safeDestroyCy` (`cyLifecycle.js`); sob clássico inicializa Cytoscape em `containerRef` → ambos os motores compartilham a extração memoizada de nós e arestas de notas, tags e `[[wikilinks]]` → clique em um nó seleciona a nota → clique em "Abrir no Editor" dispara `setPendingNoteAction({ noteId })` e `setActiveTab('notes')` → redireciona diretamente para a edição da nota.
+- **Usa**: `CosmicGraphCanvas.jsx`, `clusterGeometry.js`, `cyLifecycle.js`, Cytoscape.js, `hook: useNotes`, `ui-store`
 - **Afeta**: Navegação relacional entre notas interligadas e renderização estelar 2D de alta fidelidade com 0% de CPU ociosa.
 
 ### NÓ: Fila Inteligente de Auto-Tagging de Notas (Offline vs. Online)
@@ -298,6 +298,12 @@
 - **Fluxo**: Loop de renderização 2D Canvas nativo orientado a dirty-flag (0% CPU ocioso) com suporte a DPR/Retina e zoom centrado no cursor → nós socráticos destacados com halo âmbar e estrela radiante dourada (`#f59e0b`) → agrupamento estelar por matéria/tag via envoltória convexa (`computeClusterHull`) e matizes HSL estáveis por djb2 (`getClusterHue`) → rótulos com transição suave (zoom-gated labels: galáxias quando k < 1.0, notas individuais quando k >= 0.75).
 - **Usa**: HTML5 2D Canvas, `clusterGeometry.js`
 - **Afeta**: Desempenho e estética visual do Grafo de Conhecimento.
+
+### NÓ: Ciclo de Vida Seguro do Cytoscape (`cyLifecycle`)
+- **Arquivo**: `app/src/components/graph/cyLifecycle.js:11`
+- **Fluxo**: `safeDestroyCy(cy, activeLayout)` interrompe o layout assíncrono ativo (`activeLayout.stop()`), cancela animações pendentes (`cy.stop(true, false)`), remove listeners (`cy.removeAllListeners()`) e chama `cy.destroy()` de forma idempotente (verificando `isCyDestroyed(cy)`), evitando `Cannot read properties of null (reading 'notify')` em frames residuais após troca de aba/motor/filtro.
+- **Usa**: API da instância Cytoscape (`destroyed`, `stop`, `removeAllListeners`, `destroy`)
+- **Afeta**: `Graph.jsx` (motor Clássico), estabilidade de desmontagem do Grafo; coberto por `cytoscapeLifecycleE17.test.js`.
 
 ### NÓ: Cabeçalho - Omnibar de Busca Global (`Ctrl+K`)
 - **Arquivo**: `app/src/components/layout/Header.jsx:115`
@@ -378,6 +384,7 @@
 | **`useNotes.js`** *(CRUD de Notas e Tags)* | `Notas.jsx`, `NotaLista.jsx`, `CategoriaSelector.jsx`, `BibliotecaPanel.jsx`, `useNotaEditor.js`, `Graph.jsx`, `Statistics.jsx`, `Dashboard.jsx`, `Header.jsx`, teste `useNotes.test.js`, `smoke.test.jsx`. |
 | **`useFlashcards.js`** / **`ankiSrsEngine.js`** / **`hooks/sm2.js`** *(Algoritmo Anki SRS — `calculateNextReview` delega ao motor canônico)* | `Flashcards.jsx`, `FlashcardViewer.jsx`, `useGerador.js`, `Statistics.jsx`, `Header.jsx`, `electron/ipc/db/flashcardsHandlers.js`, testes `resilienceEdgeCases.test.js`, `sm2.test.js`, `srsParity.test.js`. |
 | **`CosmicGraphCanvas.jsx` / `clusterGeometry.js`** *(Grafo Cósmico LearnHarness)* | `Graph.jsx`, teste `socraticDLC.test.js`. |
+| **`cyLifecycle.js`** *(Destruição segura do Cytoscape — `safeDestroyCy` / `isCyDestroyed`)* | `Graph.jsx`, teste `cytoscapeLifecycleE17.test.js`. |
 | **`tagQueueService.js` / `tagsQueueRepo.js`** *(Fila de Auto-Tagging Offline/Online)* | `useNotes.js`, `useNotaEditor.js`, `wasmEngine.js`, `useDBStore.js`, teste `tagQueue.test.js`. |
 | **`MermaidViewer.jsx`** *(Diagramas Mermaid Socráticos)* | `CopilotMessageContent.jsx`, `socraticPrompts.js`, teste `mermaidViewer.test.jsx`. |
 | **`electron/preload.js`** / **Handlers IPC** | `electron/main.js`, `electron/ipc/dbHandlers.js`, `electron/ipc/aiHandlers.js` (`AsyncMutex`), `electron/ipc/vaultHandlers.js`, `electron/ipc/vaultStorage.js`, `electron/ipc/windowHandlers.js`, `Header.jsx`, `embeddedService.js`, `DatabaseAdapter.js`, `wasmEngine.js`, `DataBackupSettings.jsx`, testes `resilienceEdgeCases.test.js`, `preloadContract.test.js`, `vaultPersistence.test.js`. |

@@ -27,7 +27,14 @@
 | `E16` | P → D → C → A | 2026-12-08 | ✅ Concluída | `e16-fechada` (Hardening SCA `BUR-25`, `ADR-0012`, gate CI; relatório: `docs/retro/etapa-16.md`) |
 | `Release v1.1.1` | `/release` (Pós-Release) | 2026-12-09 | ✅ Publicada (`CI - passing`) | Tag remota `v1.1.1` (`08427d6`), tags `e16.1-fechada`/`e16-fechada`, GitHub Actions run `#48401322559` 100% verde (`docs/release-v1.1.1.md`) |
 | `E17` | P → D → C → A (`/auto-process`) | 2026-12-09 | ✅ Concluída | `e17-fechada` (10 achados da Auditoria Master fechados: `SEC-01`, `SEC-02`, `SEC-04..SEC-11`, `ADR-0013`; relatório: `docs/retro/etapa-17.md`) |
-| `Release v1.1.2` | `/release` (Pré-voo local pronto) | 2026-12-09 | ⏳ Aguardando `git push` no PowerShell | Tag local `v1.1.2` (`E17` hardening de segurança; checklist: `docs/release-v1.1.2.md`) |
+| `E17.1` | P → D → C → A (`/auto-process`) | 2026-12-12 | ✅ Concluída | `bd9a1e3` + sincronização do Mapa (`cyLifecycle.js`, teste `cytoscapeLifecycleE17.test.js`), incorporado à tag local `v1.1.2` |
+| `Release v1.1.2` | `/release` (Pré-voo local pronto) | 2026-12-12 | ⏳ Aguardando `git push` no PowerShell | Tag local `v1.1.2` (`E17` hardening + hotfix `E17.1` Cytoscape + Mapa sincronizado; checklist: `docs/release-v1.1.2.md`) |
+
+## Evidências de Check — `E17.1` (`2026-12-12`, `/auto-process` retomado de `326f444a`)
+- **Retomada do Modo Autônomo (`/auto-process`):** 2026-12-12T20:32:26-03:00 — fechamento do Mapa de Conexões e evidências após o commit `bd9a1e3`.
+- `node scripts/verificar-mapa.js`: **exit code 0** — **`93` arquivos e `21` canais IPC** (`cyLifecycle.js` registrado em `docs/MAPA.md` e `docs/mapa.json`) `100%` sincronizados.
+- `npx eslint app/src/ electron/ --max-warnings 0` (WSL2): **exit code 0** — `0` erros e `0` warnings.
+- Vitest (`--environment node --no-isolate --maxWorkers=1`, WSL2): **`3/3` suítes / `18/18` testes verdes** (`preloadContract.test.js` 7/7, `securityE17.test.js` 8/8, `cytoscapeLifecycleE17.test.js` 3/3).
 
 ## Evidências de Check — `E17` (`2026-12-09`, `/auto-process`)
 - `npm run mapa:check`: **exit code 0** — `92` arquivos e `21` canais IPC (`secrets:get/set/delete` adicionados) `100%` sincronizados.

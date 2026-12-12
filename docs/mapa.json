@@ -407,7 +407,7 @@
       "arquivo": "app/src/pages/Graph.jsx",
       "linha": 210,
       "fluxo": "Alternador de motor Cósmico (LearnHarness 2D Canvas) vs Clássico (Cytoscape) -> Grafo monta nós e arestas compartilhadas -> clique no nó foca câmera -> clique em Abrir no Editor -> setPendingNoteAction({ noteId }) -> setActiveTab('notes')",
-      "usa": ["db-store", "ui-store", "cosmic-graph-canvas"],
+      "usa": ["db-store", "ui-store", "cosmic-graph-canvas", "cy-lifecycle"],
       "afeta": ["Notas"]
     },
     {
@@ -427,6 +427,15 @@
       "fluxo": "Cálculo determinístico de matizes HSL por hash djb2 e polígonos de envoltória convexa para nuvens estelares de agrupamento",
       "usa": [],
       "afeta": ["CosmicGraphCanvas"]
+    },
+    {
+      "id": "cy-lifecycle",
+      "nome": "Ciclo de Vida Seguro do Cytoscape (safeDestroyCy / isCyDestroyed)",
+      "arquivo": "app/src/components/graph/cyLifecycle.js",
+      "linha": 11,
+      "fluxo": "Interrompe layout assíncrono ativo e animações pendentes (activeLayout.stop, cy.stop, cy.removeAllListeners) antes de cy.destroy() de forma idempotente, evitando erro 'reading notify' em frames residuais",
+      "usa": [],
+      "afeta": ["Graph"]
     },
     {
       "id": "header-omnibar-search",
