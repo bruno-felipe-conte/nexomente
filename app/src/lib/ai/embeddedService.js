@@ -84,10 +84,16 @@ export async function chat(messages, options = {}) {
       }
       res = await window.electronAPI.embeddedChat(payload);
     } else {
+      const timeoutMs = options.timeout || 90000;
+      const signal =
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(timeoutMs)
+          : undefined;
       const httpRes = await fetch("/api/embedded/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal,
       });
 
       if (shouldStream && httpRes.body && httpRes.headers.get("content-type")?.includes("text/event-stream")) {

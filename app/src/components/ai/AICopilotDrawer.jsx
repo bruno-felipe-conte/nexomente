@@ -930,8 +930,13 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
   // Persistência automática das threads em localStorage (E19)
   useEffect(() => {
     const hasUserTurn = messages.some((m) => m.role === 'user');
-    const isStreamingNow = messages.some((m) => m.isStreaming);
-    if (!hasUserTurn || isStreamingNow) return;
+    if (!hasUserTurn) return;
+
+    // Salva turnos já consolidados (inclui imediatamente a pergunta do usuário mesmo durante streaming)
+    const persistableMessages = messages.filter(
+      (m) => !(m.role === 'assistant' && m.isStreaming && !String(m.text || '').trim())
+    );
+    if (persistableMessages.length === 0) return;
 
     const originNote =
       attachedNotes[0] ||
@@ -946,7 +951,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
       sourceNoteTitle: existing?.sourceNoteTitle || originNote?.titulo || '',
       createdAt: existing?.createdAt,
       updatedAt: new Date().toISOString(),
-      messages,
+      messages: persistableMessages,
     });
     saveThreads(upsertThread(existingList, updated));
   }, [messages, activeThreadId, copilotMode, attachedNotes, pendingNoteAction, notas]);
