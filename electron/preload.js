@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   vaultLoad: () => ipcRenderer.invoke('vault:load'),
   vaultSave: (bytes) => ipcRenderer.invoke('vault:save', bytes),
   vaultPurge: () => ipcRenderer.invoke('vault:purge'),
+  vaultLoadWasm: () => ipcRenderer.invoke('vault:loadWasm'),
 
   // App
   getPath: (name) => ipcRenderer.invoke('app:getPath', name),

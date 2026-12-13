@@ -310,6 +310,13 @@ export async function ensureEmbeddedEngineReady(requestedModelPath) {
 
 export function warmupEmbeddedModel(requestedModelPath) {
   if (!warmupPromise) {
+    const resolved = resolveEmbeddedModelPath(requestedModelPath);
+    if (!resolved?.modelPath) {
+      electronLog.info(
+        "[AI ENGINE] Nenhum modelo GGUF local encontrado — warmup em background ignorado (configure em Configurações → Avançado → IA)."
+      );
+      return Promise.resolve(null);
+    }
     warmupPromise = ensureEmbeddedEngineReady(requestedModelPath).catch((err) => {
       electronLog.warn("[AI ENGINE] Warmup em background falhou:", err.message);
       warmupPromise = null;

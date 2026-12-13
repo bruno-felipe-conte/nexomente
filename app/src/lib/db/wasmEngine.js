@@ -25,6 +25,22 @@ export const dbPromise = new Promise((resolve, reject) => {
   initResolve = resolve;
   initReject = reject;
 });
+// Evita ERR_UNHANDLED_REJECTION duplicado quando consumidores usam apenas initDB()
+dbPromise.catch(() => {});
+
+/**
+ * Resolve URL relativa segura para arquivos WASM (compativel com http://, https:// e file:// no Electron).
+ */
+export function resolveSqlWasmUrl(file) {
+  if (typeof window === 'undefined' || !window.location?.href) {
+    return `./${file}`;
+  }
+  try {
+    return new URL(`./${file}`, window.location.href).href;
+  } catch {
+    return `./${file}`;
+  }
+}
 
 export async function initDB() {
   if (dbInstance) return dbInstance;
@@ -55,9 +71,26 @@ export async function initDB() {
     if (!initSql) throw new Error("Falha ao carregar motor SQL. Verifique o index.html.");
 
     const isNode = typeof process !== 'undefined' && Boolean(process.versions?.node);
-    const SQL = await initSql(isNode ? {} : {
-      locateFile: (file) => (typeof window !== 'undefined' ? `/${file}` : `https://unpkg.com/sql.js@1.12.0/dist/${file}`)
-    });
+    let sqlConfig = {};
+    if (!isNode) {
+      let wasmBinary = null;
+      if (typeof window !== 'undefined' && typeof window.electronAPI?.vaultLoadWasm === 'function') {
+        try {
+          const wasmRes = await window.electronAPI.vaultLoadWasm();
+          if (wasmRes?.success && wasmRes.bytes) {
+            wasmBinary = wasmRes.bytes instanceof Uint8Array
+              ? wasmRes.bytes
+              : new Uint8Array(wasmRes.bytes);
+          }
+        } catch (wasmErr) {
+          log.warn('[wasmEngine] Falha ao carregar sql-wasm via IPC, tentando fallback URL:', wasmErr);
+        }
+      }
+      sqlConfig = wasmBinary
+        ? { wasmBinary }
+        : { locateFile: (file) => resolveSqlWasmUrl(file) };
+    }
+    const SQL = await initSql(sqlConfig);
 
     // [E11] Precedência Desktop: vault (arquivo real) → IndexedDB → localStorage
     const desktopVaultAvailable = isDesktopVaultAvailable();

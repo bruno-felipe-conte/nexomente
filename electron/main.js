@@ -83,7 +83,7 @@ app.whenReady().then(() => {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      `connect-src 'self' https: http://localhost:1234 http://localhost:11434 http://localhost:${DEV_PORT} http://127.0.0.1:${DEV_PORT} ws://localhost:${DEV_PORT} ws://127.0.0.1:${DEV_PORT} http://localhost:5173 ws://localhost:5173 data: blob:`,
+      `connect-src 'self' https: http://localhost:1234 http://127.0.0.1:1234 http://localhost:11434 http://127.0.0.1:11434 http://localhost:${DEV_PORT} http://127.0.0.1:${DEV_PORT} ws://localhost:${DEV_PORT} ws://127.0.0.1:${DEV_PORT} http://localhost:5173 ws://localhost:5173 data: blob:`,
       "worker-src 'self' blob:",
       "media-src 'self' blob: data: mediastream:",
       "object-src 'none'",

@@ -359,6 +359,7 @@
 | `vault:load` | `electron/preload.js:66` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:16` | `{ success: boolean, bytes: Uint8Array \| null, size: number, source: string \| null }` |
 | `vault:save` | `electron/preload.js:67` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:34` | `{ success: boolean, size: number }` |
 | `vault:purge` | `electron/preload.js:68` *(Ponte vault)* | `electron/ipc/vaultHandlers.js:42` | `{ success: boolean, directory: string \| null, moved: string[] }` |
+| `vault:loadWasm` | `electron/preload.js:29` *(WASM SQLite)* | `electron/ipc/vaultHandlers.js:58` | `{ success: boolean, bytes?: Uint8Array, error?: string }` |
 | `audio:synthesizeSpeech` | `electron/preload.js:68` *(Interface nativa)* | `electron/ipc/audioHandlers.js:28` | `{ success: boolean, audioBase64?: string, error?: string }` |
 | `window:minimize` | `Header.jsx:292` | `electron/ipc/windowHandlers.js:7` | `void` (janela minimizada) |
 | `window:maximize` | `Header.jsx:293` | `electron/ipc/windowHandlers.js:11` | `void` (toggle maximizado) |
