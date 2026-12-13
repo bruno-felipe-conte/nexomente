@@ -31,6 +31,14 @@
 | `Release v1.1.2` | `/release` (Publicada) | 2026-12-12 | ✅ Publicada (`CI - passing`) | Tag remota `v1.1.2` (`614eedb`), tag `e17-fechada`, GitHub Actions run `#49041898864` e Dependabot verde (`docs/release-v1.1.2.md`) |
 | `E18` | `/auto-process` (`P → D → C → A`) | 2026-12-13 | ✅ Concluída | `e18-fechada` — Upgrade `electron@45.7.0` / `vite@8.4.2` / `electron-builder@26.18.1`, gate SCA no CI, Electron Fuses (`afterPack-fuses.js`), backup cifrado opt-in (`backupCrypto.js`, AES-256-GCM + PBKDF2) e `execFileSync` em `hardwareDetector.js` (`BUR-27`, `BUR-28`, `ADR-0014`). `/check`: `mapa:check` 100%, `eslint` 0/0, `node --check` 17/17, Vitest (`securityE18` 4/4 + regressão 29/29), `vite build` (`323K`), browser ao vivo 0 erros |
 | `E19` | `/auto-process` (`P → D → C → A`) | 2026-12-13 | ✅ Concluída | `e19-fechada` — Copiloto IA: threads persistentes (`copilotThreads.js`), exportar conversa como nota, `[[WikiLinks]]` clicáveis, `@nota`, compactação de contexto (`6` turnos + resumo), inserção no cursor TipTap e backup (`ADR-0015`). `/check`: `mapa:check` 100% (`94` arquivos), `eslint` 0/0, Vitest (`5` suítes / `25` testes), `vite build` (`331.84 kB`), browser ao vivo 0 erros |
+| `E20` | `/auto-process` (`P → D → C → A`) | 2026-12-13 | ✅ Concluída | `e20-fechada` — Instalador NSIS leve `< 2 GB`: removido `.gguf` (`3,4 GB`) de `build.extraResources` (`package.json`, `ADR-0016`), ajustado `scripts/build-release-win.ps1` (sem `.gguf` obrigatório, `4 GB` livres, filtro `$PkgVersion` e validação `10 MB < Setup < 2 GB`) e criado `packagingContract.test.js`. `/check`: `mapa:check` (`94`/`21`), `eslint` 0/0, Vitest (`2/2` suítes / `10/10` testes) |
+
+## Evidências de Check — `E20` (2026-12-13)
+- Validação `package.json`: `version: 1.2.0`, `extraResources: [{"from":"assets/models","to":"models","filter":["**/*"]}]` (`exit code 0`).
+- `npm run mapa:check`: `exit code 0` — `94` arquivos e `21` canais IPC `100%` sincronizados.
+- `./node_modules/.bin/eslint app/src/test/packagingContract.test.js --max-warnings 0` e `./node_modules/.bin/eslint app/src/ electron/ --max-warnings 0`: `exit code 0` (`ESLINT_OK`, `0` erros e `0` warnings).
+- `CI=true ./node_modules/.bin/vitest run app/src/test/packagingContract.test.js app/src/test/preloadContract.test.js --environment node --no-isolate --maxWorkers=1`: `exit code 0` — `2 passed (2)` / `10 passed (10)` em `54.17s`.
+- Relatório completo: `docs/retro/etapa-20.md`.
 
 ## Evidências de Check — `E17.1` (`2026-12-12`, `/auto-process` retomado de `326f444a`)
 - **Retomada do Modo Autônomo (`/auto-process`):** 2026-12-12T20:32:26-03:00 — fechamento do Mapa de Conexões e evidências após o commit `bd9a1e3`.

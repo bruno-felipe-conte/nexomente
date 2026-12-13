@@ -42,23 +42,22 @@ Write-Host "Node.js: $(node -v) | npm: $(npm -v)"
 # 2. Validar ativos obrigatorios de build
 $requiredFiles = @(
   (Join-Path $RepoRoot 'package.json'),
-  (Join-Path $RepoRoot 'build\icon.png'),
-  (Join-Path $RepoRoot 'electron\models\gemma-4-E2B-it-GGUF\gemma-4-E2B-it-Q4_K_M.gguf')
+  (Join-Path $RepoRoot 'build\icon.png')
 )
 foreach ($req in $requiredFiles) {
   if (-not (Test-Path $req)) {
     throw "Arquivo obrigatorio nao encontrado para empacotamento: $req"
   }
 }
-Write-Host 'Ativos obrigatorios validados (icon.png e modelo GGUF local presentes).' -ForegroundColor Green
+Write-Host 'Ativos obrigatorios validados (package.json e build\icon.png presentes; modelo GGUF local e opcional/configuravel em runtime).' -ForegroundColor Green
 
-# 3. Validar espaco livre minimo (10 GB) no drive atual
+# 3. Validar espaco livre minimo (4 GB) no drive atual
 $driveLetter = (Get-Location).Drive.Name
 $psDrive = Get-PSDrive -Name $driveLetter
 $freeGb = [math]::Round($psDrive.Free / 1GB, 2)
 Write-Host "Espaco livre no drive ${driveLetter}: $freeGb GB"
-if ($psDrive.Free -lt 10GB) {
-  throw "Espaco livre insuficiente no drive ${driveLetter}: ($freeGb GB). Sao necessarios pelo menos 10 GB livres."
+if ($psDrive.Free -lt 4GB) {
+  throw "Espaco livre insuficiente no drive ${driveLetter}: ($freeGb GB). Sao necessarios pelo menos 4 GB livres."
 }
 
 # 3.5. Garantir bindings nativos Windows (quando node_modules foi instalado via WSL2 Linux)
@@ -80,19 +79,37 @@ if ($LASTEXITCODE -ne 0) {
   throw "Falha ao executar 'npm run $npmScript' (exit code $LASTEXITCODE)."
 }
 
-# 5. Inventariar artefatos e gerar SHA256SUMS.txt
+# 5. Validar instalador, inventariar artefatos da versao atual e gerar SHA256SUMS.txt
 $distElectron = Join-Path $RepoRoot 'dist-electron'
 if (-not (Test-Path $distElectron)) {
   throw "Diretorio dist-electron nao foi gerado em $distElectron."
 }
 
+$PkgVersion = (Get-Content (Join-Path $RepoRoot 'package.json') -Raw | ConvertFrom-Json).version
+
+if ($Mode -eq 'installer') {
+  $setupName = "NexoMente Setup ${PkgVersion}.exe"
+  $setupPath = Join-Path $distElectron $setupName
+  if (-not (Test-Path $setupPath)) {
+    throw "Instalador esperado nao encontrado: $setupPath"
+  }
+  $setupLength = (Get-Item $setupPath).Length
+  if ($setupLength -le 10MB -or $setupLength -ge 2GB) {
+    $setupMb = [math]::Round($setupLength / 1MB, 2)
+    throw "Tamanho invalido para $setupName (${setupMb} MB): esperado entre 10 MB e 2 GB (limite NSIS 32-bit / GitHub Releases)."
+  }
+}
+
 $artifacts = Get-ChildItem -Path $distElectron -File | Where-Object {
-  $_.Name -ne 'SHA256SUMS.txt'
+  $_.Name -like "*$PkgVersion*" -and
+  $_.Name -ne 'SHA256SUMS.txt' -and
+  $_.Name -notlike '*.__uninstaller.exe' -and
+  $_.Name -notlike 'builder-*.yml'
 } | Sort-Object Name
 
 $sumsFile = Join-Path $distElectron 'SHA256SUMS.txt'
 $sumLines = @()
-Write-Host "`nArtefatos em dist-electron/:" -ForegroundColor Green
+Write-Host "`nArtefatos da v${PkgVersion} em dist-electron/:" -ForegroundColor Green
 foreach ($item in $artifacts) {
   $hash = (Get-FileHash -Path $item.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
   $sizeMb = [math]::Round($item.Length / 1MB, 2)
@@ -104,9 +121,8 @@ if ($sumLines.Count -gt 0) {
   Set-Content -Path $sumsFile -Value $sumLines -Encoding UTF8
   Write-Host "`nArquivo de checksums gerado: $sumsFile" -ForegroundColor Cyan
 } else {
-  Write-Host "`nAviso: nenhum arquivo raiz encontrado em dist-electron/ para SHA256SUMS.txt (verifique subdiretorios como win-unpacked/)." -ForegroundColor Yellow
+  Write-Host "`nAviso: nenhum arquivo da versao ${PkgVersion} encontrado em dist-electron/ para SHA256SUMS.txt (verifique subdiretorios como win-unpacked/)." -ForegroundColor Yellow
 }
 
-$PkgVersion = (Get-Content (Join-Path $RepoRoot 'package.json') -Raw | ConvertFrom-Json).version
 Write-Host "`nProximo passo: anexe o instalador (.exe) e SHA256SUMS.txt na GitHub Release v${PkgVersion}:" -ForegroundColor Cyan
 Write-Host "https://github.com/bruno-felipe-conte/nexomente/releases/tag/v${PkgVersion}" -ForegroundColor White

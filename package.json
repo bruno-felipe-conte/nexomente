@@ -109,13 +109,6 @@
         "filter": [
           "**/*"
         ]
-      },
-      {
-        "from": "electron/models/gemma-4-E2B-it-GGUF",
-        "to": "models/gemma-4-E2B-it-GGUF",
-        "filter": [
-          "gemma-4-E2B-it-Q4_K_M.gguf"
-        ]
       }
     ],
     "win": {
