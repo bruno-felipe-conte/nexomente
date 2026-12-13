@@ -7,9 +7,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
-### 📦 Empacotamento & Release (`E20`, `ADR-0016`)
+---
+
+## [1.2.1] — 2026-12-13
+
+### 📦 Empacotamento & Release (`E20`, `ADR-0016`, tag `e20-fechada`)
 - **Instalador Windows NSIS Leve (`< 2 GB`):** removido `electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf` (`~3,4 GB`) de `build.extraResources` em `package.json` para eliminar a falha `failed creating mmap` no `makensis.exe` (limite de `2 GB` em 32 bits) e respeitar o limite de anexos do GitHub Releases. O modelo local permanece configurável em **Configurações → Avançado → Inteligência Artificial**.
-- **Script `scripts/build-release-win.ps1`:** removida a obrigatoriedade do `.gguf` no build, reduzido requisito de disco para `4 GB`, filtrado `SHA256SUMS.txt` para a versão atual (`$PkgVersion`) e adicionada validação de tamanho (`10 MB < Setup.exe < 2 GB`).
+- **Script `scripts/build-release-win.ps1` & Contrato:** removida a obrigatoriedade do `.gguf` no build, reduzido requisito de disco para `4 GB`, filtrado `SHA256SUMS.txt` para a versão atual (`$PkgVersion`), adicionada validação de tamanho (`10 MB < Setup.exe < 2 GB`) e criado o teste `app/src/test/packagingContract.test.js`.
+
+### 🐛 Corrigido (`E19.1` — `7258c06`, `6cb76aa`)
+- **Copiloto Threads (`AICopilotDrawer.jsx`):** persistência imediata da pergunta do usuário no histórico em `localStorage` mesmo enquanto a resposta está em streaming.
+- **Motor Local (`embeddedService.js`):** adicionado timeout de `90s` via `AbortSignal.timeout` nas requisições `/api/embedded/chat` e suporte a `127.0.0.1` em endpoints locais.
+- **Provedores HTTP Remotos:** omissão dos parâmetros locais `min_p`, `repeat_penalty` e `num_predict` para provedores HTTP externos (evitando erros `HTTP 400` no Gemini/OpenAI).
 
 ---
 
