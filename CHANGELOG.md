@@ -7,6 +7,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.1.3] — 2026-12-13
+
 ### 🔒 Segurança & Hardening (Etapa E18 — `ADR-0014`, tag `e18-fechada`)
 - **Upgrade de Runtime & Toolchain (`BUR-27` / `SEC-03`):** atualizado `electron` (`41.3.0` → `45.7.0`), `vite` (`8.0.10` → `8.4.2`), `electron-builder` (`26.8.1` → `26.18.1`) e transitivas vulneráveis (`shell-quote`, `undici`, `zod`, `@xmldom/xmldom`), zerando vulnerabilidades `high`/`critical` em `electron` e `vite` mantendo `katex@0.16.x` + TipTap v2 (`BUR-26`).
 - **Gate SCA dedicado no CI:** adicionado step `SCA Audit (Electron & Vite High/Critical)` em `.github/workflows/ci.yml` validando ausência de CVEs altos/críticos em `electron` e `vite`.

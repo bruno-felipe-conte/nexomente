@@ -7,8 +7,8 @@
 <p><strong>Seu Segundo Cérebro Local-First — Notas, Flashcards FSRS, Grafo Cósmico, Dojo de Voz e IA Híbrida em um único ecossistema.</strong></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Vers%C3%A3o-v1.1.2-B85D3B?style=for-the-badge" alt="Versão v1.1.2" />
-  <img src="https://img.shields.io/badge/Electron-41-1E293B?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 41" />
+  <img src="https://img.shields.io/badge/Vers%C3%A3o-v1.1.3-B85D3B?style=for-the-badge" alt="Versão v1.1.3" />
+  <img src="https://img.shields.io/badge/Electron-45-1E293B?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 45" />
   <img src="https://img.shields.io/badge/React_18_+_Vite_8-4F46E5?style=for-the-badge&logo=vite&logoColor=white" alt="React 18 + Vite 8" />
   <img src="https://img.shields.io/badge/SQLite-Dual_Engine-5E7863?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite Dual Engine" />
   <img src="https://img.shields.io/badge/IA-Local_GGUF_%2B_Cloud-B88A2E?style=for-the-badge" alt="LLM Local GGUF + Cloud" />
@@ -220,7 +220,7 @@ flowchart TD
 
 | Versão | Cobertura de Testes | Linter | Barramento Nativo | Fontes | Arquitetura |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`v1.1.2`** | **516 testes** *(57 suítes)* | **0 erros / 0 warnings ESLint** | **21 canais IPC** | **100% locais WOFF2** | **Offline-First** |
+| **`v1.1.3`** | **516 testes** *(57 suítes)* | **0 erros / 0 warnings ESLint** | **21 canais IPC** | **100% locais WOFF2** | **Offline-First** |
 
 </div>
 
