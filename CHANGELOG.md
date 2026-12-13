@@ -9,6 +9,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+## [1.2.2] — 2026-12-13
+
+### Corrigido (`E21` — Boot Desktop Electron)
+- **SQLite WASM offline em `file://` (`app.asar`):** novo canal IPC `vault:loadWasm` (`electron/ipc/vaultHandlers.js` + `electron/preload.js`, protegido por `assertTrustedIpcSender`), `app/src/lib/db/wasmEngine.js` agora injeta `wasmBinary` via IPC no Electron, usa `resolveSqlWasmUrl` relativa (`new URL('./' + file, window.location.href).href`), remove `unpkg.com` e protege `dbPromise.catch(() => {})` (`ADR-0017`).
+- **Warmup GGUF condicional:** `warmupEmbeddedModel()` em `electron/ipc/aiHandlers.js` verifica `resolveEmbeddedModelPath(requestedModelPath)` antes de inicializar `node-llama-cpp` e registra `electronLog.info` (sem `[WARN]`) quando nenhum `.gguf` local está configurado.
+- **Detecção assíncrona de GPU (`HardwareDetector`):** `electron/ai/hardwareDetector.js` migra o branch `win32` para `execFileAsync` (`nvidia-smi` 3s → fallback `powershell.exe` 15s com `windowsHide: true`, `shell: false` e `electronLog.info`), evitando bloqueio de startup e `ETIMEDOUT`.
+- **CSP e higiene de build:** adicionados `http://127.0.0.1:1234` e `http://127.0.0.1:11434` em `connect-src` (`electron/main.js` e `index.html`) e removidos 6 artefatos obsoletos de `dist-electron/` (`9,1 GB -> 793 MB`).
+
+---
+
 ## [1.2.1] — 2026-12-13
 
 ### 📦 Empacotamento & Release (`E20`, `ADR-0016`, tag `e20-fechada`)

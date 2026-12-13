@@ -7,7 +7,7 @@
 <p><strong>Seu Segundo Cérebro Local-First — Notas, Flashcards FSRS, Grafo Cósmico, Dojo de Voz e IA Híbrida em um único ecossistema.</strong></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Vers%C3%A3o-v1.2.1-B85D3B?style=for-the-badge" alt="Versão v1.2.1" />
+  <img src="https://img.shields.io/badge/Vers%C3%A3o-v1.2.2-B85D3B?style=for-the-badge" alt="Versão v1.2.2" />
   <img src="https://img.shields.io/badge/Electron-45-1E293B?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 45" />
   <img src="https://img.shields.io/badge/React_18_+_Vite_8-4F46E5?style=for-the-badge&logo=vite&logoColor=white" alt="React 18 + Vite 8" />
   <img src="https://img.shields.io/badge/SQLite-Dual_Engine-5E7863?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite Dual Engine" />
@@ -220,7 +220,7 @@ flowchart TD
 
 | Versão | Cobertura de Testes | Linter | Barramento Nativo | Fontes | Arquitetura |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`v1.2.1`** | **516 testes** *(57 suítes)* | **0 erros / 0 warnings ESLint** | **21 canais IPC** | **100% locais WOFF2** | **Offline-First** |
+| **`v1.2.2`** | **516 testes** *(57 suítes)* | **0 erros / 0 warnings ESLint** | **22 canais IPC** | **100% locais WOFF2** | **Offline-First** |
 
 </div>
 
@@ -229,7 +229,7 @@ flowchart TD
 | **Frontend & UI** | `React 18.2`, `Vite 8`, `Tailwind CSS 3.4`, `Framer Motion 11`, `Lucide React`, `React Hot Toast` |
 | **Estado & Roteamento** | `Zustand 4.5`, estado desacoplado por domínio + redirecionamento resiliente de rotas legadas |
 | **Editor & Matemática** | `TipTap 2.2` (*StarterKit, Link, Highlight, TaskList, Underline, Placeholder*), `KaTeX`, `DOMPurify` |
-| **Desktop & IPC** | `Electron 41`, `electron-builder`, janela frameless customizada, 21 canais IPC tipados com validação de origem (`senderFrame`), `safeStorage`, `sandbox: true` e CSP endurecida |
+| **Desktop & IPC** | `Electron 41`, `electron-builder`, janela frameless customizada, 22 canais IPC tipados com validação de origem (`senderFrame`), `safeStorage`, `sandbox: true` e CSP endurecida |
 | **Persistência** | `sql.js` (SQLite WASM + IndexedDB) no browser · Vault SQLite atômico (`nexomente-vault.sqlite` + `.bak1..3`) via IPC no Electron + diagnóstico JSONL independente |
 | **IA, Grafo & Diagramas** | `node-llama-cpp 3.22.4` (GGUF local), Fetch SSE (OpenAI-compatível), `Cytoscape 3.28`, `Canvas 2D`, `Mermaid 12` |
 | **Áudio & Voz** | `vosk-browser` (lazy-loaded STT offline), Web Audio API (DSP 16kHz), `msedge-tts` + Web Speech Fallback |
