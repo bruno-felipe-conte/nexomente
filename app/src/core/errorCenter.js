@@ -211,7 +211,7 @@ function computeFingerprint({ source, severity, module, code, message }) {
 export function collectEnvironmentSnapshot() {
   const hasElectron = typeof window !== 'undefined' && Boolean(window.electronAPI);
   return {
-    appVersion: '1.1.3',
+    appVersion: '1.2.0',
     runtime: hasElectron ? 'electron' : 'web',
     platform: typeof navigator !== 'undefined' ? navigator.platform || 'unknown' : 'node',
     theme: safeLocalStorageGet('nexomente_theme') || 'vanilla',

@@ -7,6 +7,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.2.0] — 2026-12-13
+
 ### 🧠 Copiloto IA & Produtividade (Etapa E19 — `ADR-0015`, tag `e19-fechada`)
 - **Histórico Persistente em Múltiplas Threads (`copilotThreads.js` + `AICopilotDrawer.jsx`):** conversas agora são salvas localmente (`nexomente_copilot_threads_v1`, até `50` sessões FIFO) com título automático, modo, nota de origem, busca, `+ Nova Conversa`, troca e exclusão dentro do próprio Drawer.
 - **Exportação de Conversa como Nota (`1` clique):** novo botão no cabeçalho do Drawer exporta toda a sessão em Markdown estruturado com `[[WikiLinks]]` direto para o Vault.
