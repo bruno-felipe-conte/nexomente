@@ -7,6 +7,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
+### 🔒 Segurança & Hardening (Etapa E18 — `ADR-0014`, tag `e18-fechada`)
+- **Upgrade de Runtime & Toolchain (`BUR-27` / `SEC-03`):** atualizado `electron` (`41.3.0` → `45.7.0`), `vite` (`8.0.10` → `8.4.2`), `electron-builder` (`26.8.1` → `26.18.1`) e transitivas vulneráveis (`shell-quote`, `undici`, `zod`, `@xmldom/xmldom`), zerando vulnerabilidades `high`/`critical` em `electron` e `vite` mantendo `katex@0.16.x` + TipTap v2 (`BUR-26`).
+- **Gate SCA dedicado no CI:** adicionado step `SCA Audit (Electron & Vite High/Critical)` em `.github/workflows/ci.yml` validando ausência de CVEs altos/críticos em `electron` e `vite`.
+- **Electron Fuses (`BUR-28` / `SEC-12`):** adicionado `@electron/fuses` (`2.1.3`) e hook `scripts/afterPack-fuses.js` (`afterPack` no `electron-builder`) com `RunAsNode=false`, `EnableNodeCliInspectArguments=false`, `OnlyLoadAppFromAsar=true` e `EnableCookieEncryption=true`.
+- **Backup Cifrado Opt-In (`SEC-12`):** novo módulo `app/src/lib/storage/backupCrypto.js` (`nexomente-enc-v1`, AES-256-GCM + PBKDF2-SHA256 `250000` iterações) integrado em `app/src/components/settings/DataBackupSettings.jsx` com paridade i18n (`pt-BR`, `en-US`, `es-ES`) e retrocompatibilidade total com backups JSON legados.
+- **Detecção de Hardware sem Shell (`SEC-13`):** `electron/ai/hardwareDetector.js` migrado de `execSync` para `execFileSync` (`shell: false`, argumentos em array) corrigindo `--format=csv,noheader` no `nvidia-smi`.
+
 ---
 
 ## [1.1.2] — 2026-12-09

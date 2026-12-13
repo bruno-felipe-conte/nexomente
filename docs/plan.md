@@ -86,3 +86,22 @@
 4. **Fatia D3 (DevSecOps, Mapa & Testes):** `.github/dependabot.yml`, `.github/workflows/ci.yml`, `docs/MAPA.md`, `docs/mapa.json`, `app/src/test/preloadContract.test.js` e `app/src/test/securityE17.test.js`.
 5. **Fase C (`/check`):** `mapa:check`, `eslint --max-warnings 0`, `node --check`, Vitest (`node` suites + `securityE17.test.js` + `preloadContract.test.js`), `vite build` e validação ao vivo no navegador (`0` erros de console/CSP).
 6. **Fase A (`/act`):** atualizar `docs/discovery.md`, `docs/04-registro-pdca.md`, `CHANGELOG.md`, criar `docs/retro/etapa-17.md`, commitar localmente e criar tag `e17-fechada` (parando antes de `git push`).
+
+---
+
+# Plano de Implementação — Etapa E18 (Runtime Electron/Vite, Fuses & Backup Cifrado)
+
+## Tabela das 5 Fronteiras (E18)
+- **Leitura:** `decryptBackupPayload(parsed, password)` identifica `encrypted: true` + `format: 'nexomente-enc-v1'` de forma determinística antes de tentar restaurar `sqliteBase64`/`notas`, preservando leitura de backups legados não cifrados; `ci.yml` lê `npm audit --json` via Node em pipe.
+- **Tempo:** Derivação PBKDF2 (`250.000` iterações SHA-256) executada de forma assíncrona apenas sob demanda do usuário no modal/card de backup; `afterPack-fuses.js` roda apenas em tempo de empacotamento `electron-builder`.
+- **Estado:** Backups cifrados gravam `{ app, format: 'nexomente-enc-v1', kdf: 'PBKDF2-SHA256', iterations: 250000, salt, iv, ciphertext }` sem nunca armazenar a senha do usuário em disco/store; `package-lock.json` atualizado para `electron@^45.7.0`, `vite@^8.4.2`, `electron-builder@^26.18.0` e `@electron/fuses@^2.1.3`.
+- **Módulo:** Fronteira isolada em `app/src/lib/storage/backupCrypto.js`, `app/src/components/settings/DataBackupSettings.jsx`, `app/src/lib/i18n.js`, `scripts/afterPack-fuses.js`, `electron/ai/hardwareDetector.js`, `.github/workflows/ci.yml`, `package.json`, `package-lock.json`.
+- **Ciclo:** Nenhuma migration de banco; rollback simples via `git revert` + `npm ci --legacy-peer-deps` para `v1.1.2`.
+
+## Tarefas Atômicas
+1. **Fase P:** criar `ADR-0014` e atualizar `docs/discovery.md`, `docs/goal.md`, `docs/plan.md`, `docs/threat-model.md`, `docs/04-registro-pdca.md`.
+2. **Fatia D1 (Runtime & SCA Gate):** atualizar `electron`, `vite`, `electron-builder`, instalar `@electron/fuses`, rodar `npm audit fix --legacy-peer-deps` preservando `katex@0.16.x`, e adicionar gate `SCA Audit (Electron & Vite)` em `.github/workflows/ci.yml`.
+3. **Fatia D2 (Electron Fuses & `hardwareDetector.js`):** criar `scripts/afterPack-fuses.js`, registrar `build.afterPack` em `package.json`, e migrar `electron/ai/hardwareDetector.js` para `execFileSync`.
+4. **Fatia D3 (Backup Cifrado Opt-In + i18n + Testes E18):** criar `app/src/lib/storage/backupCrypto.js`, integrar UI opt-in + prompt de senha na restauração em `DataBackupSettings.jsx`, adicionar chaves i18n em `pt-BR`/`en-US`/`es-ES` e criar `app/src/test/securityE18.test.js`.
+5. **Fase C (`/check`):** `npm audit` (prod + electron/vite), `mapa:check`, `eslint --max-warnings 0`, `node --check`, Vitest (`securityE18.test.js` + regressão + `i18nParity`), `vite build` e browser ao vivo.
+6. **Fase A (`/act`):** fechar `BUR-27` e `BUR-28` em `docs/05-buracos.md`, atualizar `docs/discovery.md`, `docs/04-registro-pdca.md`, `CHANGELOG.md`, criar `docs/retro/etapa-18.md`, commitar localmente e criar tag `e18-fechada` (parando antes de `git push`).

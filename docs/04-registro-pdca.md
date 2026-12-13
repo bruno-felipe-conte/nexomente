@@ -28,7 +28,8 @@
 | `Release v1.1.1` | `/release` (Pós-Release) | 2026-12-09 | ✅ Publicada (`CI - passing`) | Tag remota `v1.1.1` (`08427d6`), tags `e16.1-fechada`/`e16-fechada`, GitHub Actions run `#48401322559` 100% verde (`docs/release-v1.1.1.md`) |
 | `E17` | P → D → C → A (`/auto-process`) | 2026-12-09 | ✅ Concluída | `e17-fechada` (10 achados da Auditoria Master fechados: `SEC-01`, `SEC-02`, `SEC-04..SEC-11`, `ADR-0013`; relatório: `docs/retro/etapa-17.md`) |
 | `E17.1` | P → D → C → A (`/auto-process`) | 2026-12-12 | ✅ Concluída | `bd9a1e3` + sincronização do Mapa (`cyLifecycle.js`, teste `cytoscapeLifecycleE17.test.js`), incorporado à tag local `v1.1.2` |
-| `Release v1.1.2` | `/release` (Pré-voo local pronto) | 2026-12-12 | ⏳ Aguardando `git push` no PowerShell | Tag local `v1.1.2` (`E17` hardening + hotfix `E17.1` Cytoscape + Mapa sincronizado; checklist: `docs/release-v1.1.2.md`) |
+| `Release v1.1.2` | `/release` (Publicada) | 2026-12-12 | ✅ Publicada (`CI - passing`) | Tag remota `v1.1.2` (`614eedb`), tag `e17-fechada`, GitHub Actions run `#49041898864` e Dependabot verde (`docs/release-v1.1.2.md`) |
+| `E18` | `/auto-process` (`P → D → C → A`) | 2026-12-13 | ✅ Concluída | `e18-fechada` — Upgrade `electron@45.7.0` / `vite@8.4.2` / `electron-builder@26.18.1`, gate SCA no CI, Electron Fuses (`afterPack-fuses.js`), backup cifrado opt-in (`backupCrypto.js`, AES-256-GCM + PBKDF2) e `execFileSync` em `hardwareDetector.js` (`BUR-27`, `BUR-28`, `ADR-0014`). `/check`: `mapa:check` 100%, `eslint` 0/0, `node --check` 17/17, Vitest (`securityE18` 4/4 + regressão 29/29), `vite build` (`323K`), browser ao vivo 0 erros |
 
 ## Evidências de Check — `E17.1` (`2026-12-12`, `/auto-process` retomado de `326f444a`)
 - **Retomada do Modo Autônomo (`/auto-process`):** 2026-12-12T20:32:26-03:00 — fechamento do Mapa de Conexões e evidências após o commit `bd9a1e3`.

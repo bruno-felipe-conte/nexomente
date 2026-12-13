@@ -64,3 +64,14 @@
 | **Escape via symlink, SSML injection em TTS e exaustão de inferência (`SEC-07`)** | Elevation of Privilege / DoS | Médio | `aiHandlers.js` resolve caminhos com `fs.realpathSync()`, limita `maxTokens` (`<= 4096`) e `messages`, corrige `event.frameId`; `audioHandlers.js` restringe `pitch` a `/^[+-]?\d{1,3}Hz$/`, aplica clamp em `rate` e limita `text` (`<= 4000`) e cache (`<= 16 MB`). |
 | **Vazamento de Bearer key em `http://` remoto e entradas HTML no TipTap (`SEC-08`, `SEC-09`)** | Information Disclosure / Tampering | Médio | `httpProvider.js` exige `https:` em hosts remotos e `hostname` exato; `EditorToolbar`/`useNotaEditor`/`ImporterModal` validam `http:/https:/mailto:`, sanitizam com `DOMPurify` e usam nós ProseMirror estruturados. |
 | **Dependabot inoperante, CI amplo e telemetria Sentry sem redação (`SEC-10`, `SEC-11`)** | Supply Chain / Information Disclosure | Médio / Baixo | `.github/dependabot.yml` corrigido para `directory: "/"`; `.github/workflows/ci.yml` com `permissions: { contents: read }` e SHAs fixados; `main.jsx` com `sendDefaultPii: false` e `beforeSend` via `sanitizeDiagnosticData()`. |
+
+---
+
+# Threat Model — Etapa E18: Runtime Electron/Vite, Electron Fuses & Backup Cifrado (`BUR-27` / `BUR-28`)
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Vulnerabilidades conhecidas no runtime Electron (`41.3.0`) e Vite (`8.0.10`) (`SEC-03` / `BUR-27`)** | Elevation of Privilege / Information Disclosure | Alto | Upgrade para `electron@^45.7.0`, `vite@^8.4.2`, `electron-builder@^26.18.0` e patches transitivos; gate dedicado no CI valida `0` CVEs `high`/`critical` em `electron` e `vite`. |
+| **Abuso do binário Electron empacotado como runtime Node (`ELECTRON_RUN_AS_NODE=1` / `--inspect`) (`SEC-12`)** | Elevation of Privilege / Tampering | Médio | `scripts/afterPack-fuses.js` aplica `@electron/fuses` no empacotamento (`RunAsNode=false`, `EnableNodeCliInspectArguments=false`, `OnlyLoadAppFromAsar=true`, `EnableCookieEncryption=true`). |
+| **Exposição de backups `.json` exportados fora do dispositivo (`SEC-12`)** | Information Disclosure | Médio | `backupCrypto.js` oferece exportação opt-in cifrada por senha (`AES-256-GCM` + `PBKDF2-SHA256` `250.000` iterações, salt 128-bit e IV 96-bit aleatórios) e descriptografia autenticada na restauração. |
+| **Spawn via shell no detector de hardware (`SEC-13`)** | Tampering | Baixo | `electron/ai/hardwareDetector.js` migrado para `execFileSync` com `shell: false`, argumentos em array e flag corrigida `--format=csv,noheader`. |

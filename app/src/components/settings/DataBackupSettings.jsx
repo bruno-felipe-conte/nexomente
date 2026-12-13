@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { Database, Trash2, Download, Upload, AlertTriangle, Sparkles } from 'lucide-react';
+import { Database, Trash2, Download, Upload, AlertTriangle, Sparkles, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import Card from '../ui/Card';
@@ -8,6 +8,12 @@ import { purgeAllStorage, saveSnapshotToIndexedDB, loadSnapshotFromIndexedDB, lo
 import { getDB, saveDB, useDBStore } from '../../store/useDBStore';
 import { seedPhilosophyPack, PHILOSOPHY_SEED_FLAG } from '../../lib/db/philosophySeed';
 import { useTranslation } from '../../lib/i18n';
+import {
+  encryptBackupPayload,
+  decryptBackupPayload,
+  isEncryptedBackup,
+  MIN_BACKUP_PASSWORD_LENGTH,
+} from '../../lib/storage/backupCrypto';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 
@@ -43,6 +49,10 @@ export default function DataBackupSettings({ onModalOpenChange }) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteType, setDeleteType] = useState(null);
   const [confirmText, setConfirmText] = useState('');
+  const [encryptExport, setEncryptExport] = useState(false);
+  const [backupPassword, setBackupPassword] = useState('');
+  const [pendingEncryptedEnvelope, setPendingEncryptedEnvelope] = useState(null);
+  const [restorePassword, setRestorePassword] = useState('');
   const fileInputRef = useRef(null);
 
   const openModal = (type) => {
@@ -93,6 +103,13 @@ export default function DataBackupSettings({ onModalOpenChange }) {
 
   const handleBackup = async () => {
     try {
+      if (encryptExport && backupPassword.length < MIN_BACKUP_PASSWORD_LENGTH) {
+        toast.error(
+          t('settings.backup.passwordTooShort', 'Use uma senha com pelo menos 6 caracteres para cifrar o backup.')
+        );
+        return;
+      }
+
       let bytes = null;
 
       const db = getDB();
@@ -126,16 +143,61 @@ export default function DataBackupSettings({ onModalOpenChange }) {
         pastas,
       };
 
-      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+      const finalOutput = encryptExport
+        ? await encryptBackupPayload(backupPayload, backupPassword)
+        : backupPayload;
+
+      const blob = new Blob([JSON.stringify(finalOutput, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `nexomente_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      const suffix = encryptExport ? '_encrypted' : '';
+      a.download = `nexomente_backup_${new Date().toISOString().slice(0, 10)}${suffix}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success(t('settings.backup.exportOk', 'Backup exportado com sucesso!'));
+      if (encryptExport) setBackupPassword('');
+      toast.success(
+        encryptExport
+          ? t('settings.backup.exportEncOk', 'Backup cifrado exportado com sucesso!')
+          : t('settings.backup.exportOk', 'Backup exportado com sucesso!')
+      );
     } catch {
       toast.error(t('settings.backup.exportErr', 'Erro ao gerar backup'));
+    }
+  };
+
+  const applyRestoredPayload = async (parsed) => {
+    if (parsed?.sqliteBase64) {
+      const bytes = base64ToBytes(String(parsed.sqliteBase64).trim());
+
+      if (!isValidSqliteHeader(bytes)) {
+        throw new Error('Arquivo de backup nao contem um banco SQLite valido');
+      }
+
+      await saveSnapshotToIndexedDB(bytes, { updatedAt: Date.now() + 5000 });
+      await saveSnapshotToVault(bytes);
+    } else if (Array.isArray(parsed?.notas)) {
+      localStorage.setItem('nexomente_notas', JSON.stringify(parsed.notas));
+    } else {
+      throw new Error('Estrutura de backup inválida');
+    }
+
+    toast.success(t('settings.backup.restoreOk', 'Backup restaurado com sucesso! Reiniciando ecossistema...'));
+    setTimeout(() => {
+      window.location.reload();
+    }, 1000);
+  };
+
+  const handleConfirmDecryptRestore = async () => {
+    if (!pendingEncryptedEnvelope) return;
+    try {
+      const decrypted = await decryptBackupPayload(pendingEncryptedEnvelope, restorePassword);
+      setPendingEncryptedEnvelope(null);
+      setRestorePassword('');
+      onModalOpenChange?.(false);
+      await applyRestoredPayload(decrypted);
+    } catch {
+      toast.error(t('settings.backup.decryptErr', 'Senha incorreta ou backup cifrado inválido.'));
     }
   };
 
@@ -158,28 +220,20 @@ export default function DataBackupSettings({ onModalOpenChange }) {
           parsed = { sqliteBase64: rawContent.trim().replace(/^"|"$/g, '') };
         }
 
-        if (parsed?.sqliteBase64) {
-          const bytes = base64ToBytes(String(parsed.sqliteBase64).trim());
-
-          if (!isValidSqliteHeader(bytes)) {
-            throw new Error('Arquivo de backup nao contem um banco SQLite valido');
-          }
-
-          await saveSnapshotToIndexedDB(bytes, { updatedAt: Date.now() + 5000 });
-          await saveSnapshotToVault(bytes);
-        } else if (Array.isArray(parsed?.notas)) {
-          localStorage.setItem('nexomente_notas', JSON.stringify(parsed.notas));
+        if (isEncryptedBackup(parsed)) {
+          setPendingEncryptedEnvelope(parsed);
+          setRestorePassword('');
+          onModalOpenChange?.(true);
+          return;
         }
 
-        toast.success(t('settings.backup.restoreOk', 'Backup restaurado com sucesso! Reiniciando ecossistema...'));
-        setTimeout(() => {
-          window.location.reload();
-        }, 1000);
+        await applyRestoredPayload(parsed);
       } catch {
         toast.error(t('settings.backup.restoreErr', 'Falha ao restaurar backup: arquivo corrompido'));
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
   };
 
   const handleReset = async (type) => {
@@ -219,6 +273,29 @@ export default function DataBackupSettings({ onModalOpenChange }) {
           <div>
             <p className="text-sm font-bold text-nx-bright">{t('settings.backup.exportTitle', 'Exportar / Restaurar Backup')}</p>
             <p className="text-xs text-nx-dim mt-1">{t('settings.backup.exportSub', 'Gera ou restaura um arquivo JSON com todas as suas notas e flashcards.')}</p>
+          </div>
+          <div className="space-y-2 pt-1">
+            <label className="flex items-center gap-2 text-xs text-nx-dim cursor-pointer select-none">
+              <input
+                type="checkbox"
+                data-testid="backup-encrypt-toggle"
+                checked={encryptExport}
+                onChange={(e) => setEncryptExport(e.target.checked)}
+                className="rounded border-nx-border text-nx-primary focus:ring-nx-primary"
+              />
+              <Lock size={12} className="text-nx-primary" />
+              <span>{t('settings.backup.encryptToggle', 'Proteger backup com senha (AES-256-GCM)')}</span>
+            </label>
+            {encryptExport && (
+              <input
+                type="password"
+                data-testid="backup-encrypt-password"
+                value={backupPassword}
+                onChange={(e) => setBackupPassword(e.target.value)}
+                placeholder={t('settings.backup.encryptPlaceholder', 'Senha (mín. 6 caracteres)...')}
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
+              />
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button
@@ -277,6 +354,63 @@ export default function DataBackupSettings({ onModalOpenChange }) {
           </div>
         </Card>
       </div>
+
+      {/* Modal de Senha para Backup Cifrado */}
+      <AnimatePresence>
+        {pendingEncryptedEnvelope && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('settings.backup.decryptModalTitle', 'Desbloquear Backup Cifrado')}
+            className="fixed inset-0 z-[150] flex items-center justify-center p-6 backdrop-blur-xl bg-black/60"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-nx-surface w-full max-w-md rounded-3xl border border-nx-border shadow-2xl p-8 text-center space-y-5"
+            >
+              <div className="w-14 h-14 bg-nx-primary-bg rounded-2xl flex items-center justify-center mx-auto text-nx-primary">
+                <Lock size={28} />
+              </div>
+              <h2 className="text-xl font-serif font-bold text-nx-bright">
+                {t('settings.backup.decryptModalTitle', 'Desbloquear Backup Cifrado')}
+              </h2>
+              <p className="text-xs text-nx-dim">
+                {t('settings.backup.decryptModalDesc', 'Informe a senha usada na exportação para descriptografar seus dados.')}
+              </p>
+              <input
+                type="password"
+                value={restorePassword}
+                onChange={(e) => setRestorePassword(e.target.value)}
+                placeholder={t('settings.backup.decryptPlaceholder', 'Senha do backup...')}
+                className="w-full bg-nx-depth border border-nx-border rounded-xl px-4 py-2.5 text-center text-xs font-mono text-nx-bright focus:outline-none focus:border-nx-primary"
+              />
+              <div className="flex flex-col gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={!restorePassword}
+                  onClick={handleConfirmDecryptRestore}
+                  className="w-full py-3 nx-btn-primary rounded-xl font-black text-[11px] uppercase tracking-widest disabled:opacity-30 cursor-pointer"
+                >
+                  {t('settings.backup.decryptBtn', 'Descriptografar e Restaurar')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingEncryptedEnvelope(null);
+                    setRestorePassword('');
+                    onModalOpenChange?.(false);
+                  }}
+                  className="w-full py-3 bg-nx-depth text-nx-bright border border-nx-border rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-nx-overlay transition-all cursor-pointer"
+                >
+                  {t('settings.backup.cancelBtn', 'Cancelar')}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Modal de Confirmação Crítica */}
       <AnimatePresence>

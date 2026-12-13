@@ -30,6 +30,25 @@ jobs:
       - name: SCA Audit (Prod Critical)
         run: npm audit --omit=dev --audit-level=critical
 
+      - name: SCA Audit (Electron & Vite High/Critical)
+        run: |
+          node -e '
+            const { execSync } = require("child_process");
+            let raw = "";
+            try { raw = execSync("npm audit --json", { encoding: "utf8" }); }
+            catch (e) { raw = e.stdout || ""; }
+            const report = JSON.parse(raw);
+            const blocked = ["electron", "vite"].filter((pkg) => {
+              const sev = report.vulnerabilities?.[pkg]?.severity;
+              return sev === "high" || sev === "critical";
+            });
+            if (blocked.length > 0) {
+              console.error("Blocked high/critical advisories:", blocked);
+              process.exit(1);
+            }
+            console.log("Electron & Vite SCA gate passed (0 high/critical).");
+          '
+
       - name: Mapa Check
         run: npm run mapa:check
 

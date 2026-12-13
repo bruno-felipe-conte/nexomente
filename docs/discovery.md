@@ -95,3 +95,24 @@
 | **RF-E17-04** | Endurecer CSP (`index.html` e `electron/main.js`), middleware dev `vite.config.js` (CSRF/DoS/`modelPath`), limites/realpath em `aiHandlers`/`audioHandlers`/`windowHandlers` e HTTPS obrigatório remoto em `httpProvider.js` (`SEC-05..SEC-08`) | `E17` | `securityE17.test.js` + browser ao vivo (`0` erros CSP) | ✅ Concluído |
 | **RF-E17-05** | Corrigir `.github/dependabot.yml` (`directory: "/"`), endurecer `.github/workflows/ci.yml` (`permissions: contents: read` + SHAs fixados) e sanitizar `Sentry.init` (`beforeSend`, `sendDefaultPii: false`) (`SEC-10`, `SEC-11`) | `E17` | `securityE17.test.js` + inspeção YAML | ✅ Concluído |
 | **RNF-E17-01** | `mapa:check` 100% (`21` canais IPC), `eslint --max-warnings 0` (0/0), `node --check` em `electron/`, suítes Vitest verdes, `vite build` (`index < 600 kB`) e validação ao vivo no browser (`0` erros console/CSP) | `E17` | `mapa:check` (92/21), `eslint` (0/0), `node --check` (15/15), `8/8` Vitest (`66/66`), `vite build` (`339,12 kB`), browser (`0` erros) | ✅ Concluído |
+
+---
+
+# Discovery da Etapa E18 — Upgrade de Runtime Electron/Vite, Electron Fuses & Backup Cifrado (`BUR-27` / `BUR-28`)
+
+## Decisões Aprovadas (`/auto-process` com opções ⭐ recomendadas)
+- **E18-D1 (`⭐A1: a`):** Focar a `E18` no fechamento integral de `BUR-27` (`SEC-03`) e `BUR-28` (`SEC-12`, `SEC-13`).
+- **E18-D2 (`⭐D1: a`):** Atualizar `electron`, `vite`, `electron-builder` e devDeps/transitivas vulneráveis preservando `katex@0.16.x` + TipTap v2 (`BUR-26`) sem quebra de editor.
+- **E18-D3 (`⭐E1: a`):** Implementar exportação/restauração de backup cifrado com senha (**opt-in** via AES-256-GCM + PBKDF2) mantendo 100% de compatibilidade com backups JSON legados.
+- **E18-D4 (`⭐F1: a`):** Ativar Electron Fuses (`RunAsNode=false`, `EnableNodeCliInspectArguments=false`, `OnlyLoadAppFromAsar=true`, `EnableCookieEncryption=true`) via `afterPack` (`scripts/afterPack-fuses.js`).
+- **E18-D5 (`⭐I1: a`):** Manter gate `npm audit --omit=dev --audit-level=critical` e adicionar gate SCA dedicado verificando `0` CVEs `high`/`critical` em `electron` e `vite` no CI.
+
+## Requisitos & Matriz de Rastreabilidade (E18)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E18-01** | Atualizar `electron`, `vite`, `electron-builder` e devDeps vulneráveis zerando CVEs altos/críticos em `electron`, `vite`, `shell-quote`, `undici`, `zod`, `@xmldom/xmldom` (`BUR-27` / `SEC-03`) | `E18` | `npm audit --json` + `vite build` + browser ao vivo | ✅ Concluído |
+| **RF-E18-02** | Adicionar gate SCA no `.github/workflows/ci.yml` validando `0` vulnerabilidades `high`/`critical` em `electron` e `vite` (`SEC-03`) | `E18` | `.github/workflows/ci.yml` + execução local do check | ✅ Concluído |
+| **RF-E18-03** | Configurar `@electron/fuses` via `scripts/afterPack-fuses.js` (`RunAsNode=false`, `EnableNodeCliInspectArguments=false`, `OnlyLoadAppFromAsar=true`, `EnableCookieEncryption=true`) (`BUR-28` / `SEC-12`) | `E18` | `securityE18.test.js` + `node --check` | ✅ Concluído |
+| **RF-E18-04** | Implementar criptografia opt-in por senha para backups (`backupCrypto.js` + `DataBackupSettings.jsx` + i18n `pt-BR`/`en-US`/`es-ES`) mantendo suporte a backups legados (`SEC-12`) | `E18` | `securityE18.test.js` + `i18nParity.test.js` + browser | ✅ Concluído |
+| **RF-E18-05** | Migrar `electron/ai/hardwareDetector.js` para `execFileSync` (`shell: false`) corrigindo `--format=csv,noheader` (`SEC-13`) | `E18` | `securityE18.test.js` + `node --check` | ✅ Concluído |
+| **RNF-E18-01** | `mapa:check` 100%, `eslint --max-warnings 0` (`0/0`), `node --check` em `electron/` e `scripts/`, Vitest verde, `vite build` (`index < 600 kB`) e browser ao vivo sem erros | `E18` | `mapa:check`, `eslint`, `node --check`, `vitest`, `vite build`, browser | ✅ Concluído |

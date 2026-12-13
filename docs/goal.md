@@ -46,3 +46,13 @@
 2. **Contrato IPC & Mapa 100% Íntegro (`RNF-E17-01`):** `21` canais IPC sincronizados entre `electron/ipc/*`, `electron/preload.js`, `docs/MAPA.md` e `docs/mapa.json` (`npm run mapa:check` = `exit code 0`).
 3. **Qualidade & Regressão Zero (`RNF-E17-01`):** `eslint --max-warnings 0` (`0/0`), `node --check` em todos os módulos `electron/`, suíte Vitest `node` integral verde (incluindo `securityE17.test.js` e `preloadContract.test.js`), `vite build` com `index < 600 kB` e validação ao vivo no navegador (`Dashboard`, `Notas`, `Copiloto`, `Dojo`, `Configurações`) com `0` erros de console/CSP/rede.
 4. **Rastreabilidade de Onda Futura (`E18`):** `SEC-03` (upgrade Electron/Vite/SCA dev) e `SEC-12` (Electron Fuses / criptografia opt-in de backups) registrados em `docs/05-buracos.md` (`BUR-27`, `BUR-28`).
+
+---
+
+# Meta da Etapa E18 (PDCA) — Hardening de Runtime Electron/Vite, Fuses & Backup Cifrado (`BUR-27` / `BUR-28`)
+
+## Metas Mensuráveis
+1. **Zero CVEs High/Critical no Runtime Electron e Vite (`RF-E18-01`, `RF-E18-02`):** `npm audit --json` reporta `0` vulnerabilidades `high`/`critical` para `electron`, `vite`, `electron-builder`, `shell-quote`, `undici`, `zod` e `@xmldom/xmldom`; gate automatizado no CI bloqueia regressões futuras.
+2. **Hardening de Binário Desktop & Subprocessos (`RF-E18-03`, `RF-E18-05`):** `scripts/afterPack-fuses.js` configurado no `electron-builder` com os 4 fuses críticos; `hardwareDetector.js` 100% livre de `execSync`.
+3. **Backup Cifrado Opt-In + Paridade i18n (`RF-E18-04`):** Exportação/restauração com senha (`AES-256-GCM` + `PBKDF2` `250.000` iterações) funcional e testada com senha correta, senha errada e JSON legado; paridade `100%` nos 3 idiomas (`pt-BR`/`en-US`/`es-ES`).
+4. **Qualidade & Regressão Zero (`RNF-E18-01`):** `mapa:check` 100%, `eslint --max-warnings 0`, `node --check`, suítes Vitest (`securityE18.test.js` + regressão) verdes, `vite build` `< 600 kB` e validação ao vivo no browser (`0` erros console/CSP/rede).
