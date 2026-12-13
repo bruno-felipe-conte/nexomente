@@ -139,5 +139,11 @@ describe('Etapa E19 — Copiloto Threads, Compactação, Exportação, [[WikiLin
     expect(editorHookSrc).toContain("type: 'paragraph'");
     expect(backupSrc).toContain('copilotThreads');
     expect(backupSrc).toContain('mergeCopilotThreads');
+
+    const httpProviderSrc = fs.readFileSync(
+      path.join(root, 'lib/ai/httpProvider.js'),
+      'utf8'
+    );
+    expect(httpProviderSrc).toContain('if (isLocalLoopback)');
   });
 });

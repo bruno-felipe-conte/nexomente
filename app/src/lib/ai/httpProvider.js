@@ -163,21 +163,26 @@ export const httpProvider = {
     const headers = this._buildHeaders(options.apiKey, baseUrl);
     const shouldStream = typeof options.onToken === 'function';
 
+    const isLocalLoopback = LOOPBACK_HOSTS.has(check.hostname);
+    const payload = {
+      model,
+      messages,
+      temperature: options.temperature ?? 0.35,
+      top_p: options.top_p ?? 0.90,
+      max_tokens: options.max_tokens ?? 800,
+      stream: shouldStream,
+    };
+    if (isLocalLoopback) {
+      payload.min_p = options.min_p ?? 0.05;
+      payload.repeat_penalty = options.repeat_penalty ?? 1.10;
+      payload.num_predict = options.num_predict ?? 800;
+    }
+
     try {
       const res = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          model,
-          messages,
-          temperature: options.temperature ?? 0.35,
-          top_p: options.top_p ?? 0.90,
-          min_p: options.min_p ?? 0.05,
-          repeat_penalty: options.repeat_penalty ?? 1.10,
-          max_tokens: options.max_tokens ?? 800,
-          num_predict: options.num_predict ?? 800,
-          stream: shouldStream,
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(options.timeout || 30000),
       });
 
