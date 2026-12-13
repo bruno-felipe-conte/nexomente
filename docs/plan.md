@@ -105,3 +105,20 @@
 4. **Fatia D3 (Backup Cifrado Opt-In + i18n + Testes E18):** criar `app/src/lib/storage/backupCrypto.js`, integrar UI opt-in + prompt de senha na restauração em `DataBackupSettings.jsx`, adicionar chaves i18n em `pt-BR`/`en-US`/`es-ES` e criar `app/src/test/securityE18.test.js`.
 5. **Fase C (`/check`):** `npm audit` (prod + electron/vite), `mapa:check`, `eslint --max-warnings 0`, `node --check`, Vitest (`securityE18.test.js` + regressão + `i18nParity`), `vite build` e browser ao vivo.
 6. **Fase A (`/act`):** fechar `BUR-27` e `BUR-28` em `docs/05-buracos.md`, atualizar `docs/discovery.md`, `docs/04-registro-pdca.md`, `CHANGELOG.md`, criar `docs/retro/etapa-18.md`, commitar localmente e criar tag `e18-fechada` (parando antes de `git push`).
+
+---
+
+# Plano da Etapa E19 (PDCA) — Copiloto IA: Threads Persistentes, Exportação, `[[WikiLinks]]`/`@nota`, Compactação & TipTap
+
+## Tabela das 5 Fronteiras (E19)
+- **Leitura:** `loadThreads()` lê `nexomente_copilot_threads_v1` com parse defensivo (`try/catch`, sanitização de schema); `@nota` filtra `notas` em memória pelo texto após `@`; `[[Nota]]` casa por título case-insensitive sem alterar conteúdo bruto.
+- **Tempo:** Salvamento automático de threads após mudanças de mensagem sem bloquear digitação; compactação (`compactMessagesForContext`) síncrona e instantânea antes do envio ao LLM; inserção no TipTap imediata via referência ativa ou fallback `updateNote`.
+- **Estado:** Threads salvas em `localStorage` (`nexomente_copilot_threads_v1`, cap `50` threads FIFO) + estado reativo no `AICopilotDrawer` sincronizado com `activeThreadId`; backup/restore faz merge não-destrutivo por `id`.
+- **Módulo:** Fronteiras isoladas em `app/src/lib/ai/copilotThreads.js`, `app/src/components/ai/CopilotMessageContent.jsx`, `app/src/components/ai/AICopilotDrawer.jsx`, `app/src/store/useUIStore.jsx`, `app/src/hooks/useNotaEditor.js`, `app/src/components/settings/DataBackupSettings.jsx`, `app/src/lib/i18n.js` e `docs/MAPA.md`/`docs/mapa.json`.
+- **Ciclo:** Nenhuma migration de banco SQLite; rollback simples via `git revert` para `e18-fechada` (`v1.1.3`).
+
+## Fatias Atômicas
+1. **Fatia D1 (`copilotThreads.js` + `i18n.js`):** módulo puro para threads (`loadThreads`, `saveThreads`, `createThread`, `upsertThread`, `deleteThread`, `filterThreads`, `formatThreadAsMarkdown`, `compactMessagesForContext`, `mergeImportedThreads`) + chaves i18n `pt-BR`/`en-US`/`es-ES`.
+2. **Fatia D2 (`CopilotMessageContent.jsx` + `useUIStore.jsx` + `useNotaEditor.js`):** renderização clicável de `[[Nota]]` (sem HTML cru) + slot de inserção no cursor do TipTap ativo.
+3. **Fatia D3 (`AICopilotDrawer.jsx` + `DataBackupSettings.jsx` + `MAPA`):** seletor/busca/exclusão de threads no Drawer, botão `+ Nova Conversa`, botão `Exportar Conversa como Nota`, autocomplete `@nota` no input, uso de `compactMessagesForContext` no envio ao LLM, inserção no cursor do TipTap e inclusão de `copilotThreads` no backup/restore.
+4. **Fatia D4 (`copilotE19.test.js`) + Fase C (`/check`) + Fase A (`/act`):** testes unitários/contrato, `mapa:check`, `eslint --max-warnings 0`, Vitest, `vite build`, browser ao vivo, `docs/retro/etapa-19.md`, commit local e tag `e19-fechada`.

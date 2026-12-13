@@ -79,6 +79,7 @@
         "app/src/lib/ai/httpProvider.js",
         "app/src/lib/ai/socraticPrompts.js",
         "app/src/lib/ai/tagQueueService.js",
+        "app/src/lib/ai/copilotThreads.js",
         "electron/ipc/aiHandlers.js",
         "vite.config.js"
       ],

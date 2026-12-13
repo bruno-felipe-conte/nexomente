@@ -56,3 +56,13 @@
 2. **Hardening de Binário Desktop & Subprocessos (`RF-E18-03`, `RF-E18-05`):** `scripts/afterPack-fuses.js` configurado no `electron-builder` com os 4 fuses críticos; `hardwareDetector.js` 100% livre de `execSync`.
 3. **Backup Cifrado Opt-In + Paridade i18n (`RF-E18-04`):** Exportação/restauração com senha (`AES-256-GCM` + `PBKDF2` `250.000` iterações) funcional e testada com senha correta, senha errada e JSON legado; paridade `100%` nos 3 idiomas (`pt-BR`/`en-US`/`es-ES`).
 4. **Qualidade & Regressão Zero (`RNF-E18-01`):** `mapa:check` 100%, `eslint --max-warnings 0`, `node --check`, suítes Vitest (`securityE18.test.js` + regressão) verdes, `vite build` `< 600 kB` e validação ao vivo no browser (`0` erros console/CSP/rede).
+
+---
+
+# Meta da Etapa E19 (PDCA) — Copiloto IA: Threads Persistentes, Exportação, `[[WikiLinks]]`/`@nota`, Compactação & TipTap
+
+## Metas Mensuráveis
+1. **Continuidade de Sessões (`RF-E19-01`, `RF-E19-06`):** Threads persistidas em `nexomente_copilot_threads_v1` (até `50` threads), restauradas automaticamente ao reabrir o app, pesquisáveis dentro do `AICopilotDrawer` e incluídas no Backup JSON/Cifrado.
+2. **Integração Bidirecional com o Vault (`RF-E19-02`, `RF-E19-03`, `RF-E19-05`):** Exportação de conversa completa em 1 clique, `[[WikiLinks]]` clicáveis nas respostas (mantendo o Drawer aberto), menção `@nota` no input e inserção direta no cursor ativo do TipTap (com fallback seguro).
+3. **Eficiência no Motor Local (`RF-E19-04`):** `compactMessagesForContext` mantém histórico completo na UI e limita o envio ao modelo aos últimos `6` turnos + resumo determinístico dos turnos anteriores.
+4. **Qualidade & Regressão Zero (`RNF-E19-01`):** `mapa:check` 100%, `eslint --max-warnings 0`, `copilotE19.test.js` + regressão + `i18nParity.test.js` verdes, `vite build` `< 600 kB` e browser ao vivo com `0` erros.

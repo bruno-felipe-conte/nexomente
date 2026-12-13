@@ -32,6 +32,9 @@ import {
   ArrowDownToLine,
   Map,
   Check,
+  History,
+  Plus,
+  Search,
 } from 'lucide-react';
 import { useNotes } from '../../hooks/useNotes';
 import { useUIStore } from '../../store/useUIStore';
@@ -44,6 +47,16 @@ import { SOCRATIC_SYSTEM_PROMPT, getGenerateMapAndPracticePrompt } from '../../l
 import CopilotMessageContent from './CopilotMessageContent';
 import toast from 'react-hot-toast';
 import { useTranslation } from '../../lib/i18n';
+import {
+  loadThreads,
+  saveThreads,
+  createThread,
+  upsertThread,
+  deleteThread,
+  filterThreads,
+  compactMessagesForContext,
+  formatThreadAsMarkdown,
+} from '../../lib/ai/copilotThreads';
 
 const MAX_CHARS = aiProvider.MAX_COPILOT_CHARS || 1500;
 export const MAX_CHAIN_BUBBLES = 5;
@@ -121,10 +134,25 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
   const { t, locale } = useTranslation();
   const { create: createFlashcard } = useFlashcards();
   const processedCardHashesRef = useRef(new Set());
-  const [copilotMode, setCopilotMode] = useState(
-    () => localStorage.getItem('nexomente_copilot_mode') || 'assistant'
-  );
+  const [threads, setThreads] = useState(() => loadThreads());
+  const [activeThreadId, setActiveThreadId] = useState(() => {
+    const initial = loadThreads();
+    if (initial.length > 0) return initial[0].id;
+    const savedMode = localStorage.getItem('nexomente_copilot_mode') || 'assistant';
+    return createThread({ mode: savedMode }).id;
+  });
+  const [showHistoryPanel, setShowHistoryPanel] = useState(false);
+  const [threadSearch, setThreadSearch] = useState('');
+  const [copilotMode, setCopilotMode] = useState(() => {
+    const initial = loadThreads();
+    if (initial.length > 0) return initial[0].mode || 'assistant';
+    return localStorage.getItem('nexomente_copilot_mode') || 'assistant';
+  });
   const [messages, setMessages] = useState(() => {
+    const initial = loadThreads();
+    if (initial.length > 0 && Array.isArray(initial[0].messages) && initial[0].messages.length > 0) {
+      return initial[0].messages;
+    }
     const savedMode = localStorage.getItem('nexomente_copilot_mode') || 'assistant';
     return [
       {
@@ -398,19 +426,24 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
 
       try {
         const context = getContextSnippet();
+        const { summary: compactedSummary, recentMessages } = compactMessagesForContext(
+          messagesRef.current || messages
+        );
+        const enrichedContext = compactedSummary
+          ? `[Resumo dos turnos anteriores]\n${compactedSummary}\n\n${context}`
+          : context;
         let resposta = '';
         let durationMs = 0;
 
         let rawResult = null;
         if (copilotMode === 'socratic') {
-          // Modo Tutor Socrático Adaptativo: Injeta SOCRATIC_SYSTEM_PROMPT e histórico dedutivo
+          // Modo Tutor Socrático Adaptativo: Injeta SOCRATIC_SYSTEM_PROMPT e histórico compactado
           const systemMsg = {
             role: 'system',
-            content: `${SOCRATIC_SYSTEM_PROMPT}\n\n[Contexto do Vault e Notas]: ${context}`,
+            content: `${SOCRATIC_SYSTEM_PROMPT}\n\n[Contexto do Vault e Notas]: ${enrichedContext}`,
           };
-          const priorHistory = (messagesRef.current || messages)
+          const priorHistory = recentMessages
             .filter((m) => m.role === 'user' || m.role === 'assistant')
-            .slice(-8)
             .map((m) => ({
               role: m.role,
               content: m.text,
@@ -425,7 +458,13 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
             throw new Error(rawResult?.error || 'Erro na resposta do Tutor Socrático');
           }
         } else if (aiProvider?.askAI) {
-          rawResult = await aiProvider.askAI(texto, context, { withMetrics: true, onToken });
+          const recentHistoryText =
+            recentMessages.length > 0
+              ? `\n\n[Turnos recentes]\n${recentMessages
+                  .map((m) => `${m.role === 'user' ? 'Usuário' : 'Copiloto'}: ${m.text}`)
+                  .join('\n')}`
+              : '';
+          rawResult = await aiProvider.askAI(texto, `${enrichedContext}${recentHistoryText}`, { withMetrics: true, onToken });
           if (rawResult && typeof rawResult === 'object') {
             resposta = rawResult.text;
             durationMs = rawResult.durationMs;
@@ -853,12 +892,26 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
     [createNote, copilotMode, locale, t]
   );
 
-  // Ação de retorno: Anexar ao final da nota ativa
+  // Ação de retorno: Inserir no cursor ativo do TipTap ou anexar ao final da nota ativa
   const handleInserirNaNotaAtiva = useCallback(
     (text) => {
       const target =
         attachedNotes[0] ||
         (pendingNoteAction?.noteId ? notas.find((n) => n.id === pendingNoteAction.noteId) : null);
+
+      const insertAtCursor = useUIStore.getState().copilotInsertHandler;
+      if (activeTab === 'notes' && typeof insertAtCursor === 'function') {
+        const inserted = insertAtCursor(text);
+        if (inserted) {
+          toast.success(
+            t('copilot.noteInserted', 'Conteúdo inserido na nota "{title}"!', {
+              title: target?.titulo || 'Nota Ativa',
+            }),
+            { icon: '📌' }
+          );
+          return;
+        }
+      }
 
       if (!target) {
         toast(t('copilot.noActiveNote', 'Nenhuma nota aberta ou anexada. Use "Criar Nova Nota".'), { icon: 'ℹ️' });
@@ -871,7 +924,152 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
       updateNote(target.id, { conteudo: novoConteudo });
       toast.success(t('copilot.noteInserted', 'Conteúdo inserido na nota "{title}"!', { title: target.titulo }), { icon: '📌' });
     },
-    [attachedNotes, pendingNoteAction, notas, updateNote, t]
+    [attachedNotes, pendingNoteAction, notas, updateNote, activeTab, t]
+  );
+
+  // Persistência automática das threads em localStorage (E19)
+  useEffect(() => {
+    const hasUserTurn = messages.some((m) => m.role === 'user');
+    const isStreamingNow = messages.some((m) => m.isStreaming);
+    if (!hasUserTurn || isStreamingNow) return;
+
+    const originNote =
+      attachedNotes[0] ||
+      (pendingNoteAction?.noteId ? notas.find((n) => n.id === pendingNoteAction.noteId) : null);
+
+    const existingList = loadThreads();
+    const existing = existingList.find((th) => th.id === activeThreadId);
+    const updated = createThread({
+      id: activeThreadId,
+      mode: copilotMode,
+      sourceNoteId: existing?.sourceNoteId || originNote?.id || null,
+      sourceNoteTitle: existing?.sourceNoteTitle || originNote?.titulo || '',
+      createdAt: existing?.createdAt,
+      updatedAt: new Date().toISOString(),
+      messages,
+    });
+    saveThreads(upsertThread(existingList, updated));
+  }, [messages, activeThreadId, copilotMode, attachedNotes, pendingNoteAction, notas]);
+
+  const buildWelcomeMessage = useCallback(
+    (mode) => ({
+      id: `init-${Date.now()}`,
+      role: 'assistant',
+      text:
+        mode === 'socratic'
+          ? t('copilot.welcomeSocratic', 'Olá! Sou seu Tutor Socrático. Qual conceito ou tema você gostaria de explorar e dominar passo a passo hoje?')
+          : t('copilot.welcomeAssistant', 'Olá! Sou seu Copiloto Neural local. Como posso ajudar com seus estudos ou notas hoje?'),
+      responseTimeMs: 25,
+    }),
+    [t]
+  );
+
+  const handleNewThread = useCallback(() => {
+    stopSpeaking();
+    const originNote =
+      attachedNotes[0] ||
+      (pendingNoteAction?.noteId ? notas.find((n) => n.id === pendingNoteAction.noteId) : null);
+    const next = createThread({
+      mode: copilotMode,
+      sourceNoteId: originNote?.id || null,
+      sourceNoteTitle: originNote?.titulo || '',
+    });
+    setActiveThreadId(next.id);
+    setMessages([buildWelcomeMessage(copilotMode)]);
+    setAttachedNotes([]);
+    setSelectedSnippet('');
+    setShowHistoryPanel(false);
+  }, [stopSpeaking, copilotMode, attachedNotes, pendingNoteAction, notas, buildWelcomeMessage]);
+
+  const handleSelectThread = useCallback(
+    (thread) => {
+      if (!thread) return;
+      stopSpeaking();
+      setActiveThreadId(thread.id);
+      setCopilotMode(thread.mode === 'socratic' ? 'socratic' : 'assistant');
+      setMessages(
+        Array.isArray(thread.messages) && thread.messages.length > 0
+          ? thread.messages
+          : [buildWelcomeMessage(thread.mode)]
+      );
+      setShowHistoryPanel(false);
+    },
+    [stopSpeaking, buildWelcomeMessage]
+  );
+
+  const handleDeleteThread = useCallback(
+    (threadId) => {
+      setThreads((prev) => {
+        const nextList = deleteThread(prev, threadId);
+        saveThreads(nextList);
+        if (threadId === activeThreadId) {
+          if (nextList.length > 0) {
+            const fallback = nextList[0];
+            setActiveThreadId(fallback.id);
+            setCopilotMode(fallback.mode === 'socratic' ? 'socratic' : 'assistant');
+            setMessages(
+              fallback.messages?.length ? fallback.messages : [buildWelcomeMessage(fallback.mode)]
+            );
+          } else {
+            const fresh = createThread({ mode: copilotMode });
+            setActiveThreadId(fresh.id);
+            setMessages([buildWelcomeMessage(copilotMode)]);
+          }
+        }
+        return nextList;
+      });
+    },
+    [activeThreadId, copilotMode, buildWelcomeMessage]
+  );
+
+  const handleExportThreadAsNote = useCallback(() => {
+    const hasContent = messages.some((m) => m.role === 'user');
+    if (!hasContent) {
+      toast(t('copilot.threads.empty', 'Nenhuma conversa encontrada.'), { icon: 'ℹ️' });
+      return;
+    }
+    const current =
+      threads.find((th) => th.id === activeThreadId) ||
+      createThread({ id: activeThreadId, mode: copilotMode, messages });
+    const exported = formatThreadAsMarkdown({ ...current, messages }, { locale });
+    const id = createNote({
+      titulo: exported.title,
+      conteudo: exported.content,
+      tags: exported.tags,
+    });
+    if (id) {
+      toast.success(
+        t('copilot.threads.exported', 'Conversa exportada para "{title}" no Vault!', {
+          title: exported.title,
+        }),
+        { icon: '📝' }
+      );
+    }
+  }, [messages, threads, activeThreadId, copilotMode, locale, createNote, t]);
+
+  const handleOpenWikiLink = useCallback(
+    (noteTitle) => {
+      const targetTitle = String(noteTitle || '').trim().toLowerCase();
+      if (!targetTitle) return;
+      const found =
+        (notas || []).find((n) => (n.titulo || '').trim().toLowerCase() === targetTitle) ||
+        (notas || []).find((n) => (n.titulo || '').trim().toLowerCase().includes(targetTitle));
+      if (!found) {
+        toast(t('copilot.noteNotFound', 'Nota "[[{title}]]" não encontrada no Vault.', { title: noteTitle }), {
+          icon: '🔍',
+        });
+        return;
+      }
+      const ui = useUIStore.getState();
+      ui.setPendingNoteAction({ noteId: found.id });
+      ui.setActiveTab('notes');
+    },
+    [notas, t]
+  );
+
+  const filteredThreadsList = useMemo(
+    () => filterThreads(threads, threadSearch),
+    [threads, threadSearch]
   );
 
   // Detecção de Menção com @ no input
@@ -939,121 +1137,156 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
             className="fixed top-0 right-0 bottom-0 w-full sm:w-[420px] bg-nx-depth border-l border-nx-border z-[120] flex flex-col shadow-2xl"
           >
             {/* Header da Gaveta */}
-            <div className="p-4 border-b border-nx-border flex items-center justify-between bg-nx-surface/60">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-nx-primary/15 border border-nx-primary/40 flex items-center justify-center text-nx-primary">
-                  <Sparkles size={16} />
+            <div className="px-4 py-3 border-b border-nx-border bg-nx-surface/60 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-8 h-8 rounded-lg bg-nx-primary/15 border border-nx-primary/40 flex items-center justify-center text-nx-primary shrink-0">
+                    <Sparkles size={16} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-nx-bright leading-tight flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">
+                        {copilotMode === 'socratic' ? t('copilot.modeSocraticTitle', 'Tutor Socrático') : t('copilot.modeAssistantTitle', 'Copiloto Neural')}
+                      </span>
+                      <span
+                        className={`text-[9px] font-mono px-1.5 py-0.5 rounded border max-w-[140px] truncate shrink-0 ${
+                          activeProvider === 'http'
+                            ? 'bg-indigo-950/60 border-indigo-500/40 text-indigo-300'
+                            : 'bg-nx-overlay border-nx-primary/40 text-nx-secondary'
+                        }`}
+                        title={modelBadgeLabel}
+                      >
+                        {modelBadgeLabel}
+                      </span>
+                    </h3>
+                    <p className="text-[10px] text-nx-dim truncate">
+                      {copilotMode === 'socratic'
+                        ? t('copilot.subSocratic', 'Dedução Passo a Passo • FSRS')
+                        : t('copilot.subAssistant', 'RAG Local • Conversação por Voz')}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-nx-bright leading-tight flex items-center gap-1.5">
-                    <span>{copilotMode === 'socratic' ? t('copilot.modeSocraticTitle', 'Tutor Socrático') : t('copilot.modeAssistantTitle', 'Copiloto Neural')}</span>
-                    <span
-                      className={`text-[9px] font-mono px-1.5 py-0.5 rounded border max-w-[170px] truncate ${
-                        activeProvider === 'http'
-                          ? 'bg-indigo-950/60 border-indigo-500/40 text-indigo-300'
-                          : 'bg-nx-overlay border-nx-primary/40 text-nx-secondary'
-                      }`}
-                      title={modelBadgeLabel}
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {onExpandFullScreen && (
+                    <button
+                      type="button"
+                      onClick={onExpandFullScreen}
+                      title={t('copilot.expandTitle', 'Expandir para tela cheia')}
+                      className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
                     >
-                      {modelBadgeLabel}
-                    </span>
-                  </h3>
-                  <p className="text-[10px] text-nx-dim">
-                    {copilotMode === 'socratic'
-                      ? t('copilot.subSocratic', 'Dedução Passo a Passo • FSRS')
-                      : t('copilot.subAssistant', 'RAG Local • Conversação por Voz')}
-                  </p>
+                      <Maximize2 size={15} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    title={t('copilot.closeTitle', 'Fechar (Esc)')}
+                    className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
+                  >
+                    <X size={17} />
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1">
-                {/* Seletor de Voz Neural e Velocidade */}
-                <button
-                  type="button"
-                  onClick={() => setVoiceMenuOpen(!voiceMenuOpen)}
-                  title={t('copilot.voiceConfigTitle', 'Configurar Voz Neural e Velocidade')}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    voiceMenuOpen
-                      ? 'text-nx-primary bg-nx-primary/20 border border-nx-primary/40'
-                      : 'text-nx-dim hover:text-nx-bright hover:bg-nx-surface'
-                  }`}
-                >
-                  <Sliders size={15} />
-                </button>
-
-                {/* Botão de Síntese de Voz (TTS) */}
-                <button
-                  type="button"
-                  onClick={toggleTts}
-                  title={ttsEnabled ? t('copilot.ttsMuteTitle', 'Silenciar leitura em voz alta') : t('copilot.ttsUnmuteTitle', 'Ativar leitura em voz alta (TTS)')}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    ttsEnabled
-                      ? 'text-nx-primary bg-nx-primary/15 border border-nx-primary/30'
-                      : 'text-nx-dim hover:text-nx-bright hover:bg-nx-surface'
-                  }`}
-                >
-                  {ttsEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-                </button>
-
-                {/* Botão de Auto-Envio por Voz */}
-                <button
-                  type="button"
-                  onClick={toggleAutoSend}
-                  title={
-                    autoSendVoice
-                      ? t('copilot.autoSendOnTitle', 'Auto-envio ativado: perguntas faladas são enviadas direto')
-                      : t('copilot.autoSendOffTitle', 'Auto-envio desativado: fala vira rascunho no campo')
-                  }
-                  className={`p-1.5 rounded-lg text-[10px] font-mono font-bold transition-colors cursor-pointer ${
-                    autoSendVoice
-                      ? 'text-accent-gold bg-accent-gold/15 border border-accent-gold/30'
-                      : 'text-nx-dim hover:text-nx-bright hover:bg-nx-surface'
-                  }`}
-                >
-                  ⚡AUTO
-                </button>
-
-                {onExpandFullScreen && (
+              <div className="flex items-center justify-between gap-1 pt-0.5">
+                <div className="flex items-center gap-1">
+                  {/* Seletor de Voz Neural e Velocidade */}
                   <button
                     type="button"
-                    onClick={onExpandFullScreen}
-                    title={t('copilot.expandTitle', 'Expandir para tela cheia')}
+                    onClick={() => setVoiceMenuOpen(!voiceMenuOpen)}
+                    title={t('copilot.voiceConfigTitle', 'Configurar Voz Neural e Velocidade')}
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                      voiceMenuOpen
+                        ? 'text-nx-primary bg-nx-primary/20 border border-nx-primary/40'
+                        : 'text-nx-dim hover:text-nx-bright hover:bg-nx-surface'
+                    }`}
+                  >
+                    <Sliders size={14} />
+                  </button>
+
+                  {/* Botão de Síntese de Voz (TTS) */}
+                  <button
+                    type="button"
+                    onClick={toggleTts}
+                    title={ttsEnabled ? t('copilot.ttsMuteTitle', 'Silenciar leitura em voz alta') : t('copilot.ttsUnmuteTitle', 'Ativar leitura em voz alta (TTS)')}
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                      ttsEnabled
+                        ? 'text-nx-primary bg-nx-primary/15 border border-nx-primary/30'
+                        : 'text-nx-dim hover:text-nx-bright hover:bg-nx-surface'
+                    }`}
+                  >
+                    {ttsEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                  </button>
+
+                  {/* Botão de Auto-Envio por Voz */}
+                  <button
+                    type="button"
+                    onClick={toggleAutoSend}
+                    title={
+                      autoSendVoice
+                        ? t('copilot.autoSendOnTitle', 'Auto-envio ativado: perguntas faladas são enviadas direto')
+                        : t('copilot.autoSendOffTitle', 'Auto-envio desativado: fala vira rascunho no campo')
+                    }
+                    className={`px-1.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-colors cursor-pointer ${
+                      autoSendVoice
+                        ? 'text-accent-gold bg-accent-gold/15 border border-accent-gold/30'
+                        : 'text-nx-dim hover:text-nx-bright hover:bg-nx-surface'
+                    }`}
+                  >
+                    ⚡AUTO
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setThreads(loadThreads());
+                      setShowHistoryPanel((prev) => !prev);
+                    }}
+                    data-testid="copilot-history-toggle"
+                    title={t('copilot.threads.title', 'Histórico de Conversas')}
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer relative ${
+                      showHistoryPanel
+                        ? 'bg-nx-primary/15 text-nx-primary'
+                        : 'text-nx-dim hover:text-nx-bright hover:bg-nx-surface'
+                    }`}
+                  >
+                    <History size={14} />
+                    {threads.length > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-nx-primary text-white text-[9px] font-bold flex items-center justify-center">
+                        {threads.length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNewThread}
+                    data-testid="copilot-new-thread"
+                    title={t('copilot.threads.new', 'Nova Conversa')}
                     className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
                   >
-                    <Maximize2 size={15} />
+                    <Plus size={14} />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopSpeaking();
-                    setAttachedNotes([]);
-                    setSelectedSnippet('');
-                    setMessages([
-                      {
-                        id: `init-${Date.now()}`,
-                        role: 'assistant',
-                        text:
-                          copilotMode === 'socratic'
-                            ? t('copilot.cleanSocratic', 'Histórico limpo. Qual conceito ou tópico você deseja construir passo a passo?')
-                            : t('copilot.cleanAssistant', 'Histórico limpo. Como posso ajudar com seus estudos ou notas hoje?'),
-                        responseTimeMs: 20,
-                      },
-                    ]);
-                  }}
-                  title={t('copilot.clearTitle', 'Limpar histórico e contexto')}
-                  className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
-                >
-                  <Trash2 size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  title={t('copilot.closeTitle', 'Fechar (Esc)')}
-                  className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
-                >
-                  <X size={17} />
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleExportThreadAsNote}
+                    data-testid="copilot-export-thread"
+                    title={t('copilot.threads.exportNote', 'Exportar conversa como nota')}
+                    className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
+                  >
+                    <FilePlus size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNewThread}
+                    title={t('copilot.clearTitle', 'Limpar histórico e contexto')}
+                    className="p-1.5 rounded-lg text-nx-dim hover:text-nx-bright hover:bg-nx-surface transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1086,6 +1319,92 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 </button>
               </div>
             </div>
+
+            {/* Painel Expansível de Histórico de Conversas (Threads - E19) */}
+            <AnimatePresence>
+              {showHistoryPanel && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden border-b border-nx-border bg-nx-depth/95"
+                  data-testid="copilot-history-panel"
+                >
+                  <div className="p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-nx-bright flex items-center gap-1.5">
+                        <History size={12} className="text-nx-primary" />
+                        {t('copilot.threads.title', 'Histórico de Conversas')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleNewThread}
+                        className="text-[10px] font-semibold text-nx-primary hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus size={11} />
+                        {t('copilot.threads.new', 'Nova Conversa')}
+                      </button>
+                    </div>
+
+                    <div className="relative">
+                      <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-nx-dim" />
+                      <input
+                        type="text"
+                        value={threadSearch}
+                        onChange={(e) => setThreadSearch(e.target.value)}
+                        data-testid="copilot-history-search"
+                        placeholder={t('copilot.threads.searchPlaceholder', 'Buscar conversas...')}
+                        className="w-full h-7 pl-7 pr-2.5 bg-nx-surface border border-nx-border rounded-lg text-[11px] text-nx-bright placeholder-nx-subtle focus:outline-none focus:border-nx-primary"
+                      />
+                    </div>
+
+                    <div className="max-h-48 overflow-y-auto space-y-1 scrollbar-thin">
+                      {filteredThreadsList.length === 0 ? (
+                        <div className="py-3 text-center text-[11px] text-nx-dim">
+                          {t('copilot.threads.empty', 'Nenhuma conversa encontrada.')}
+                        </div>
+                      ) : (
+                        filteredThreadsList.map((th) => {
+                          const isCurrent = th.id === activeThreadId;
+                          return (
+                            <div
+                              key={th.id}
+                              className={`group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] transition-colors ${
+                                isCurrent
+                                  ? 'bg-nx-primary/15 border-nx-primary/40 text-nx-bright'
+                                  : 'bg-nx-surface/40 border-nx-border/60 text-nx-text hover:bg-nx-surface'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => handleSelectThread(th)}
+                                className="flex-1 min-w-0 text-left cursor-pointer"
+                              >
+                                <div className="font-semibold truncate">{th.title}</div>
+                                <div className="text-[9px] text-nx-dim flex items-center gap-1.5 truncate">
+                                  <span>{th.mode === 'socratic' ? '🎓' : '🤖'}</span>
+                                  <span>{new Date(th.updatedAt).toLocaleDateString(locale || 'pt-BR')}</span>
+                                  {th.sourceNoteTitle && <span className="truncate">• [[{th.sourceNoteTitle}]]</span>}
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteThread(th.id)}
+                                data-testid="copilot-thread-delete"
+                                title={t('copilot.threads.deleteTitle', 'Excluir conversa')}
+                                className="p-1 rounded text-nx-dim hover:text-nx-error hover:bg-nx-error-bg/50 transition-colors cursor-pointer shrink-0"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Painel Expansível de Configuração de Voz Neural */}
             <AnimatePresence>
@@ -1258,7 +1577,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                         </div>
                       )}
 
-                      <CopilotMessageContent content={m.text} isUser={isUser} />
+                      <CopilotMessageContent content={m.text} isUser={isUser} onOpenWikiLink={handleOpenWikiLink} />
                       {m.isStreaming && (
                         <span className="inline-block w-1.5 h-3 bg-nx-primary animate-pulse ml-1 align-middle rounded-sm" />
                       )}

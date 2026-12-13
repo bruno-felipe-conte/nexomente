@@ -116,3 +116,16 @@
 | **RF-E18-04** | Implementar criptografia opt-in por senha para backups (`backupCrypto.js` + `DataBackupSettings.jsx` + i18n `pt-BR`/`en-US`/`es-ES`) mantendo suporte a backups legados (`SEC-12`) | `E18` | `securityE18.test.js` + `i18nParity.test.js` + browser | ✅ Concluído |
 | **RF-E18-05** | Migrar `electron/ai/hardwareDetector.js` para `execFileSync` (`shell: false`) corrigindo `--format=csv,noheader` (`SEC-13`) | `E18` | `securityE18.test.js` + `node --check` | ✅ Concluído |
 | **RNF-E18-01** | `mapa:check` 100%, `eslint --max-warnings 0` (`0/0`), `node --check` em `electron/` e `scripts/`, Vitest verde, `vite build` (`index < 600 kB`) e browser ao vivo sem erros | `E18` | `mapa:check`, `eslint`, `node --check`, `vitest`, `vite build`, browser | ✅ Concluído |
+
+---
+
+## Requisitos & Matriz de Rastreabilidade (E19)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E19-01** | Persistência local de múltiplas sessões/threads (`copilotThreads.js`) com título automático, data, modo, nota de origem, busca, `+ Nova Conversa`, troca e exclusão dentro do `AICopilotDrawer` (`C1: a`) | `E19` | `copilotE19.test.js` + browser ao vivo | ✅ Concluído |
+| **RF-E19-02** | Exportação de conversa inteira como Nota Markdown permanente no Vault com `[[WikiLinks]]` em 1 clique (`formatThreadAsMarkdown`) | `E19` | `copilotE19.test.js` + browser ao vivo | ✅ Concluído |
+| **RF-E19-03** | Citações `[[Nota]]` clicáveis em `CopilotMessageContent.jsx` abrindo a nota no Vault mantendo o Drawer aberto (`C3: a`) + autocomplete `@nota` no input para anexar múltiplas notas em `attachedNotes` | `E19` | `copilotE19.test.js` + browser ao vivo | ✅ Concluído |
+| **RF-E19-04** | Compactação determinística de contexto (`compactMessagesForContext`: resumo extrativo dos turnos antigos + últimos `6` turnos íntegros para o Gemma 4 local) (`C2: a`) | `E19` | `copilotE19.test.js` | ✅ Concluído |
+| **RF-E19-05** | Inserção direta no cursor ativo do editor TipTap quando aberto, com fallback para anexar ao final via `updateNote` (`C4: a`) | `E19` | `copilotE19.test.js` + browser ao vivo | ✅ Concluído |
+| **RF-E19-06** | Incluir threads do Copiloto na exportação/restauração de backup (`DataBackupSettings.jsx`, inclusive backup cifrado E18) + paridade i18n (`pt-BR`/`en-US`/`es-ES`) (`E1: a`) | `E19` | `copilotE19.test.js` + `i18nParity.test.js` | ✅ Concluído |
+| **RNF-E19-01** | `mapa:check` 100%, `eslint --max-warnings 0` (`0/0`), Vitest verde (`copilotE19.test.js` + regressão), `vite build` (`index < 600 kB`) e browser ao vivo sem erros | `E19` | `mapa:check`, `eslint`, `vitest`, `vite build`, browser | ✅ Concluído |

@@ -284,8 +284,8 @@ CodeSnippet.propTypes = {
   language: PropTypes.string,
 };
 
-// Parser de Linhas com Formatação Inline (LaTeX $...$, Negrito, Itálico, Código inline)
-function InlineRichText({ text }) {
+// Parser de Linhas com Formatação Inline (LaTeX $...$, [[WikiLinks]], Negrito, Itálico, Código inline)
+function InlineRichText({ text, onOpenWikiLink = null }) {
   if (!text) return null;
 
   // Divide por fórmulas inline $...$
@@ -304,10 +304,33 @@ function InlineRichText({ text }) {
       );
     }
 
-    // Processa negrito **...**, itálico *...* e código inline `...`
-    const tokens = lPart.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+    // Processa [[WikiLinks]], negrito **...**, itálico *...* e código inline `...`
+    const tokens = lPart.split(/(\[\[[^\]\n]+\]\]|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
 
     return tokens.map((token, tIdx) => {
+      if (token.startsWith('[[') && token.endsWith(']]') && token.length > 4) {
+        const noteTitle = token.slice(2, -2).trim();
+        if (!noteTitle) return token;
+        if (typeof onOpenWikiLink === 'function') {
+          return (
+            <button
+              key={`wl-${lIdx}-${tIdx}`}
+              type="button"
+              onClick={() => onOpenWikiLink(noteTitle)}
+              data-testid="copilot-wikilink-btn"
+              className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-nx-primary/15 text-nx-primary hover:bg-nx-primary/25 border border-nx-primary/30 font-semibold transition-colors cursor-pointer"
+              title={noteTitle}
+            >
+              [[{noteTitle}]]
+            </button>
+          );
+        }
+        return (
+          <span key={`wl-${lIdx}-${tIdx}`} className="font-semibold text-nx-primary">
+            [[{noteTitle}]]
+          </span>
+        );
+      }
       if (token.startsWith('**') && token.endsWith('**')) {
         return <strong key={tIdx} className="font-bold text-nx-bright">{token.slice(2, -2)}</strong>;
       }
@@ -328,6 +351,7 @@ function InlineRichText({ text }) {
 
 InlineRichText.propTypes = {
   text: PropTypes.string.isRequired,
+  onOpenWikiLink: PropTypes.func,
 };
 
 // Card Estético de Proposição Socrática Dominada (Auto-Forja FSRS)
@@ -401,7 +425,7 @@ SocraticFlashcardCard.propTypes = {
 /**
  * Componente Principal de Renderização da Mensagem do Copiloto
  */
-export default function CopilotMessageContent({ content, isUser = false }) {
+export default function CopilotMessageContent({ content, isUser = false, onOpenWikiLink = null }) {
   if (!content) return null;
 
   if (isUser) {
@@ -521,7 +545,7 @@ export default function CopilotMessageContent({ content, isUser = false }) {
                         <div key={lIdx} className="flex items-start gap-2 pl-2">
                           <span className="text-nx-primary text-xs select-none">•</span>
                           <span className="flex-1 min-w-0">
-                            <InlineRichText text={trimmed.slice(2)} />
+                            <InlineRichText text={trimmed.slice(2)} onOpenWikiLink={onOpenWikiLink} />
                           </span>
                         </div>
                       );
@@ -536,7 +560,7 @@ export default function CopilotMessageContent({ content, isUser = false }) {
                             {numMatch[1]}.
                           </span>
                           <span className="flex-1 min-w-0">
-                            <InlineRichText text={numMatch[2]} />
+                            <InlineRichText text={numMatch[2]} onOpenWikiLink={onOpenWikiLink} />
                           </span>
                         </div>
                       );
@@ -544,7 +568,7 @@ export default function CopilotMessageContent({ content, isUser = false }) {
 
                     return (
                       <p key={lIdx} className="leading-relaxed">
-                        <InlineRichText text={line} />
+                        <InlineRichText text={line} onOpenWikiLink={onOpenWikiLink} />
                       </p>
                     );
                   })}
@@ -561,4 +585,5 @@ export default function CopilotMessageContent({ content, isUser = false }) {
 CopilotMessageContent.propTypes = {
   content: PropTypes.string,
   isUser: PropTypes.bool,
+  onOpenWikiLink: PropTypes.func,
 };

@@ -376,7 +376,7 @@
 | Se alterar... | Componentes e Arquivos Afetados que Devem Ser Verificados |
 |---|---|
 | **`wasmEngine.js` / `DatabaseAdapter.js`** *(Schema SQLite / IndexedDB / `saveDB`)* | `useDBStore.js`, todos os 7 repositórios em `app/src/lib/db/repositories/`, `useNotes.js`, `useFlashcards.js`, `useMaterias.js`, testes `resilienceEdgeCases.test.js`, `useDBStore.test.js`, `integration.test.js`, `smoke.test.jsx`. |
-| **`aiProvider.js`** *(Contratos `chat`, `generate` e `getModel`)* | `useAIStore.js`, `useAIModel.js`, `embeddedService.js`, `AIChat.jsx`, `parser.js`, `useGerador.js`, `AIBar.jsx`, `Notas.jsx`, teste `aiService.test.js`. |
+| **`aiProvider.js` / `copilotThreads.js`** *(Contratos `chat`, `generate`, `getModel` e Threads E19)* | `useAIStore.js`, `useAIModel.js`, `embeddedService.js`, `AICopilotDrawer.jsx`, `DataBackupSettings.jsx`, `AIChat.jsx`, `parser.js`, `useGerador.js`, `AIBar.jsx`, `Notas.jsx`, testes `aiService.test.js`, `copilotE19.test.js`. |
 | **`eventBus.js` (`@core/events`)** *(Eventos de Domínio)* | `useFlashcards.js`, `useTamagotchiStore.js`, teste `aiService.test.js`. |
 | **`useTamagotchiStore.js`** *(Níveis, XP, HP e Passivas)* | `TamagotchiWidget.jsx`, `LevelCard.jsx`, `Header.jsx`, `Dashboard.jsx`, `Statistics.jsx`, `useStudyTimerStore.js`, `eventBus.js`, teste `resilienceEdgeCases.test.js`. |
 | **`useStudyTimerStore.js`** *(Timer, Estados de Estudo e Sessões)* | `Study.jsx`, `MiniTimerWidget.jsx`, `CircularTimer.jsx`, `App.jsx`, `Statistics.jsx`, teste `resilienceEdgeCases.test.js`, `miniTimer.test.jsx`, `behavioralScreen.test.jsx`. |

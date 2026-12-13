@@ -45,11 +45,13 @@ export const useUIStore = create((set) => ({
   pendingNoteAction: null,
   pendingNoteCategory: null,
   pendingChatNoteId: null,
+  copilotInsertHandler: null,
 
   // Actions
   setPendingNoteAction: (action) => set({ pendingNoteAction: action }),
   setPendingNoteCategory: (cat) => set({ pendingNoteCategory: cat }),
   setPendingChatNoteId: (noteId) => set({ pendingChatNoteId: noteId }),
+  setCopilotInsertHandler: (fn) => set({ copilotInsertHandler: typeof fn === 'function' ? fn : null }),
   setLoading: (loading) => set({ loadingGlobal: loading }),
 
   setTheme: (newTheme) => {

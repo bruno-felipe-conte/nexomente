@@ -14,6 +14,11 @@ import {
   isEncryptedBackup,
   MIN_BACKUP_PASSWORD_LENGTH,
 } from '../../lib/storage/backupCrypto';
+import {
+  loadThreads as loadCopilotThreads,
+  saveThreads as saveCopilotThreads,
+  mergeImportedThreads as mergeCopilotThreads,
+} from '../../lib/ai/copilotThreads';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 
@@ -141,6 +146,7 @@ export default function DataBackupSettings({ onModalOpenChange }) {
         flashcards,
         materias,
         pastas,
+        copilotThreads: loadCopilotThreads(),
       };
 
       const finalOutput = encryptExport
@@ -180,6 +186,11 @@ export default function DataBackupSettings({ onModalOpenChange }) {
       localStorage.setItem('nexomente_notas', JSON.stringify(parsed.notas));
     } else {
       throw new Error('Estrutura de backup inválida');
+    }
+
+    if (Array.isArray(parsed?.copilotThreads) && parsed.copilotThreads.length > 0) {
+      const mergedThreads = mergeCopilotThreads(loadCopilotThreads(), parsed.copilotThreads);
+      saveCopilotThreads(mergedThreads);
     }
 
     toast.success(t('settings.backup.restoreOk', 'Backup restaurado com sucesso! Reiniciando ecossistema...'));

@@ -7,6 +7,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ## [Unreleased]
 
+### 🧠 Copiloto IA & Produtividade (Etapa E19 — `ADR-0015`, tag `e19-fechada`)
+- **Histórico Persistente em Múltiplas Threads (`copilotThreads.js` + `AICopilotDrawer.jsx`):** conversas agora são salvas localmente (`nexomente_copilot_threads_v1`, até `50` sessões FIFO) com título automático, modo, nota de origem, busca, `+ Nova Conversa`, troca e exclusão dentro do próprio Drawer.
+- **Exportação de Conversa como Nota (`1` clique):** novo botão no cabeçalho do Drawer exporta toda a sessão em Markdown estruturado com `[[WikiLinks]]` direto para o Vault.
+- **Citações Clicáveis `[[Nota]]` & Menção `@nota`:** `CopilotMessageContent.jsx` renderiza `[[Título da Nota]]` como botão seguro que abre a nota no Vault mantendo o Drawer aberto; autocomplete `@nota` permite cruzar múltiplas notas no contexto.
+- **Compactação Inteligente de Contexto:** `compactMessagesForContext()` preserva todo o histórico na UI enquanto envia ao motor local Gemma 4 um resumo extrativo determinístico dos turnos antigos + os últimos `6` turnos íntegros.
+- **Inserção Direta no Cursor TipTap & Backup:** `useNotaEditor.js` registra inserção segura por nós ProseMirror no cursor ativo quando o editor está aberto (com fallback para anexar ao final); `DataBackupSettings.jsx` inclui `copilotThreads` no backup JSON/cifrado (`nexomente-enc-v1`).
+
 ---
 
 ## [1.1.3] — 2026-12-13

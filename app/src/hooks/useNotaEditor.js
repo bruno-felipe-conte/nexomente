@@ -304,6 +304,35 @@ export function useNotaEditor({ notaSelecionada, editando, update, addTag, setNo
     setShowCardApprove(false);
   }, []);
 
+  // Registra inserção direta no cursor ativo do TipTap para o Copiloto IA (E19)
+  useEffect(() => {
+    const setHandler = useUIStore.getState().setCopilotInsertHandler;
+    if (typeof setHandler !== 'function') return undefined;
+    if (!editor || !notaSelecionada) {
+      setHandler(null);
+      return undefined;
+    }
+
+    setHandler((rawText) => {
+      if (!editor || editor.isDestroyed || typeof rawText !== 'string' || !rawText.trim()) {
+        return false;
+      }
+      const lines = rawText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      const nodes = lines.map((line) => ({
+        type: 'paragraph',
+        content: [{ type: 'text', text: line }],
+      }));
+      if (nodes.length === 0) return false;
+      editor.chain().focus().insertContent(nodes).run();
+      salvarNota(editor.getHTML());
+      return true;
+    });
+
+    return () => {
+      setHandler(null);
+    };
+  }, [editor, notaSelecionada, salvarNota]);
+
   return {
     editor,
     saveStatus,

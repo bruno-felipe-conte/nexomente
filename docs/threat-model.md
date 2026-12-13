@@ -75,3 +75,13 @@
 | **Abuso do binário Electron empacotado como runtime Node (`ELECTRON_RUN_AS_NODE=1` / `--inspect`) (`SEC-12`)** | Elevation of Privilege / Tampering | Médio | `scripts/afterPack-fuses.js` aplica `@electron/fuses` no empacotamento (`RunAsNode=false`, `EnableNodeCliInspectArguments=false`, `OnlyLoadAppFromAsar=true`, `EnableCookieEncryption=true`). |
 | **Exposição de backups `.json` exportados fora do dispositivo (`SEC-12`)** | Information Disclosure | Médio | `backupCrypto.js` oferece exportação opt-in cifrada por senha (`AES-256-GCM` + `PBKDF2-SHA256` `250.000` iterações, salt 128-bit e IV 96-bit aleatórios) e descriptografia autenticada na restauração. |
 | **Spawn via shell no detector de hardware (`SEC-13`)** | Tampering | Baixo | `electron/ai/hardwareDetector.js` migrado para `execFileSync` com `shell: false`, argumentos em array e flag corrigida `--format=csv,noheader`. |
+
+---
+
+# Threat Model — Etapa E19: Copiloto IA (Threads, `[[WikiLinks]]`, `@nota`, Exportação & TipTap)
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **XSS via citação `[[...]]` gerada pelo LLM ou texto malicioso em thread restaurada** | Tampering / XSS | Médio | `CopilotMessageContent.jsx` renderiza `[[Título]]` via nós React (`<button type="button">`) com texto escapado por padrão do React, sem `dangerouslySetInnerHTML` nem `href` dinâmico. |
+| **Exaustão de cota `localStorage` ou corrupção de JSON por histórico extenso** | Denial of Service / Tampering | Baixo | `copilotThreads.js` impõe limite de `50` threads FIFO, truncamento defensivo de entradas corrompidas e `try/catch` em leitura/escrita sem derrubar o app. |
+| **Injeção de prompt ao anexar múltiplas notas via `@nota`** | Tampering | Baixo | Conteúdo das notas anexadas é encapsulado com delimitadores claros de contexto (`[NOTA ANEXADA: título]`) e limite de caracteres por nota. |
