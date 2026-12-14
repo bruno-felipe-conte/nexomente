@@ -9,6 +9,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+## [1.3.0] — 2026-12-13
+
+### Adicionado (`E22` — Animação de Resposta no Chat & Sistema de Tour Guiado)
+- **Animação adaptativa na reprodução de respostas no chat (`AICopilotDrawer`):** novo hook `useAnimatedStreamText` + componente `AnimatedCopilotText` com efeito typewriter suave em 60fps (`requestAnimationFrame`), tanto em streaming quanto em respostas rápidas devolvidas em bloco, com fatiamento seguro para `[[WikiLinks]]` e fórmulas KaTeX `$...$`, indicador pré-token (3 pontinhos), cursor `.nx-chat-cursor`, botão **"Mostrar tudo"** para conclusão instantânea, respeito automático a `prefers-reduced-motion: reduce` e toggle persistente **"Animação das Respostas no Chat"** em Configurações Básicas (`nexomente_chat_animation`).
+- **Tour Breve automático no 1º acesso (`6` passos):** spotlight interativo (`AppTourOverlay` carregado sob demanda via `React.lazy` + `tourSteps.js`) destacando Dashboard, Notas, Flashcards/Forja, Grafo, Copiloto (`Ctrl+J`) e Configurações, com navegação por botões/teclado (`Esc`/setas), persistência em `nexomente_tour_v1_status` e convite ao Tour Completo ao final (`ADR-0018`).
+- **Tour Completo em Configurações (`11` passos):** novo card **"Guia & Tour do App"** em `BasicSettingsView.jsx` com os botões **"Rever Tour Breve (6 passos)"** e **"Iniciar Tour Completo (11 passos)"**, navegando automaticamente pelas abas reais (`Dashboard`, `Notas`, `Flashcards`, `Poemas`, `Grafo`, Pomodoro, Copiloto, Tema, Kora e Configurações Básicas/Avançadas) com posicionamento anti-sobreposição geométrica (`computeTooltipPosition`) e paridade 100% em `pt-BR`, `en-US` e `es-ES`.
+
+---
+
 ## [1.2.2] — 2026-12-13
 
 ### Corrigido (`E21` — Boot Desktop Electron)
