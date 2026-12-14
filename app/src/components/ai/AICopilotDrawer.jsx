@@ -592,6 +592,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   ...m,
                   text: partialText || t('copilot.warmupFallback', 'O motor neural local está aquecendo. Tente novamente em instantes.'),
                   isStreaming: false,
+                  animate: false,
                   responseTimeMs: durationMs,
                   modelUsed: activeProvider === 'http' ? modelBadgeLabel : 'Gemma 4 Local',
                 }

@@ -174,6 +174,7 @@ describe('Etapa E22 — Animação Adaptativa no Chat & Sistema de Tour Guiado',
     expect(settingsSrc).toContain('btn-start-full-tour');
     expect(settingsSrc).toContain('data-tour="open-advanced-settings"');
     expect(copilotSrc).toContain('AnimatedCopilotText');
+    expect(copilotSrc).toMatch(/isStreaming:\s*false,\s*animate:\s*false,/);
     expect(sidebarSrc).toContain('data-tour={`nav-${item.id}`}');
     expect(sidebarSrc).toContain('data-tour="sidebar-kora"');
     expect(headerSrc).toContain('data-tour="header-copilot"');

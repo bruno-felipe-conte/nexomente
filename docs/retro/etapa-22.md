@@ -48,3 +48,14 @@
   git revert --no-commit e21-fechada..e22-fechada
   ```
 - Não houve alterações de schema SQLite (`nexomente-vault.sqlite`) nem de `node_modules`.
+
+
+---
+
+## 5. Micro-Hotfix `E22.1` (`2026-12-14` — `e22.1-fechada`)
+- **Causa identificada no GitHub Actions CI (`run #49413822413`):** `empiricalCopilotMode.test.jsx:303` (`handles AI inference failure gracefully in Socratic mode without crashing`) verificava sincronamente a mensagem de erro `"O motor neural local está aquecendo..."`, enquanto o bloco `catch` de `executeSend` em `AICopilotDrawer.jsx` mantinha `animate: true`, atrasando 1 frame do `requestAnimationFrame`.
+- **Correção aplicada:** `animate: false` explícito no `catch` de `AICopilotDrawer.jsx` (mensagens de erro/fallback do sistema nunca devem sofrer atraso de animação typewriter) + asserção contratual em `tourAndChatAnimationE22.test.js` + remoção dos instaladores obsoletos `1.2.1`/`1.2.2` de `dist-electron/` (`2,4 GB -> 793 MB`).
+- **Evidências de `/check` (`E22.1`):**
+  - `npm run mapa:check`: `exit code 0` (`96` arquivos / `22` canais IPC).
+  - `eslint app/src/ electron/ --max-warnings 0`: `exit code 0` (`0` erros / `0` warnings).
+  - `vitest run` (suíte completa): **`63 passed (63)` suítes / `541 passed (541)` testes** em `32.44s`.
