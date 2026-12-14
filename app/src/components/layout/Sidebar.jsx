@@ -195,6 +195,7 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
             return (
               <button
                 key={item.id}
+                data-tour={`nav-${item.id}`}
                 onClick={() => handleNavigate(item.id)}
                 onMouseEnter={() => onPrefetch?.(item.id)}
                 onFocus={() => onPrefetch?.(item.id)}
@@ -286,6 +287,7 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
           <button
             type="button"
             data-testid="kora-sidebar-card"
+            data-tour="sidebar-kora"
             onClick={() => setKoraModalOpen(true)}
             className="w-full py-1.5 px-0 rounded-[12px] bg-nx-surface/80 border border-nx-border hover:border-nx-primary/50 transition-colors cursor-pointer shadow-sm overflow-hidden text-left"
             title={

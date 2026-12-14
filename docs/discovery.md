@@ -129,3 +129,31 @@
 | **RF-E19-05** | Inserção direta no cursor ativo do editor TipTap quando aberto, com fallback para anexar ao final via `updateNote` (`C4: a`) | `E19` | `copilotE19.test.js` + browser ao vivo | ✅ Concluído |
 | **RF-E19-06** | Incluir threads do Copiloto na exportação/restauração de backup (`DataBackupSettings.jsx`, inclusive backup cifrado E18) + paridade i18n (`pt-BR`/`en-US`/`es-ES`) (`E1: a`) | `E19` | `copilotE19.test.js` + `i18nParity.test.js` | ✅ Concluído |
 | **RNF-E19-01** | `mapa:check` 100%, `eslint --max-warnings 0` (`0/0`), Vitest verde (`copilotE19.test.js` + regressão), `vite build` (`index < 600 kB`) e browser ao vivo sem erros | `E19` | `mapa:check`, `eslint`, `vitest`, `vite build`, browser | ✅ Concluído |
+
+
+---
+
+# Discovery da Etapa E22 — Animação de Resposta no Chat & Sistema de Tour Guiado
+
+- **Data:** 2026-12-13
+- **Modo:** `/auto-process` (com opções ⭐ recomendadas aprovadas pelo usuário)
+
+## Decisões Aprovadas (Opções ⭐ Recomendadas)
+- **C1 (`⭐ a` — Typewriter Suave Adaptativo):** Revelação progressiva em 60fps (`requestAnimationFrame`) para novas respostas do assistente no `AICopilotDrawer`, tanto em streaming quanto quando o provedor responde de forma quase instantânea/em bloco, com fatiamento seguro para Markdown/`[[WikiLinks]]`/KaTeX, indicador de digitação pré-token, cursor sutil e botão "Mostrar tudo".
+- **C2 (`⭐ a` — Controle + Acessibilidade):** Respeito automático a `prefers-reduced-motion: reduce` + toggle persistente **"Animação das Respostas no Chat"** em Configurações Básicas (`nexomente_chat_animation`) + botão de conclusão instantânea no balão.
+- **C3 (`⭐ a` — Tour Breve com Spotlight no 1º Acesso):** Spotlight interativo de 6 passos destacando as áreas reais da tela (Dashboard, Notas, Flashcards/Forja, Grafo, Copiloto `Ctrl+J` e Configurações), disparado automaticamente uma única vez no 1º acesso (após estabilização do boot, nunca em URL `?tab=` nem no modo Avançado), com `Voltar / Próximo / Pular`, atalho `Esc`/setas e opção de iniciar o Tour Completo ao concluir.
+- **C4 (`⭐ a` — Tour Completo em Configurações):** Card **"Guia & Tour do App"** em `BasicSettingsView.jsx` com 2 gatilhos: **"Rever Tour Breve"** e **"Iniciar Tour Completo"** (11 passos navegando automaticamente pelas abas: Dashboard, Notas, Flashcards, Poemas, Grafo, Pomodoro, Copiloto, Tema, Kora e Configurações Básicas/Avançadas).
+- **E1 (`⭐ a` — Persistência em `localStorage`):** Chave versionada `nexomente_tour_v1_status` (`pending | completed | skipped`) sincronizada com `nexomente_onboarding_done`, sem necessidade de migration SQLite.
+- **G1 (`⭐ a` — i18n + Temas):** Paridade 100% em `pt-BR`, `en-US` e `es-ES` validada por `i18nParity.test.js`, com tokens semânticos `nx-*` nos temas `vanilla` e `roasted` e foco/ARIA WCAG 2.2 AA.
+- **K1 (`⭐ /auto-process`):** Execução contínua `P → D → C → A → /release` com Terminal e Browser até `e22-fechada` e preparo local da release `v1.3.0`.
+
+## Requisitos & Matriz de Rastreabilidade (E22)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E22-01** | Animação typewriter suave adaptativa (`useAnimatedStreamText` + `AnimatedCopilotText`) em novas respostas do `AICopilotDrawer` (streaming e resposta em bloco), com fatiamento seguro de `[[WikiLinks]]`/KaTeX, indicador de digitação pré-token, cursor e botão "Mostrar tudo" (`C1: a`) | `E22` | `tourAndChatAnimationE22.test.js` (`6/6`) + browser ao vivo | ✅ Concluído |
+| **RF-E22-02** | Respeito automático a `prefers-reduced-motion: reduce` + toggle persistente "Animação das Respostas no Chat" em `BasicSettingsView.jsx` (`nexomente_chat_animation`) (`C2: a`) | `E22` | `tourAndChatAnimationE22.test.js` + `settingsFocusMode.test.jsx` (`4/4`) + browser | ✅ Concluído |
+| **RF-E22-03** | Tour Breve interativo com spotlight em 6 passos disparado apenas no 1º acesso após estabilização, com navegação por botões/teclado (`Esc`/setas), `Voltar / Próximo / Pular` e convite ao Tour Completo no último passo (`C3: a`) | `E22` | `tourAndChatAnimationE22.test.js` + `useUIStore.test.js` (`7/7`) + browser | ✅ Concluído |
+| **RF-E22-04** | Card "Guia & Tour do App" em `BasicSettingsView.jsx` com gatilhos para "Rever Tour Breve" e "Iniciar Tour Completo" (11 passos navegando automaticamente pelas abas e recursos globais) (`C4: a`) | `E22` | `tourAndChatAnimationE22.test.js` + `settingsFocusMode.test.jsx` + browser | ✅ Concluído |
+| **RF-E22-05** | Persistência em `localStorage` via `nexomente_tour_v1_status` sincronizada com `nexomente_onboarding_done` sem regressão em testes existentes (`E1: a`) | `E22` | `tourAndChatAnimationE22.test.js` + `useUIStore.test.js` (`7/7`) | ✅ Concluído |
+| **RF-E22-06** | Paridade i18n 100% (`pt-BR`, `en-US`, `es-ES`), design tokens `nx-*` (`vanilla`/`roasted`), WCAG 2.2 AA e posicionamento anti-sobreposição geométrica (`computeTooltipPosition`) (`G1: a`) | `E22` | `i18nParity.test.js` (`2/2`) + `tourAndChatAnimationE22.test.js` + browser | ✅ Concluído |
+| **RNF-E22-01** | `AppTourOverlay` carregado via `React.lazy`, `mapa:check` 100%, `eslint --max-warnings 0` (0/0), Vitest verde e validação visual ao vivo (`0` erros console/CSP + zero colisões nos 2 temas) | `E22` | `mapa:check` (`96`/`22`), `eslint` (`0/0`), `vitest` (`6/6` suítes / `30/30`), browser (`0` erros) | ✅ Concluído |

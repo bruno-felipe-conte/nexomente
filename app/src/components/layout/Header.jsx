@@ -310,7 +310,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
           </div>
 
           {/* Global Pomodoro Timer Player & Popover */}
-          <div className="relative">
+          <div className="relative" data-tour="header-pomodoro">
             <button
               onClick={() => setIsPomodoroOpen(!isPomodoroOpen)}
               title={t('header.timer.title', 'Timer de Estudo')}
@@ -405,6 +405,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
 
           {/* Toggle Tema: Papel & Café vs. Café Torrado (Luz de Velas) */}
           <button
+            data-tour="header-theme"
             onClick={toggleTheme}
             title={
               theme === 'roasted'
@@ -428,6 +429,7 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
 
           {/* Copiloto Neural Global Button (Ação Primária Editorial) */}
           <button
+            data-tour="header-copilot"
             onClick={onToggleCopilot}
             title={t('header.copilot.title', 'Copiloto Neural Global (Ctrl+J)')}
             className="flex items-center gap-1.5 h-[36px] px-3.5 rounded-[9px] bg-nx-primary hover:bg-nx-primary-hover text-[#FDFBF7] text-[12px] font-semibold shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"

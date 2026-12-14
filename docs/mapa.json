@@ -140,7 +140,9 @@
         "app/src/pages/Graph.jsx",
         "app/src/pages/Settings.jsx",
         "app/src/components/settings/BasicSettingsView.jsx",
-        "app/src/components/settings/AdvancedSettingsFocusView.jsx"
+        "app/src/components/settings/AdvancedSettingsFocusView.jsx",
+        "app/src/components/ai/AICopilotDrawer.jsx",
+        "app/src/components/tour/AppTourOverlay.jsx"
       ],
       "impacto_falha": "O roteamento do app para de responder, atalhos de navegação e deep links entre telas falham."
     },
@@ -555,6 +557,41 @@
         "AdvancedSettingsFocusView",
         "BasicSettingsView",
         "ErrorBoundary"
+      ]
+    },
+    {
+      "id": "copilot-animated-response",
+      "nome": "Copiloto Neural - Animação Adaptativa de Resposta (E22)",
+      "arquivo": "app/src/components/ai/AnimatedCopilotText.jsx",
+      "linha": 1,
+      "fluxo": "AICopilotDrawer marca novas respostas com animate: true -> AnimatedCopilotText usa useAnimatedStreamText (60fps rAF + computeAdaptiveStep + findSafeSliceIndex) -> CopilotMessageContent com cursor e botão Mostrar tudo",
+      "usa": [
+        "ui-store",
+        "i18n-engine",
+        "app/src/hooks/useAnimatedStreamText.js"
+      ],
+      "afeta": [
+        "AICopilotDrawer",
+        "CopilotMessageContent",
+        "BasicSettingsView"
+      ]
+    },
+    {
+      "id": "app-tour-guided-system",
+      "nome": "Guia Interativo - Tour Breve (1º Acesso) & Tour Completo (E22)",
+      "arquivo": "app/src/components/tour/AppTourOverlay.jsx",
+      "linha": 1,
+      "fluxo": "App.jsx dispara Tour Breve (6 passos) após 650ms no 1º acesso ou usuário inicia Tour Breve/Completo (11 passos) em BasicSettingsView -> AppTourOverlay navega entre abas e posiciona tooltip sem sobreposição via tourSteps.js (computeTooltipPosition)",
+      "usa": [
+        "ui-store",
+        "i18n-engine",
+        "app/src/lib/tour/tourSteps.js"
+      ],
+      "afeta": [
+        "App",
+        "Sidebar",
+        "Header",
+        "BasicSettingsView"
       ]
     }
   ],

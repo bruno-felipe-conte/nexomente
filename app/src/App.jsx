@@ -52,6 +52,7 @@ const Settings = lazy(PAGE_LOADERS.settings);
 const Poemas = lazy(PAGE_LOADERS.poemas);
 const AICopilotDrawer = lazy(() => import("./components/ai/AICopilotDrawer"));
 const LevelUpOverlay = lazy(() => import("./components/gamification/LevelUpOverlay"));
+const AppTourOverlay = lazy(() => import("./components/tour/AppTourOverlay"));
 
 import PageSkeleton from "./components/ui/PageSkeleton";
 
@@ -84,6 +85,31 @@ function App() {
   const setCurrentPage = useUIStore((s) => s.setActiveTab);
   const setPendingNoteAction = useUIStore((s) => s.setPendingNoteAction);
   const advancedSettingsOpen = useUIStore((s) => s.advancedSettingsOpen);
+  const isImmersiveSettingsFocus = currentPage === "settings" && advancedSettingsOpen;
+  const onboardingCompleted = useUIStore((s) => s.onboardingCompleted);
+  const tourStatus = useUIStore((s) => s.tourStatus);
+  const tourActive = useUIStore((s) => s.tourActive);
+  const startTour = useUIStore((s) => s.startTour);
+
+  // Dispara automaticamente o Tour Breve apenas no 1º acesso após estabilização do boot
+  useEffect(() => {
+    if (
+      loadingGlobal ||
+      isImmersiveSettingsFocus ||
+      onboardingCompleted ||
+      tourStatus !== "pending" ||
+      tourActive
+    ) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      const ui = useUIStore.getState();
+      if (!ui.loadingGlobal && !ui.onboardingCompleted && ui.tourStatus === "pending" && !ui.tourActive) {
+        startTour("brief");
+      }
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [loadingGlobal, isImmersiveSettingsFocus, onboardingCompleted, tourStatus, tourActive, startTour]);
 
   // Pré-aquecimento silencioso dos chunks de navegação em período ocioso após o boot
   useEffect(() => {
@@ -99,8 +125,6 @@ function App() {
     }, 1200);
     return () => clearTimeout(timer);
   }, []);
-
-  const isImmersiveSettingsFocus = currentPage === "settings" && advancedSettingsOpen;
 
   const [isCopilotOpen, setIsCopilotOpen] = useState(() => {
     if (typeof window !== "undefined") {
@@ -372,6 +396,13 @@ function App() {
             onClose={() => setIsCopilotOpen(false)}
             initialDetail={copilotLaunchDetail}
           />
+        </Suspense>
+      )}
+
+      {/* Tour Guiado Interativo (Lazy) */}
+      {!isImmersiveSettingsFocus && tourActive && (
+        <Suspense fallback={null}>
+          <AppTourOverlay />
         </Suspense>
       )}
     </div>

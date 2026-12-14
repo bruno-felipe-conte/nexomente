@@ -66,3 +66,18 @@
 2. **Integração Bidirecional com o Vault (`RF-E19-02`, `RF-E19-03`, `RF-E19-05`):** Exportação de conversa completa em 1 clique, `[[WikiLinks]]` clicáveis nas respostas (mantendo o Drawer aberto), menção `@nota` no input e inserção direta no cursor ativo do TipTap (com fallback seguro).
 3. **Eficiência no Motor Local (`RF-E19-04`):** `compactMessagesForContext` mantém histórico completo na UI e limita o envio ao modelo aos últimos `6` turnos + resumo determinístico dos turnos anteriores.
 4. **Qualidade & Regressão Zero (`RNF-E19-01`):** `mapa:check` 100%, `eslint --max-warnings 0`, `copilotE19.test.js` + regressão + `i18nParity.test.js` verdes, `vite build` `< 600 kB` e browser ao vivo com `0` erros.
+
+
+---
+
+# Meta da Etapa E22 (PDCA) — Animação de Resposta no Chat & Sistema de Tour Guiado
+
+## Metas Mensuráveis
+1. **Fluidez Visual na Reprodução de Respostas (`RF-E22-01`, `RF-E22-02`):** Novas respostas do assistente no `AICopilotDrawer` exibem animação typewriter adaptativa a ~60fps sem quebrar `[[WikiLinks]]` ou fórmulas KaTeX, com botão "Mostrar tudo" para pular e toggle persistente em Configurações + respeito a `prefers-reduced-motion`.
+2. **Onboarding Breve + Tour Completo (`RF-E22-03`, `RF-E22-04`, `RF-E22-05`):** Usuários de 1º acesso recebem um Tour Breve em 6 passos com spotlight real (fácil de pular e salvo em `nexomente_tour_v1_status`); em Configurações Básicas há um card dedicado permitindo rever o Tour Breve ou iniciar o Tour Completo (11 passos por todas as abas e ferramentas).
+3. **Acessibilidade, Anti-Sobreposição e i18n (`RF-E22-06`):** `computeTooltipPosition` garante zero colisão geométrica com o alvo destacado (com fallback centralizado), contraste WCAG 2.2 AA nos temas `vanilla`/`roasted` e 100% de paridade nos 3 idiomas (`pt-BR`, `en-US`, `es-ES`).
+4. **Qualidade & Regressão Zero (`RNF-E22-01`):** `mapa:check` 100%, `eslint --max-warnings 0` (`0/0`), suítes Vitest (`tourAndChatAnimationE22.test.js`, `i18nParity.test.js`, `copilotE19.test.js`, `useUIStore.test.js`, `settingsFocusMode.test.jsx`) verdes e validação visual ao vivo sem erros de console/CSP.
+
+## Contrato da Etapa E22
+- **Entrada (`e21-fechada`):** App desktop/web estável com `AICopilotDrawer` (`E19`), `BasicSettingsView` (`E10.1`) e `useUIStore` (`nexomente_onboarding_done`).
+- **Saída (`e22-fechada`):** Motor desacoplado `useAnimatedStreamText` + `AnimatedCopilotText`, dados/geometria em `tourSteps.js`, overlay lazy `AppTourOverlay`, âncoras `data-tour`, card em `BasicSettingsView`, traduções 100% pareadas e testes automatizados + visuais passando.

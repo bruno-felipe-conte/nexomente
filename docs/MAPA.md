@@ -88,6 +88,9 @@
 - **Implementação**: Estado Zustand com persistência de preferências de interface (`nexomente_user_name`, `nexomente_sidebar_open`, `nexomente_onboarding_done`) e estado em memória `advancedSettingsOpen` (resetado ao sair da aba `settings`).
 - **Descrição**: Controla aba ativa do aplicativo, visibilidade da barra lateral, nome do usuário, modo foco total das Configurações Avançadas (`openAdvancedSettings` / `closeAdvancedSettings`) e despacho de deep links de notas (`pendingNoteAction`).
 - **Usado por**:
+  - `hook: useAnimatedStreamText` (`app/src/hooks/useAnimatedStreamText.js`)
+  - `componente: AnimatedCopilotText` (`app/src/components/ai/AnimatedCopilotText.jsx`)
+  - `componente: AppTourOverlay` (`app/src/components/tour/AppTourOverlay.jsx`)
   - `raiz: App` (`app/src/App.jsx`)
   - `layout: Sidebar` (`app/src/components/layout/Sidebar.jsx`)
   - `layout: Header` (`app/src/components/layout/Header.jsx`)
@@ -99,6 +102,7 @@
   - `página: Settings` (`app/src/pages/Settings.jsx`)
   - `componente: BasicSettingsView` (`app/src/components/settings/BasicSettingsView.jsx`)
   - `componente: AdvancedSettingsFocusView` (`app/src/components/settings/AdvancedSettingsFocusView.jsx`)
+  - `componente: AICopilotDrawer` (`app/src/components/ai/AICopilotDrawer.jsx`)
   - `página: Onboarding` (`app/src/pages/Onboarding.jsx`)
 - **Se quebrar**: O roteamento do app para de responder, atalhos de navegação não funcionam e deep links entre Dashboard/Grafo e Editor falham.
 
@@ -319,9 +323,21 @@
 
 ### NÓ: Configurações - Visão Básica Limpa & Modo Foco Total (Avançado)
 - **Arquivo**: `app/src/pages/Settings.jsx` (`BasicSettingsView.jsx`, `AdvancedSettingsFocusView.jsx`)
-- **Fluxo**: Abre por padrão em `BasicSettingsView.jsx` (Perfil, Aparência, Idioma, Lembretes e botão `Avançado`). Ao clicar em `Avançado`, `useUIStore.openAdvancedSettings()` oculta `Sidebar`, `Header`, `BottomNav` e `AICopilotDrawer` em `App.jsx` e renderiza `AdvancedSettingsFocusView.jsx` sem abas (com acordeões expansíveis e retorno exclusivo pela seta `←` no canto superior esquerdo ou `Escape`).
+- **Fluxo**: Abre por padrão em `BasicSettingsView.jsx` (Perfil, Aparência, Idioma, Lembretes, toggle `Animação das Respostas no Chat`, card `Guia & Tour do App` e botão `Avançado`). Ao clicar em `Avançado`, `useUIStore.openAdvancedSettings()` oculta `Sidebar`, `Header`, `BottomNav`, `AICopilotDrawer` e `AppTourOverlay` em `App.jsx` e renderiza `AdvancedSettingsFocusView.jsx` sem abas (com acordeões expansíveis e retorno exclusivo pela seta `←` no canto superior esquerdo ou `Escape`).
 - **Usa**: `ui-store`, `i18n-engine`, `AIProviderSettings`, `FSRSSettings`, `DataBackupSettings`, `ShortcutsReference`
 - **Afeta**: Isolamento visual e cognitivo das preferências essenciais vs. configurações avançadas.
+
+### NÓ: Copiloto Neural - Animação Adaptativa de Resposta (`E22`)
+- **Arquivo**: `app/src/components/ai/AnimatedCopilotText.jsx` (`app/src/hooks/useAnimatedStreamText.js`)
+- **Fluxo**: Novas mensagens do assistente (`animate: true`) em `AICopilotDrawer.jsx` passam por `useAnimatedStreamText` (typewriter adaptativo em 60fps via `requestAnimationFrame`, indicador de digitação pré-token, fatiamento seguro de `[[WikiLinks]]` e KaTeX `$...$` via `findSafeSliceIndex`, botão `"Mostrar tudo"` e respeito automático a `prefers-reduced-motion` + toggle `nexomente_chat_animation`).
+- **Usa**: `ui-store`, `i18n-engine`, `CopilotMessageContent.jsx`
+- **Afeta**: `AICopilotDrawer.jsx`, fluidez visual de respostas em streaming ou bloco único.
+
+### NÓ: Guia Interativo - Tour Breve (1º Acesso) & Tour Completo Sob Demanda (`E22`)
+- **Arquivo**: `app/src/components/tour/AppTourOverlay.jsx` (`app/src/lib/tour/tourSteps.js`)
+- **Fluxo**: Carregado sob demanda via `React.lazy` em `App.jsx`. No 1º acesso (`tourStatus === 'pending' && !onboardingCompleted`), inicia o Tour Breve (6 passos com spotlight e anti-sobreposição geométrica `computeTooltipPosition`), salvando conclusão/pulo em `localStorage('nexomente_tour_v1_status')`. Em Configurações Básicas (`BasicSettingsView.jsx`), o usuário pode rever o Tour Breve ou iniciar o Tour Completo (11 passos com navegação automática entre abas e âncoras `data-tour`).
+- **Usa**: `ui-store`, `i18n-engine`, `Sidebar.jsx`, `Header.jsx`, `BasicSettingsView.jsx`
+- **Afeta**: Descoberta guiada de funcionalidades sem bloquear a interface (`Esc` / Pular sempre disponíveis).
 
 ### NÓ: Configurações - Motor Interno GGUF & Provedor IA
 - **Arquivo**: `app/src/components/settings/AIProviderSettings.jsx`

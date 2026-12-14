@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import {
-  User, Palette, Globe, Bell, Check, SlidersHorizontal, ChevronRight
+  User, Palette, Globe, Bell, Check, SlidersHorizontal, ChevronRight, Sparkles, Compass, BookOpen
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useUIStore } from '../../store/useUIStore';
@@ -15,7 +15,15 @@ const LANGUAGES = [
 ];
 
 export default function BasicSettingsView({ onOpenAdvanced }) {
-  const { userName: globalUserName, setUserName: setGlobalUserName, theme, toggleTheme } = useUIStore();
+  const {
+    userName: globalUserName,
+    setUserName: setGlobalUserName,
+    theme,
+    toggleTheme,
+    chatResponseAnimation,
+    toggleChatResponseAnimation,
+    startTour,
+  } = useUIStore();
   const { locale, setLocale, t } = useTranslation();
 
   const [userName, setUserName] = useState(() => globalUserName);
@@ -153,7 +161,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
         </section>
 
         {/* 4. Notificações */}
-        <section className="p-3.5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm">
+        <section className="p-3.5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
@@ -179,13 +187,77 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
               />
             </button>
           </div>
+
+          <div className="pt-3 border-t border-nx-border/60 flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
+                <Sparkles size={16} className="text-nx-primary" /> {t('settings.chatAnim.title', 'Animação das Respostas no Chat')}
+              </span>
+              <span className="text-xs text-nx-dim">
+                {t('settings.chatAnim.desc', 'Revelar progressivamente as respostas do Copiloto com efeito suave de digitação.')}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="toggle-chat-animation"
+              onClick={toggleChatResponseAnimation}
+              aria-label={t('settings.chatAnim.label', 'Alternar animação das respostas no chat')}
+              aria-pressed={chatResponseAnimation}
+              className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                chatResponseAnimation ? 'bg-nx-primary' : 'bg-nx-border'
+              }`}
+            >
+              <div
+                className={`w-4 h-4 bg-white rounded-full transition-transform ${
+                  chatResponseAnimation ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
         </section>
 
-        {/* 5. Gatilho Único para Modo Foco Avançado */}
+        {/* 5. Guia & Tour Interativo */}
+        <section
+          data-tour="settings-tour-card"
+          data-testid="settings-tour-card"
+          className="p-3.5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-2.5"
+        >
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
+              <Compass size={16} className="text-nx-primary" /> {t('settings.tour.title', 'Guia & Tour do App')}
+            </span>
+            <span className="text-xs text-nx-dim">
+              {t('settings.tour.desc', 'Esqueceu alguma função? Reveja o resumo rápido ou explore todo o ecossistema passo a passo.')}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="btn-start-brief-tour"
+              onClick={() => startTour('brief')}
+              className="px-3.5 py-2 rounded-xl bg-nx-depth border border-nx-border hover:border-nx-primary/50 text-xs font-semibold text-nx-bright transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Compass size={14} className="text-nx-secondary" />
+              <span>{t('settings.tour.briefBtn', 'Rever Tour Breve (6 passos)')}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="btn-start-full-tour"
+              onClick={() => startTour('full')}
+              className="px-3.5 py-2 rounded-xl bg-nx-primary hover:bg-nx-primary-hover text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <BookOpen size={14} />
+              <span>{t('settings.tour.fullBtn', 'Iniciar Tour Completo (11 passos)')}</span>
+            </button>
+          </div>
+        </section>
+
+        {/* 6. Gatilho Único para Modo Foco Avançado */}
         <div className="pt-2 border-t border-nx-border">
           <button
             type="button"
             data-testid="open-advanced-settings"
+            data-tour="open-advanced-settings"
             aria-label={t('settings.advanced.cardAria', 'Abrir configurações avançadas')}
             onClick={onOpenAdvanced}
             className="w-full p-3 bg-nx-surface hover:bg-nx-overlay/70 border border-nx-border hover:border-nx-primary/40 rounded-2xl transition-all cursor-pointer flex items-center justify-between gap-3 text-left group shadow-sm"

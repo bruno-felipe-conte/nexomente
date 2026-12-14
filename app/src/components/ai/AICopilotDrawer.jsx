@@ -45,6 +45,7 @@ import { neuralTTS, NEURAL_VOICES, VOICE_ALIAS_MAP } from '../../lib/audio/neura
 import * as aiProvider from '../../lib/ai/aiProvider';
 import { SOCRATIC_SYSTEM_PROMPT, getGenerateMapAndPracticePrompt } from '../../lib/ai/socraticPrompts';
 import CopilotMessageContent from './CopilotMessageContent';
+import AnimatedCopilotText from './AnimatedCopilotText';
 import toast from 'react-hot-toast';
 import { useTranslation } from '../../lib/i18n';
 import {
@@ -253,11 +254,12 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
   }, []);
 
   const bottomRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const inputRef = useRef(null);
   const handleSendRef = useRef(null);
 
   const { notas, create: createNote, update: updateNote } = useNotes();
-  const { activeTab, pendingNoteAction } = useUIStore();
+  const { activeTab, pendingNoteAction, chatResponseAnimation } = useUIStore();
 
   // Estados de Anexo de Notas e Contexto Inteligente
   const [attachedNotes, setAttachedNotes] = useState(() => {
@@ -403,6 +405,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
           role: 'assistant',
           text: '',
           isStreaming: true,
+          animate: true,
           groupId: assistantMsgId,
           partIndex: 1,
         },
@@ -659,6 +662,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 role: 'assistant',
                 text: chunkText,
                 isStreaming: false,
+                animate: true,
                 responseTimeMs: 45,
                 modelUsed: rootMsg.modelUsed || 'Gemma 4 Local',
                 groupId,
@@ -682,6 +686,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
               role: 'assistant',
               text: '',
               isStreaming: true,
+              animate: true,
               groupId,
               partIndex: currentPartIndex,
             },
@@ -855,11 +860,35 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
     return undefined;
   }, [isOpen, onClose, terminateAudio, stopSpeaking]);
 
-  useEffect(() => {
-    if (typeof bottomRef.current?.scrollIntoView === 'function') {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+  const scrollIfNearBottom = useCallback((behavior = 'smooth') => {
+    const container = messagesContainerRef.current;
+    if (container) {
+      const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (distanceFromBottom > 140) return;
     }
-  }, [messages, loading, partialVoice]);
+    if (typeof bottomRef.current?.scrollIntoView === 'function') {
+      bottomRef.current.scrollIntoView({ behavior });
+    }
+  }, []);
+
+  useEffect(() => {
+    scrollIfNearBottom('smooth');
+  }, [messages, loading, partialVoice, scrollIfNearBottom]);
+
+  const handleFinishMsgAnimation = useCallback((msgId) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId && m.animate ? { ...m, animate: false } : m))
+    );
+  }, []);
+
+  const handleBubbleAnimatingChange = useCallback(
+    (isStillAnimating) => {
+      if (isStillAnimating) {
+        scrollIfNearBottom('auto');
+      }
+    },
+    [scrollIfNearBottom]
+  );
 
   // Gerar Mapa Mental / Fluxograma Dedutivo e Desafios Práticos
   const handleGerarMapaEPratica = useCallback(() => {
@@ -1536,7 +1565,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
             </AnimatePresence>
 
             {/* Mensagens */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3.5 scrollbar-thin">
+            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 space-y-3.5 scrollbar-thin">
               {messages.map((m) => {
                 const isUser = m.role === 'user';
                 const isSpeakingThis = speakingMessageId === m.id;
@@ -1582,9 +1611,19 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                         </div>
                       )}
 
-                      <CopilotMessageContent content={m.text} isUser={isUser} onOpenWikiLink={handleOpenWikiLink} />
-                      {m.isStreaming && (
-                        <span className="inline-block w-1.5 h-3 bg-nx-primary animate-pulse ml-1 align-middle rounded-sm" />
+                      {isUser ? (
+                        <CopilotMessageContent content={m.text} isUser={isUser} onOpenWikiLink={handleOpenWikiLink} />
+                      ) : (
+                        <AnimatedCopilotText
+                          text={m.text}
+                          isStreaming={Boolean(m.isStreaming)}
+                          animate={Boolean(m.animate)}
+                          enabled={chatResponseAnimation}
+                          isUser={false}
+                          onOpenWikiLink={handleOpenWikiLink}
+                          onComplete={() => handleFinishMsgAnimation(m.id)}
+                          onAnimatingChange={handleBubbleAnimatingChange}
+                        />
                       )}
 
                       {!isUser && !m.isStreaming && m.lengthChoicePending && (

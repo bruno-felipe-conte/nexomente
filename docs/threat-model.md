@@ -85,3 +85,15 @@
 | **XSS via citação `[[...]]` gerada pelo LLM ou texto malicioso em thread restaurada** | Tampering / XSS | Médio | `CopilotMessageContent.jsx` renderiza `[[Título]]` via nós React (`<button type="button">`) com texto escapado por padrão do React, sem `dangerouslySetInnerHTML` nem `href` dinâmico. |
 | **Exaustão de cota `localStorage` ou corrupção de JSON por histórico extenso** | Denial of Service / Tampering | Baixo | `copilotThreads.js` impõe limite de `50` threads FIFO, truncamento defensivo de entradas corrompidas e `try/catch` em leitura/escrita sem derrubar o app. |
 | **Injeção de prompt ao anexar múltiplas notas via `@nota`** | Tampering | Baixo | Conteúdo das notas anexadas é encapsulado com delimitadores claros de contexto (`[NOTA ANEXADA: título]`) e limite de caracteres por nota. |
+
+
+---
+
+# Threat Model — Etapa E22: Animação de Resposta no Chat & Sistema de Tour Guiado
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Quebra parcial de sintaxe Markdown/KaTeX/WikiLink gerar HTML inesperado durante animação** | Tampering | Baixo | `findSafeSliceIndex` evita fatiar dentro de `[[...]]` e `$...$` quando o fechamento está próximo; toda substring exibida continua passando integralmente por `CopilotMessageContent` + `DOMPurify` + `escapeHtmlText`. |
+| **Bloqueio de interface por overlay de Tour (`trap` sem saída) em falha de seletor DOM** | Denial of Service (UX) | Médio | `AppTourOverlay` trata alvo inexistente com fallback centralizado (`centered: true`), oferece botão **Pular** sempre visível e fecha imediatamente com `Escape`, limpando `requestAnimationFrame` e timers no unmount. |
+| **Corrupção de valores manuais em `localStorage` (`nexomente_tour_v1_status`, `nexomente_chat_animation`)** | Tampering | Baixo | Leitura com whitelist estrita (`'completed' | 'skipped'`, `'false'`), ignorando valores inválidos sem quebrar a inicialização da UI. |
+| **Vazamento ou vazão de `rAF` infinito após fechar o Drawer do Copiloto** | Denial of Service | Baixo | `useAnimatedStreamText` cancela `cancelAnimationFrame` no cleanup de `useEffect` e finaliza o loop imediatamente ao atingir `text.length` ou ao clicar em **Mostrar tudo**. |

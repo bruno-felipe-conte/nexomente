@@ -9,6 +9,20 @@ import { recordBreadcrumb } from '../core/errorCenter';
 const urlParams = typeof window !== 'undefined' && window.location ? new URLSearchParams(window.location.search) : null;
 const initialUrlTab = urlParams?.get('tab');
 
+const getInitialTourStatus = () => {
+  if (initialUrlTab) return 'completed';
+  if (typeof localStorage === 'undefined') return 'pending';
+  const raw = localStorage.getItem('nexomente_tour_v1_status');
+  if (raw === 'completed' || raw === 'skipped') return raw;
+  if (localStorage.getItem('nexomente_onboarding_done') === 'true') return 'completed';
+  return 'pending';
+};
+
+const getInitialChatAnimation = () => {
+  if (typeof localStorage === 'undefined') return true;
+  return localStorage.getItem('nexomente_chat_animation') !== 'false';
+};
+
 const getInitialTheme = () => {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return 'vanilla';
   const saved = localStorage.getItem('nexomente_theme');
@@ -35,8 +49,13 @@ export const useUIStore = create((set) => ({
   advancedSettingsOpen: false,
   advancedSettingsSection: null,
 
-  // Onboarding
+  // Onboarding & Tour Guiado (E22)
   onboardingCompleted: Boolean(initialUrlTab) || (typeof localStorage !== 'undefined' && localStorage.getItem('nexomente_onboarding_done') === 'true'),
+  tourStatus: getInitialTourStatus(),
+  tourActive: false,
+  tourMode: 'brief',
+  tourStepIndex: 0,
+  chatResponseAnimation: getInitialChatAnimation(),
 
   // Identidade do Usuário
   userName: (typeof localStorage !== 'undefined' && localStorage.getItem('nexomente_user_name')) || 'Visitante',
@@ -117,7 +136,79 @@ export const useUIStore = create((set) => ({
   },
 
   completeOnboarding: () => {
-    localStorage.setItem('nexomente_onboarding_done', 'true');
-    set({ onboardingCompleted: true });
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nexomente_onboarding_done', 'true');
+      localStorage.setItem('nexomente_tour_v1_status', 'completed');
+    }
+    set({ onboardingCompleted: true, tourStatus: 'completed' });
+  },
+
+  setChatResponseAnimation: (enabled) => {
+    const resolved = Boolean(enabled);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nexomente_chat_animation', String(resolved));
+    }
+    set({ chatResponseAnimation: resolved });
+  },
+
+  toggleChatResponseAnimation: () =>
+    set((state) => {
+      const next = !state.chatResponseAnimation;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('nexomente_chat_animation', String(next));
+      }
+      return { chatResponseAnimation: next };
+    }),
+
+  startTour: (mode = 'brief') =>
+    set({
+      tourActive: true,
+      tourMode: mode === 'full' ? 'full' : 'brief',
+      tourStepIndex: 0,
+    }),
+
+  goToTourStep: (index) =>
+    set((state) => {
+      if (!state.tourActive) return state;
+      const safeIndex = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : 0;
+      return { tourStepIndex: safeIndex };
+    }),
+
+  nextTourStep: (totalSteps) =>
+    set((state) => {
+      if (!state.tourActive) return state;
+      const maxIndex = Math.max(0, (totalSteps || 1) - 1);
+      if (state.tourStepIndex >= maxIndex) {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('nexomente_tour_v1_status', 'completed');
+          localStorage.setItem('nexomente_onboarding_done', 'true');
+        }
+        return {
+          tourActive: false,
+          tourStepIndex: 0,
+          tourStatus: 'completed',
+          onboardingCompleted: true,
+        };
+      }
+      return { tourStepIndex: state.tourStepIndex + 1 };
+    }),
+
+  prevTourStep: () =>
+    set((state) => ({
+      tourStepIndex: Math.max(0, state.tourStepIndex - 1),
+    })),
+
+  finishTour: (reason = 'completed') => {
+    const validStatus = reason === 'skipped' ? 'skipped' : 'completed';
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nexomente_tour_v1_status', validStatus);
+      localStorage.setItem('nexomente_onboarding_done', 'true');
+    }
+    set({
+      tourActive: false,
+      tourStepIndex: 0,
+      tourStatus: validStatus,
+      onboardingCompleted: true,
+    });
   },
 }));

@@ -122,3 +122,31 @@
 2. **Fatia D2 (`CopilotMessageContent.jsx` + `useUIStore.jsx` + `useNotaEditor.js`):** renderização clicável de `[[Nota]]` (sem HTML cru) + slot de inserção no cursor do TipTap ativo.
 3. **Fatia D3 (`AICopilotDrawer.jsx` + `DataBackupSettings.jsx` + `MAPA`):** seletor/busca/exclusão de threads no Drawer, botão `+ Nova Conversa`, botão `Exportar Conversa como Nota`, autocomplete `@nota` no input, uso de `compactMessagesForContext` no envio ao LLM, inserção no cursor do TipTap e inclusão de `copilotThreads` no backup/restore.
 4. **Fatia D4 (`copilotE19.test.js`) + Fase C (`/check`) + Fase A (`/act`):** testes unitários/contrato, `mapa:check`, `eslint --max-warnings 0`, Vitest, `vite build`, browser ao vivo, `docs/retro/etapa-19.md`, commit local e tag `e19-fechada`.
+
+
+---
+
+# Plano da Etapa E22 (PDCA) — Animação de Resposta no Chat & Sistema de Tour Guiado
+
+## Arquitetura Modular & Slots
+- **Hooks & Utilitários Puros:**
+  - `app/src/hooks/useAnimatedStreamText.js`: helpers puros (`prefersReducedMotion`, `computeAdaptiveStep`, `findSafeSliceIndex`) e hook 60fps via `requestAnimationFrame` com cancelamento automático e suporte a `skip()`.
+  - `app/src/lib/tour/tourSteps.js`: catálogo declarativo `BRIEF_TOUR_STEPS` (`6` passos) e `FULL_TOUR_STEPS` (`11` passos), seletor `getTourSteps(mode)` e algoritmo geométrico anti-sobreposição `computeTooltipPosition`.
+- **UI Desacoplada:**
+  - `app/src/components/ai/AnimatedCopilotText.jsx`: encapsula indicador pré-token, renderização progressiva com `CopilotMessageContent`, cursor `.nx-chat-cursor` e botão `Mostrar tudo` sem acoplar estado de frame ao `AICopilotDrawer` inteiro.
+  - `app/src/components/tour/AppTourOverlay.jsx`: carregado via `React.lazy` em `App.jsx`, com navegação automática entre abas, spotlight, barra de progresso e atalhos de teclado.
+- **Estado & Configurações:**
+  - `app/src/store/useUIStore.jsx`: flags `chatResponseAnimation` e máquina de estados do tour (`tourActive`, `tourMode`, `tourStepIndex`, `tourStatus`) sincronizada de forma aditiva com `onboardingCompleted`.
+  - `app/src/components/settings/BasicSettingsView.jsx`: toggle de animação do chat e card "Guia & Tour do App".
+
+## Tabela das 5 Fronteiras (`E22`)
+- **Leitura:** `useUIStore` lê `nexomente_chat_animation` e `nexomente_tour_v1_status` (com fallback compatível para `nexomente_onboarding_done` e `?tab=` na URL) via `localStorage` protegido; `AppTourOverlay` mede `getBoundingClientRect()` apenas do seletor `[data-tour="..."]` do passo atual.
+- **Tempo:** `requestAnimationFrame` avança caracteres adaptativamente pelo tempo real (`deltaMs`, clamp `1..4x` de 16.67ms); auto-start do Tour Breve dispara após `650ms` no 1º acesso; medição pós-troca de aba aguarda `80ms` + `rAF` com cleanup em unmount.
+- **Estado:** `nexomente_chat_animation` (`'true' | 'false'`) e `nexomente_tour_v1_status` (`'pending' | 'completed' | 'skipped'`) persistem em `localStorage`; estado transitório (`animate: true` em mensagens recém-criadas) vive apenas em memória e nunca altera o texto salvo nas threads do Copiloto.
+- **Módulo:** Fronteira isolada em `useAnimatedStreamText.js`, `AnimatedCopilotText.jsx`, `tourSteps.js`, `AppTourOverlay.jsx`, `useUIStore.jsx`, `AICopilotDrawer.jsx`, `BasicSettingsView.jsx`, `Sidebar.jsx`, `Header.jsx`, `App.jsx`, `index.css` e `i18n.js`.
+- **Ciclo:** Nenhuma migration SQLite; rollback não destrutivo via `git revert --no-commit e21-fechada..e22-fechada`.
+
+## Fatias Incrementais (`D1 → D3`)
+1. **Fatia D1 (Núcleo + Estado + i18n):** `useAnimatedStreamText.js`, `AnimatedCopilotText.jsx`, `tourSteps.js`, atualização de `useUIStore.jsx` e traduções em `i18n.js` (`pt-BR`, `en-US`, `es-ES`).
+2. **Fatia D2 (Integração UI + Tour Overlay + Mapa):** `index.css`, `AICopilotDrawer.jsx`, `AppTourOverlay.jsx`, âncoras `data-tour` em `Sidebar.jsx`/`Header.jsx`, controles em `BasicSettingsView.jsx`, lazy-mount/auto-start em `App.jsx` e sincronia em `docs/MAPA.md` + `docs/mapa.json`.
+3. **Fatia D3 (Testes & Check):** `app/src/test/tourAndChatAnimationE22.test.js`, `mapa:check`, `eslint --max-warnings 0`, Vitest (suítes novas + regressão) e verificação visual ao vivo nos 2 temas.
