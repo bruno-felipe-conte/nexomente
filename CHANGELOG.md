@@ -9,6 +9,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+## [1.3.1] — 2026-12-14
+
+### Corrigido (`E22.1` — Resiliência de Erro no Copiloto & CI `541/541`)
+- **Exibição imediata de mensagens de erro/fallback no Copiloto:** o bloco `catch` de `executeSend` em `app/src/components/ai/AICopilotDrawer.jsx` define `animate: false` para que mensagens de aquecimento/erro do motor local apareçam sincronamente sem atraso de `requestAnimationFrame`, mantendo `63/63` suítes (`541/541` testes) 100% verdes no GitHub Actions CI.
+- **Documentação & métricas:** atualizada a tabela de métricas do `README.md` para **`541 testes` *(63 suítes)*** e removidos instaladores obsoletos (`1.2.1`/`1.2.2`) de `dist-electron/`.
+
+---
+
 ## [1.3.0] — 2026-12-13
 
 ### Adicionado (`E22` — Animação de Resposta no Chat & Sistema de Tour Guiado)

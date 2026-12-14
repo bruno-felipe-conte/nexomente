@@ -77,7 +77,7 @@ export function buildDiagnosticsMarkdown(entries = [], stats = {}, environment =
     '',
     `- **Exportado em:** ${exportedAt}`,
     `- **Versão do Schema:** ${DIAGNOSTICS_SCHEMA_VERSION}`,
-    `- **Ambiente:** ${environment.runtime || 'web'} | versão ${environment.appVersion || '1.3.0'} | tema \`${environment.theme || '-'}\` | idioma \`${environment.locale || '-'}\` | provedor IA \`${environment.aiProvider || '-'}\``,
+    `- **Ambiente:** ${environment.runtime || 'web'} | versão ${environment.appVersion || '1.3.1'} | tema \`${environment.theme || '-'}\` | idioma \`${environment.locale || '-'}\` | provedor IA \`${environment.aiProvider || '-'}\``,
     `- **Resumo:** ${stats.total ?? entries.length} registro(s) — ${stats.critical ?? 0} crítico(s), ${stats.error ?? 0} erro(s), ${stats.warn ?? 0} aviso(s)`,
     '',
     '---',

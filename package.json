@@ -1,6 +1,6 @@
 {
   "name": "nexomente",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "NexoMente - Segundo cérebro offline com LLM local",
   "type": "module",
   "main": "electron/main.js",
