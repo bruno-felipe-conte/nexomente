@@ -40,6 +40,7 @@
 | `E22.1` | `/auto-process` (`P → D → C → A`) | 2026-12-14 | ✅ Concluída | `e22.1-fechada` — Micro-hotfix `animate: false` para mensagens de erro no `catch` de `AICopilotDrawer.jsx` + contrato em `tourAndChatAnimationE22.test.js` + limpeza de `dist-electron/` (`2,4 GB -> 793 MB`). `/check`: `mapa:check` (`96`/`22`), `eslint app/src/ electron/` (`0/0`), Vitest completo (`63/63` suítes / `541/541` testes em `32.44s`) |
 | `Release v1.3.1` | `/release` (Publicada) | 2026-12-14 | ✅ Publicada (`e22.1-fechada`) | Bump SemVer `1.3.1`, métricas `README.md` (`541 testes / 63 suítes`), tag `v1.3.1` e `docs/release-v1.3.1.md` com CI `63/63` verde |
 | `E23` | `/auto-process` (`P → D → C → A`) | 2026-12-15 | ✅ Concluída | `e23-fechada` — Blindagem pós-`destroy()` do Cytoscape (`neutralizeDestroyedCy` + `NOOP_RENDERER` em `cyLifecycle.js` + `animate: 'end'` e rastreamento de `dragfree` em `Graph.jsx`) + filtro estrito `isTransientViteHmrNoise` (`/@vite/client`) em `errorCenter.js` (`ADR-0019`; relatório: `docs/retro/etapa-23.md`). `/check`: `mapa:check` (`96`/`22`), `eslint app/src/ electron/` (`0/0`), Vitest completo (`63/63` suítes / `543/543` testes em `35.68s`) |
+| `Release v1.3.2` | `/release` (Publicada) | 2026-12-16 | ✅ Publicada (`e23-fechada`) | Bump SemVer `1.3.2`, métricas `README.md` (`543 testes / 63 suítes`), tag `v1.3.2` e `docs/release-v1.3.2.md` |
 
 ## Evidências de Check — `E23` (2026-12-15)
 - `npm run mapa:check`: `exit code 0` — `96` arquivos e `22` canais IPC `100%` sincronizados (`docs/MAPA.md` e `docs/mapa.json`).

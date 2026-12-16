@@ -9,6 +9,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+## [1.3.2] — 2026-12-16
+
+### Corrigido (`E23` — Blindagem Pós-Destroy do Cytoscape & Higiene HMR Dev)
+- **Eliminação definitiva de `TypeError: Cannot read properties of null (reading 'notify')` no Grafo Clássico (`Cytoscape`):** `forceLayout` em `app/src/pages/Graph.jsx` agora utiliza `animate: animate ? 'end' : false` (evitando o loop `requestAnimationFrame` não-cancelável do layout `cose` interno durante transições rápidas de abas, como no Tour Completo), rastreia layouts de `dragfree` em `layoutRunRef` e guarda todos os handlers com `isCyDestroyed(cy)`; adicionalmente, `safeDestroyCy` em `app/src/components/graph/cyLifecycle.js` executa `neutralizeDestroyedCy(cy)`, zerando `batchCount`/`batchNotifications` e injetando `NOOP_RENDERER` congelado (`ADR-0019`, `RF-E23-01`).
+- **Filtro cirúrgico de ruído transitório do WebSocket HMR (`/@vite/client`) em desenvolvimento:** `isTransientViteHmrNoise` em `app/src/core/errorCenter.js` ignora exclusivamente rejeições de reconexão dev do `/@vite/client` (`send was called before connect` e `Cannot read properties of undefined (reading 'send')`), impedindo poluição do histórico diagnóstico em `localStorage` sem jamais mascarar erros reais da aplicação (`RF-E23-02`).
+- **Qualidade & testes (`543/543`):** novos testes de regressão em `cytoscapeLifecycleE17.test.js` (`4/4`) e `errorCenter.test.js` (`6/6`), totalizando **543 testes verdes em 63 suítes**.
+
+---
+
 ## [1.3.1] — 2026-12-14
 
 ### Corrigido (`E22.1` — Resiliência de Erro no Copiloto & CI `541/541`)
