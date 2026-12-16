@@ -97,3 +97,14 @@
 | **Bloqueio de interface por overlay de Tour (`trap` sem saída) em falha de seletor DOM** | Denial of Service (UX) | Médio | `AppTourOverlay` trata alvo inexistente com fallback centralizado (`centered: true`), oferece botão **Pular** sempre visível e fecha imediatamente com `Escape`, limpando `requestAnimationFrame` e timers no unmount. |
 | **Corrupção de valores manuais em `localStorage` (`nexomente_tour_v1_status`, `nexomente_chat_animation`)** | Tampering | Baixo | Leitura com whitelist estrita (`'completed' | 'skipped'`, `'false'`), ignorando valores inválidos sem quebrar a inicialização da UI. |
 | **Vazamento ou vazão de `rAF` infinito após fechar o Drawer do Copiloto** | Denial of Service | Baixo | `useAnimatedStreamText` cancela `cancelAnimationFrame` no cleanup de `useEffect` e finaliza o loop imediatamente ao atingir `text.length` ou ao clicar em **Mostrar tudo**. |
+
+
+---
+
+# Threat Model — Etapa E23: Blindagem Cytoscape & Filtro Dev HMR (`@vite/client`)
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Exaustão/flood de `localStorage` e mascaramento de erros reais por centenas de milhares de rejeições de HMR (`298k` ocorrências)** | Denial of Service (Diagnóstico) | Médio | `isTransientViteHmrNoise` descarta apenas eventos cuja stack/filename contenha explicitamente `/@vite/client` combinados às mensagens transitórias de WebSocket HMR (`send was called before connect` / `reading 'send'`). |
+| **Falso-negativo suprimindo erros reais de rede ou WebSocket da aplicação** | Repudiation / Blind Spot | Médio | O filtro exige obrigatoriamente a assinatura de origem `/@vite/client` (inexistente em builds de produção Vite/Electron); teste unitário garante que a mesma mensagem sem `/@vite/client` continua registrada normalmente. |
+| **Vazamento de memória ao colocar stub pós-`destroy()` na instância Cytoscape** | Denial of Service | Baixo | `NOOP_RENDERER` é um singleton `Object.freeze` sem closures sobre o DOM, e `batchNotifications` é limpo (`{}`) no momento da destruição. |

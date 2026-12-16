@@ -1,6 +1,6 @@
 {
-  "versao": "1.3.0",
-  "data_atualizacao": "2026-10-31",
+  "versao": "1.3.2",
+  "data_atualizacao": "2026-12-15",
   "descricao": "Grafo estruturado de conexões, dependências e canais IPC do NexoMente",
   "hubs": [
     {
@@ -433,10 +433,10 @@
     },
     {
       "id": "cy-lifecycle",
-      "nome": "Ciclo de Vida Seguro do Cytoscape (safeDestroyCy / isCyDestroyed)",
+      "nome": "Ciclo de Vida Seguro do Cytoscape (safeDestroyCy / isCyDestroyed / neutralizeDestroyedCy)",
       "arquivo": "app/src/components/graph/cyLifecycle.js",
-      "linha": 11,
-      "fluxo": "Interrompe layout assíncrono ativo e animações pendentes (activeLayout.stop, cy.stop, cy.removeAllListeners) antes de cy.destroy() de forma idempotente, evitando erro 'reading notify' em frames residuais",
+      "linha": 14,
+      "fluxo": "Interrompe layout assíncrono ativo e animações pendentes (activeLayout.stop, cy.stop, cy.removeAllListeners) antes de cy.destroy() e neutraliza startBatch/endBatch/renderer pós-destroy (neutralizeDestroyedCy + NOOP_RENDERER) com animate: 'end' em Graph.jsx, eliminando o erro 'reading notify' em frames residuais de requestAnimationFrame",
       "usa": [],
       "afeta": ["Graph"]
     },

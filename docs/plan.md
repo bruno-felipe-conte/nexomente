@@ -150,3 +150,15 @@
 1. **Fatia D1 (Núcleo + Estado + i18n):** `useAnimatedStreamText.js`, `AnimatedCopilotText.jsx`, `tourSteps.js`, atualização de `useUIStore.jsx` e traduções em `i18n.js` (`pt-BR`, `en-US`, `es-ES`).
 2. **Fatia D2 (Integração UI + Tour Overlay + Mapa):** `index.css`, `AICopilotDrawer.jsx`, `AppTourOverlay.jsx`, âncoras `data-tour` em `Sidebar.jsx`/`Header.jsx`, controles em `BasicSettingsView.jsx`, lazy-mount/auto-start em `App.jsx` e sincronia em `docs/MAPA.md` + `docs/mapa.json`.
 3. **Fatia D3 (Testes & Check):** `app/src/test/tourAndChatAnimationE22.test.js`, `mapa:check`, `eslint --max-warnings 0`, Vitest (suítes novas + regressão) e verificação visual ao vivo nos 2 temas.
+
+
+---
+
+# Plano da Etapa E23 (PDCA) — Blindagem Definitiva do Cytoscape & Filtro Dev HMR
+
+## Tabela das 5 Fronteiras (`E23`)
+- **Leitura:** `isTransientViteHmrNoise` inspeciona `message`, `stack` e `filename` apenas em memória antes de gravar no ring-buffer `nexomente_error_history_v1`.
+- **Tempo:** `forceLayout` com `animate: 'end'` remove o loop `requestAnimationFrame(_frame)` não-cancelável do `cose`; `safeDestroyCy` instala no-ops síncronos imediatamente após `cy.destroy()` para absorver qualquer callback assíncrono residual no frame seguinte.
+- **Estado:** `cy._private.batchNotifications` é esvaziado e `cy._private.batchCount = 0` após `cy.destroy()` para não reter referências a elementos do grafo na memória.
+- **Módulo:** Fronteira estrita em `app/src/components/graph/cyLifecycle.js`, `app/src/pages/Graph.jsx`, `app/src/core/errorCenter.js` e testes `cytoscapeLifecycleE17.test.js` + `errorCenter.test.js`.
+- **Ciclo:** Nenhuma migration SQLite; rollback via `git revert --no-commit e22.1-fechada..e23-fechada`.

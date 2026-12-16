@@ -52,5 +52,31 @@ describe('Ciclo de vida do Cytoscape (fix "reading notify" — E17.1)', () => {
     expect((src.match(/safeDestroyCy\(/g) || []).length).toBeGreaterThanOrEqual(4);
     expect(src).toContain('layoutRunRef');
     expect(src).toMatch(/layoutstop[\s\S]{0,120}destroyed\(\)/);
+    expect(src).toContain("animate: animate ? 'end' : false");
+  });
+
+  it('RF-E23-01: neutraliza endBatch/renderer nulo após destroy() evitando "Cannot read properties of null (reading \'notify\')"', async () => {
+    const cytoscape = (await import('cytoscape')).default;
+    const cy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'a', label: 'A' } },
+        { data: { id: 'b', label: 'B' } },
+        { data: { id: 'ab', source: 'a', target: 'b' } },
+      ],
+    });
+
+    const layout = cy.layout({ name: 'cose', animate: true, numIter: 200 });
+    layout.run();
+
+    // Simula saída rápida da aba Graph (ex.: durante o Tour Completo) antes do rAF concluir
+    safeDestroyCy(cy, layout);
+
+    expect(isCyDestroyed(cy)).toBe(true);
+    expect(() => cy.startBatch()).not.toThrow();
+    expect(() => cy.endBatch()).not.toThrow();
+    expect(() => cy.renderer()?.notify?.('position')).not.toThrow();
+    expect(cy._private?.batchCount).toBe(0);
+    expect(cy._private?.batchNotifications).toEqual({});
   });
 });

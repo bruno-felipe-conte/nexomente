@@ -269,12 +269,39 @@ function normalizeInput(input) {
 }
 
 /**
+ * Identifica ruído transitório exclusivo do WebSocket de HMR de desenvolvimento (`/@vite/client`)
+ * quando o servidor dev Vite reinicia com a aba aberta, sem mascarar erros da aplicação.
+ */
+export function isTransientViteHmrNoise({ message = '', stack = '', filename = '', cause = '' } = {}) {
+  const originText = `${stack}\n${filename}\n${cause}`;
+  if (!originText.includes('/@vite/client')) {
+    return false;
+  }
+  const msg = String(message || '');
+  return (
+    msg.includes('send was called before connect') ||
+    msg.includes("Cannot read properties of undefined (reading 'send')")
+  );
+}
+
+/**
  * Registra um erro ou aviso estruturado no histórico diagnóstico global.
  */
 export function reportError(input) {
   if (isRecording) return null;
 
   const normalized = normalizeInput(input);
+  const preErr = normalized.error instanceof Error ? normalized.error : null;
+  if (
+    isTransientViteHmrNoise({
+      message: normalized.message || preErr?.message || '',
+      stack: normalized.stack || preErr?.stack || '',
+      filename: normalized.filename || '',
+      cause: normalized.cause || '',
+    })
+  ) {
+    return null;
+  }
   const severity = String(normalized.severity || 'error').toLowerCase();
   if (!VALID_SEVERITIES.includes(severity)) {
     return null;

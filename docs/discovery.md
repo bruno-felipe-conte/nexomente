@@ -157,3 +157,25 @@
 | **RF-E22-05** | Persistência em `localStorage` via `nexomente_tour_v1_status` sincronizada com `nexomente_onboarding_done` sem regressão em testes existentes (`E1: a`) | `E22` | `tourAndChatAnimationE22.test.js` + `useUIStore.test.js` (`7/7`) | ✅ Concluído |
 | **RF-E22-06** | Paridade i18n 100% (`pt-BR`, `en-US`, `es-ES`), design tokens `nx-*` (`vanilla`/`roasted`), WCAG 2.2 AA e posicionamento anti-sobreposição geométrica (`computeTooltipPosition`) (`G1: a`) | `E22` | `i18nParity.test.js` (`2/2`) + `tourAndChatAnimationE22.test.js` + browser | ✅ Concluído |
 | **RNF-E22-01** | `AppTourOverlay` carregado via `React.lazy`, `mapa:check` 100%, `eslint --max-warnings 0` (0/0), Vitest verde e validação visual ao vivo (`0` erros console/CSP + zero colisões nos 2 temas) | `E22` | `mapa:check` (`96`/`22`), `eslint` (`0/0`), `vitest` (`6/6` suítes / `30/30`), browser (`0` erros) | ✅ Concluído |
+
+
+---
+
+# Discovery da Etapa E23 — Blindagem Definitiva do Cytoscape (`reading 'notify'`) & Filtro Dev HMR (`@vite/client`)
+
+- **Data:** 2026-12-15
+- **Modo:** `/auto-process` (Opção A ⭐ recomendada aprovada pelo usuário)
+
+## Decisões Aprovadas (Opção A ⭐)
+- **E23-D1 (`⭐ A` — Dupla blindagem no Cytoscape):**
+  1. Em `Graph.jsx`, alterar `forceLayout` para `animate: animate ? 'end' : false` (evitando o loop `requestAnimationFrame(_frame)` não-cancelável do layout `cose` interno do Cytoscape que chama `done() -> refreshPositions() -> cy.endBatch()` mesmo após `layout.stop()`) e rastrear layouts disparados em `dragfree` via `layoutRunRef`.
+  2. Em `cyLifecycle.js` (`safeDestroyCy`), neutralizar `cy.endBatch`, `cy.startBatch`, `cy.fit`, `cy.animate` e substituir `cy._private.renderer === null` pós-`destroy()` por um stub inerte congelado (`{ notify: () => {}, destroy: () => {} }`), limpando `batchNotifications` para zero retenção de memória.
+- **E23-D2 (`⭐ A` — Filtro estrito de ruído HMR de desenvolvimento do `@vite/client`):**
+  - Em `errorCenter.js`, exportar `isTransientViteHmrNoise` para descartar exclusivamente erros transitórios de reconexão WebSocket originados em `/@vite/client` (`send was called before connect` e `Cannot read properties of undefined (reading 'send')`), sem jamais suprimir erros da aplicação ou de produção.
+
+## Requisitos & Matriz de Rastreabilidade (E23)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E23-01** | Eliminar `TypeError: Cannot read properties of null (reading 'notify')` ao desmontar `Graph.jsx` durante layout ativo (ex.: navegação rápida no Tour Completo) via `animate: 'end'` em `forceLayout`, rastreamento de `dragfree` e neutralização pós-`destroy()` em `safeDestroyCy` | `E23` | `cytoscapeLifecycleE17.test.js` (`4/4`) | ✅ Concluído |
+| **RF-E23-02** | Filtrar em `errorCenter.js` (`isTransientViteHmrNoise`) rejeições transitórias exclusivas do `/@vite/client` (`send was called before connect` / `reading 'send'`) preservando 100% da captura de erros reais da aplicação | `E23` | `errorCenter.test.js` (`6/6`) | ✅ Concluído |
+| **RNF-E23-01** | `mapa:check` 100%, `eslint app/src/ electron/ --max-warnings 0` (`0/0`), suíte Vitest completa verde (`63/63` suítes / `543/543` testes), `vite build` limpo e GitHub Actions CI `passing` na `v1.3.2` | `E23` | `mapa:check` (`96`/`22`), `eslint` (`0/0`), `vitest` (`63/63` suítes / `543/543` testes em `35.68s`) | ✅ Concluído |

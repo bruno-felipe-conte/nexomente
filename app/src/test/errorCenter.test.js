@@ -11,6 +11,7 @@ import {
   installGlobalErrorHandlers,
   setErrorToastHandler,
   resetErrorCenterForTests,
+  isTransientViteHmrNoise,
 } from '../core/errorCenter';
 import { redactSensitiveText } from '../core/errorSanitizer';
 import { buildDiagnosticsJson, buildDiagnosticsMarkdown } from '../core/errorExport';
@@ -169,5 +170,50 @@ describe('E14 — ErrorCenter, Sanitização & Exportação Diagnóstica', () =>
     clearErrorHistory();
     expect(getErrorHistory()).toHaveLength(0);
     teardown();
+  });
+
+  it('RF-E23-02: ignora ruído transitório de HMR do /@vite/client sem mascarar erros reais da aplicação', () => {
+    expect(
+      isTransientViteHmrNoise({
+        message: 'send was called before connect',
+        stack: 'Error: send was called before connect\n    at Object.send (http://localhost:5174/@vite/client:384:15)',
+      })
+    ).toBe(true);
+
+    expect(
+      isTransientViteHmrNoise({
+        message: "Cannot read properties of undefined (reading 'send')",
+        stack: "TypeError: Cannot read properties of undefined (reading 'send')\n    at Object.send (http://localhost:5174/@vite/client:438:7)",
+      })
+    ).toBe(true);
+
+    expect(
+      reportError({
+        severity: 'error',
+        message: 'send was called before connect',
+        stack: 'Error: send was called before connect\n    at Object.send (http://localhost:5174/@vite/client:384:15)',
+      })
+    ).toBeNull();
+
+    expect(
+      reportError({
+        severity: 'error',
+        message: "Cannot read properties of undefined (reading 'send')",
+        stack: "TypeError: Cannot read properties of undefined (reading 'send')\n    at Object.send (http://localhost:5174/@vite/client:438:7)",
+      })
+    ).toBeNull();
+
+    expect(getErrorHistory()).toHaveLength(0);
+
+    // Erro real da aplicação com mensagem similar NÃO deve ser filtrado
+    const realEntry = reportError({
+      severity: 'error',
+      message: 'send was called before connect',
+      stack: 'Error: send was called before connect\n    at sendHttp (http://localhost:5174/app/src/lib/ai/httpProvider.js:42:10)',
+      silent: true,
+    });
+
+    expect(realEntry).toBeTruthy();
+    expect(getErrorHistory()).toHaveLength(1);
   });
 });

@@ -305,8 +305,8 @@
 
 ### NÓ: Ciclo de Vida Seguro do Cytoscape (`cyLifecycle`)
 - **Arquivo**: `app/src/components/graph/cyLifecycle.js:11`
-- **Fluxo**: `safeDestroyCy(cy, activeLayout)` interrompe o layout assíncrono ativo (`activeLayout.stop()`), cancela animações pendentes (`cy.stop(true, false)`), remove listeners (`cy.removeAllListeners()`) e chama `cy.destroy()` de forma idempotente (verificando `isCyDestroyed(cy)`), evitando `Cannot read properties of null (reading 'notify')` em frames residuais após troca de aba/motor/filtro.
-- **Usa**: API da instância Cytoscape (`destroyed`, `stop`, `removeAllListeners`, `destroy`)
+- **Fluxo**: `safeDestroyCy(cy, activeLayout)` interrompe o layout assíncrono ativo (`activeLayout.stop()`), cancela animações pendentes (`cy.stop(true, false)`), remove listeners (`cy.removeAllListeners()`), chama `cy.destroy()` de forma idempotente e neutraliza `cy.endBatch`/`cy.startBatch`/`cy._private.renderer` com `NOOP_RENDERER` congelado (além de `forceLayout` usar `animate: 'end'` em `Graph.jsx`), impedindo `Cannot read properties of null (reading 'notify')` em frames residuais ao trocar rápido de aba (ex.: durante o Tour Completo).
+- **Usa**: API da instância Cytoscape (`destroyed`, `stop`, `removeAllListeners`, `destroy`, `endBatch`)
 - **Afeta**: `Graph.jsx` (motor Clássico), estabilidade de desmontagem do Grafo; coberto por `cytoscapeLifecycleE17.test.js`.
 
 ### NÓ: Cabeçalho - Omnibar de Busca Global (`Ctrl+K`)

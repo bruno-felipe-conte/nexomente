@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import CosmicGraphCanvas from '../components/graph/CosmicGraphCanvas';
-import { safeDestroyCy } from '../components/graph/cyLifecycle';
+import { safeDestroyCy, isCyDestroyed } from '../components/graph/cyLifecycle';
 
 // 1. Utilitário de leitura das variáveis de design tokens do tema
 const cssVar = (n, fallback = '') => {
@@ -145,7 +145,7 @@ export const graphStyle = () => [
 // 3. Layout de Forças COSE afinado estilo galáxias do Obsidian (sempre centralizado no viewport)
 export const forceLayout = (animate = true, shouldFit = true) => ({
   name: 'cose',
-  animate,
+  animate: animate ? 'end' : false,
   animationDuration: 500,
   randomize: false,
   fit: shouldFit,
@@ -174,15 +174,16 @@ export function applyDegrees(cy) {
  */
 export { safeDestroyCy };
 
-export function wireGraphInteractions(cy) {
+export function wireGraphInteractions(cy, layoutRef = null) {
   if (!cy) return;
 
   const updateLabels = () => {
-    if (!cy || (typeof cy.destroyed === 'function' && cy.destroyed())) return;
+    if (isCyDestroyed(cy)) return;
     cy.nodes().toggleClass('show-label', cy.zoom() > 1.25);
   };
 
   cy.on('mouseover', 'node', (e) => {
+    if (isCyDestroyed(cy)) return;
     const n = e.target;
     const hood = n.closedNeighborhood();
     cy.elements().addClass('dim');
@@ -193,6 +194,7 @@ export function wireGraphInteractions(cy) {
   });
 
   cy.on('mouseout', 'node', () => {
+    if (isCyDestroyed(cy)) return;
     cy.elements().removeClass('dim hl');
     updateLabels();
     if (cy.container()) cy.container().style.cursor = 'default';
@@ -202,8 +204,12 @@ export function wireGraphInteractions(cy) {
   updateLabels();
 
   cy.on('dragfree', 'node', () => {
-    if (typeof cy.destroyed === 'function' && cy.destroyed()) return;
-    cy.layout(forceLayout(false, false)).run();
+    if (isCyDestroyed(cy)) return;
+    const dragLayout = cy.layout(forceLayout(false, false));
+    if (layoutRef && typeof layoutRef === 'object') {
+      layoutRef.current = dragLayout;
+    }
+    dragLayout.run();
   });
 }
 
@@ -472,7 +478,7 @@ export default function Graph() {
       : cy.layout({ name: layout, animate: true, animationDuration: 500, fit: true, padding: 48 });
     layoutRunRef.current = activeLayout;
     activeLayout.run();
-    wireGraphInteractions(cy);
+    wireGraphInteractions(cy, layoutRunRef);
 
     // Garante que, ao terminar o layout físico, todos os clusters fiquem perfeitamente centralizados
     cy.on('layoutstop', () => {
@@ -545,24 +551,23 @@ export default function Graph() {
   const zoomIn = () => {
     if (viewEngine === 'cosmic') {
       cosmicRef.current?.zoomIn();
-    } else {
-      cyRef.current?.zoom(cyRef.current.zoom() * 1.25);
+    } else if (!isCyDestroyed(cyRef.current)) {
+      cyRef.current.zoom(cyRef.current.zoom() * 1.25);
     }
   };
 
   const zoomOut = () => {
     if (viewEngine === 'cosmic') {
       cosmicRef.current?.zoomOut();
-    } else {
-      cyRef.current?.zoom(cyRef.current.zoom() / 1.25);
+    } else if (!isCyDestroyed(cyRef.current)) {
+      cyRef.current.zoom(cyRef.current.zoom() / 1.25);
     }
   };
 
   const reset = () => {
     if (viewEngine === 'cosmic') {
       cosmicRef.current?.reset();
-    } else {
-      if (!cyRef.current) return;
+    } else if (!isCyDestroyed(cyRef.current)) {
       cyRef.current.fit(undefined, 48);
       cyRef.current.center();
     }
@@ -574,7 +579,7 @@ export default function Graph() {
 
     const lower = termo.toLowerCase();
 
-    if (viewEngine === 'cytoscape' && cyRef.current) {
+    if (viewEngine === 'cytoscape' && !isCyDestroyed(cyRef.current)) {
       const targetNode = cyRef.current.nodes().find((node) =>
         node.data('label')?.toLowerCase().includes(lower)
       );

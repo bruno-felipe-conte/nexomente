@@ -39,6 +39,12 @@
 | `Release v1.3.0` | `/release` (Pré-voo) | 2026-12-13 | ✅ Tag publicada (`dab010a`) | Bump SemVer `1.3.0`, instalador `791,34 MB` gerado no Windows; CI identificou 1 regressão de timing em erro do Copiloto (`empiricalCopilotMode.test.jsx`) |
 | `E22.1` | `/auto-process` (`P → D → C → A`) | 2026-12-14 | ✅ Concluída | `e22.1-fechada` — Micro-hotfix `animate: false` para mensagens de erro no `catch` de `AICopilotDrawer.jsx` + contrato em `tourAndChatAnimationE22.test.js` + limpeza de `dist-electron/` (`2,4 GB -> 793 MB`). `/check`: `mapa:check` (`96`/`22`), `eslint app/src/ electron/` (`0/0`), Vitest completo (`63/63` suítes / `541/541` testes em `32.44s`) |
 | `Release v1.3.1` | `/release` (Publicada) | 2026-12-14 | ✅ Publicada (`e22.1-fechada`) | Bump SemVer `1.3.1`, métricas `README.md` (`541 testes / 63 suítes`), tag `v1.3.1` e `docs/release-v1.3.1.md` com CI `63/63` verde |
+| `E23` | `/auto-process` (`P → D → C → A`) | 2026-12-15 | ✅ Concluída | `e23-fechada` — Blindagem pós-`destroy()` do Cytoscape (`neutralizeDestroyedCy` + `NOOP_RENDERER` em `cyLifecycle.js` + `animate: 'end'` e rastreamento de `dragfree` em `Graph.jsx`) + filtro estrito `isTransientViteHmrNoise` (`/@vite/client`) em `errorCenter.js` (`ADR-0019`; relatório: `docs/retro/etapa-23.md`). `/check`: `mapa:check` (`96`/`22`), `eslint app/src/ electron/` (`0/0`), Vitest completo (`63/63` suítes / `543/543` testes em `35.68s`) |
+
+## Evidências de Check — `E23` (2026-12-15)
+- `npm run mapa:check`: `exit code 0` — `96` arquivos e `22` canais IPC `100%` sincronizados (`docs/MAPA.md` e `docs/mapa.json`).
+- `eslint app/src/ electron/ --max-warnings 0`: `exit code 0` — `0` erros e `0` warnings.
+- `vitest run` (suíte integral `CI=true`): `exit code 0` — `63 passed (63)` suítes / `543 passed (543)` testes em `35.68s` (novos testes `RF-E23-01` em `cytoscapeLifecycleE17.test.js` e `RF-E23-02` em `errorCenter.test.js`).
 
 ## Evidências de Check — `E22.1` (2026-12-14)
 - `npm run mapa:check`: `exit code 0` — `96` arquivos e `22` canais IPC `100%` sincronizados.

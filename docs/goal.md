@@ -81,3 +81,13 @@
 ## Contrato da Etapa E22
 - **Entrada (`e21-fechada`):** App desktop/web estável com `AICopilotDrawer` (`E19`), `BasicSettingsView` (`E10.1`) e `useUIStore` (`nexomente_onboarding_done`).
 - **Saída (`e22-fechada`):** Motor desacoplado `useAnimatedStreamText` + `AnimatedCopilotText`, dados/geometria em `tourSteps.js`, overlay lazy `AppTourOverlay`, âncoras `data-tour`, card em `BasicSettingsView`, traduções 100% pareadas e testes automatizados + visuais passando.
+
+
+---
+
+# Meta da Etapa E23 (PDCA) — Blindagem Definitiva do Cytoscape & Higiene Diagnóstica Dev HMR
+
+## Metas Mensuráveis
+1. **Zero Exceções `reading 'notify'` no Desmonte Rápido do Grafo (`RF-E23-01`):** Mesmo desmontando `Graph.jsx` em `< 50ms` após montar o motor Clássico (Cytoscape) ou invocando `cy.endBatch()` em frame residual pós-`safeDestroyCy`, nenhuma exceção é lançada.
+2. **Zero Flood de HMR no Histórico Diagnóstico (`RF-E23-02`):** Reconexões de WebSocket do `/@vite/client` em ambiente dev são descartadas por `isTransientViteHmrNoise`, enquanto erros reais com qualquer mensagem fora de `/@vite/client` continuam 100% capturados.
+3. **Qualidade & CI 100% Verde (`RNF-E23-01`):** `mapa:check` (`96`/`22`), `eslint` (`0/0`), todas as `63` suítes Vitest verdes, `vite build` limpo e workflow GitHub Actions `passing` na release `v1.3.2`.
