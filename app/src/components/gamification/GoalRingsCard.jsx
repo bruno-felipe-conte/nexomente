@@ -21,7 +21,7 @@ export default function GoalRingsCard({ goals }) {
   const activeArc = focused !== null ? arcs[focused] : null;
 
   return (
-    <div className="flex items-center gap-5" data-testid="goal-rings">
+    <div className="flex flex-col xl:flex-row items-center gap-4" data-testid="goal-rings">
       <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
         <svg
           width={SIZE}
@@ -68,7 +68,7 @@ export default function GoalRingsCard({ goals }) {
         </div>
       </div>
 
-      <ul className="flex-1 min-w-0 divide-y divide-nx-border/60 text-xs">
+      <ul className="w-full flex-1 min-w-0 divide-y divide-nx-border/60 text-xs">
         {goals.map((g, i) => (
           <li key={g.key}>
             <button
