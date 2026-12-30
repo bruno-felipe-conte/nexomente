@@ -414,6 +414,11 @@
 - **`app/src/lib/ai/aiDiagnostics.js`** *(Diagnóstico CORS/porta/auth sem expor chaves)* → usado por `AIProviderSettings.jsx`, `AIOnboardingCard.jsx`, `AICopilotDrawer.jsx`, teste `aiOnboardingE25.test.jsx`.
 - **`app/src/components/ai/AIOnboardingCard.jsx`** *(Assistente guiado de 1º uso da IA no Copiloto)* → usado por `AICopilotDrawer.jsx`, teste `aiOnboardingE25.test.jsx`.
 
+### NOVOS MÓDULOS E26 — Portabilidade Real (`ADR-0022`)
+- **`app/src/lib/storage/zipCodec.js`** *(Codec ZIP client-side zero-dependência com anti-zip-bomb e anti-traversal)* → usado por `markdownExport.js`, `ankiApkgImporter.js`, teste `portabilityE26.test.js`.
+- **`app/src/lib/storage/markdownExport.js`** *(Exportação em lote do Vault para `.md` em `.zip` preservando `[[wikilinks]]` e YAML)* → usado por `DataBackupSettings.jsx`, teste `portabilityE26.test.js`.
+- **`app/src/lib/storage/ankiApkgImporter.js`** *(Importação de baralhos Anki `.apkg` via `sql.js` com sanitização HTML)* → usado por `ImporterModal.jsx`, teste `apkgImporterE26.test.js`.
+
 | **`dashboardMetrics.js`** *(Níveis do Heatmap e Geometria dos Anéis E24)* | `ActivityHeatmap.jsx`, `GoalRingsCard.jsx`, `Dashboard.jsx`, teste `dashboardShadcnE24.test.jsx`. |
 | **`eventBus.js` (`@core/events`)** *(Eventos de Domínio)* | `useFlashcards.js`, `useTamagotchiStore.js`, teste `aiService.test.js`. |
 | **`useTamagotchiStore.js`** *(Níveis, XP, HP e Passivas)* | `TamagotchiWidget.jsx`, `LevelCard.jsx`, `Header.jsx`, `Dashboard.jsx`, `Statistics.jsx`, `useStudyTimerStore.js`, `eventBus.js`, teste `resilienceEdgeCases.test.js`. |

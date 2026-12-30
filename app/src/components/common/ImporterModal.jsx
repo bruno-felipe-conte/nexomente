@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import DOMPurify from 'dompurify';
-import { UploadCloud, FileText, Layers, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { UploadCloud, FileText, Layers, CheckCircle2, AlertCircle, X, Package } from 'lucide-react';
 import { useTranslation } from '../../lib/i18n';
+import { parseAnkiApkg } from '../../lib/storage/ankiApkgImporter';
 
 const IMPORT_ALLOWED_TAGS = [
   'p', 'br', 'strong', 'em', 'u', 's', 'code', 'pre', 'blockquote',
@@ -131,6 +132,7 @@ export function ContentImporter({
   const [rawFlashcards, setRawFlashcards] = useState('');
   const [deckName, setDeckName] = useState('Geral');
   const [cardStats, setCardStats] = useState({ valid: 0, invalid: 0 });
+  const [apkgStatus, setApkgStatus] = useState(null); // { loading, error, cards, decks, truncated, skipped }
 
   // Estados para Notas .md
   const [importedNotes, setImportedNotes] = useState([]);
@@ -181,6 +183,52 @@ export function ContentImporter({
     setRawFlashcards(text);
     const { validCards, invalidCount } = parseFlashcards(text);
     setCardStats({ valid: validCards.length, invalid: invalidCount });
+  };
+
+  const handleApkgFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setApkgStatus({ loading: true, error: null, cards: [], decks: [] });
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsed = await parseAnkiApkg(buffer);
+      setApkgStatus({
+        loading: false,
+        error: null,
+        cards: parsed.cards,
+        decks: parsed.decks,
+        truncated: parsed.truncated,
+        skipped: parsed.skipped,
+      });
+    } catch (err) {
+      setApkgStatus({
+        loading: false,
+        error: err?.message || t('importer.apkgErr', 'Falha ao ler arquivo .apkg'),
+        cards: [],
+        decks: [],
+      });
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleConfirmApkg = () => {
+    if (!apkgStatus?.cards?.length) return;
+    const ready = apkgStatus.cards.map((c) => ({
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `apkg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      front: c.front,
+      back: c.back,
+      deck: c.deck || deckName.trim() || 'Anki',
+      tags: c.tags || [],
+      createdAt: new Date().toISOString(),
+      repetitions: 0,
+      interval: 1,
+      easeFactor: 2.5,
+    }));
+    if (onImportCards) {
+      onImportCards(ready);
+    }
+    setApkgStatus(null);
   };
 
   const handleConfirmFlashcards = () => {
@@ -325,6 +373,75 @@ export function ContentImporter({
               >
                 {t('importer.insertCards', 'Inserir Flashcards ({count})', { count: cardStats.valid })}
               </button>
+            </div>
+
+            {/* Importação de Baralho Anki (.apkg) — E26 */}
+            <div className="pt-4 border-t border-nx-border space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-nx-bright flex items-center gap-1.5">
+                    <Package size={14} className="text-nx-primary" />
+                    {t('importer.apkgTitle', 'Importar Baralho do Anki (.apkg)')}
+                  </p>
+                  <p className="text-[11px] text-nx-dim">
+                    {t('importer.apkgSub', 'Lê coleções SQLite .anki21/.anki2 localmente (Basic e Cloze), com sanitização HTML.')}
+                  </p>
+                </div>
+                <label className="px-3 py-1.5 rounded-lg bg-nx-surface border border-nx-border hover:border-nx-primary/50 text-xs font-semibold text-nx-bright cursor-pointer transition-colors">
+                  <span>{t('importer.apkgSelectBtn', 'Selecionar .apkg')}</span>
+                  <input
+                    type="file"
+                    data-testid="apkg-file-input"
+                    accept=".apkg"
+                    onChange={handleApkgFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {apkgStatus?.loading && (
+                <p className="text-xs text-nx-dim">{t('importer.apkgLoading', 'Lendo pacote .apkg...')}</p>
+              )}
+
+              {apkgStatus?.error && (
+                <div
+                  data-testid="apkg-error-box"
+                  className="p-2.5 rounded-lg bg-nx-error-bg border border-nx-error/30 text-xs text-nx-error flex items-start gap-2"
+                >
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                  <span>{apkgStatus.error}</span>
+                </div>
+              )}
+
+              {apkgStatus && !apkgStatus.loading && !apkgStatus.error && apkgStatus.cards?.length > 0 && (
+                <div
+                  data-testid="apkg-preview-box"
+                  className="p-3 rounded-xl bg-nx-depth border border-nx-border flex flex-wrap items-center justify-between gap-2 text-xs"
+                >
+                  <div className="space-y-0.5">
+                    <p className="font-semibold text-nx-bright flex items-center gap-1.5">
+                      <CheckCircle2 size={14} className="text-nx-secondary" />
+                      {t('importer.apkgReady', '{cards} cartões em {decks} baralho(s)', {
+                        cards: apkgStatus.cards.length,
+                        decks: apkgStatus.decks.length,
+                      })}
+                    </p>
+                    {apkgStatus.truncated && (
+                      <p className="text-[11px] text-nx-warning">
+                        {t('importer.apkgTruncated', 'Limitado aos primeiros 5.000 cartões por segurança.')}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="btn-confirm-apkg"
+                    onClick={handleConfirmApkg}
+                    className="px-3.5 py-1.5 nx-btn-primary rounded-lg text-xs font-bold cursor-pointer"
+                  >
+                    {t('importer.insertCards', 'Inserir Flashcards ({count})', { count: apkgStatus.cards.length })}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -130,3 +130,23 @@
 | **Corrupção do SQLite local durante merge de backup malformado (`backupMerge.js`)** | Tampering / DoS | Alto | Validação de cabeçalho `"SQLite format 3"`, queries 100% parametrizadas, transação `BEGIN`/`COMMIT` com `ROLLBACK` automático em qualquer erro, e snapshot de segurança prévio antes de *Substituir tudo*. |
 | **Vazamento de dados sensíveis em `Notification` do SO ou em diagnóstico CORS** | Information Disclosure | Médio | Notificação exibe apenas contagem agregada de flashcards pendentes (nunca conteúdo de notas/cards); `diagnoseLocalEndpointError` sanitiza URL/mensagem e nunca expõe chaves de API ou headers `Authorization`. |
 | **Estado inválido em novas chaves de `localStorage` (`showDojo`, `showKora`, `onboardingChoice`)** | Tampering | Baixo | Whitelist estrita na leitura (`'philosophy' | 'scratch'`, booleanos `!== 'false'`), falhando de forma segura sem quebrar boot. |
+
+---
+
+# Threat Model — Etapa E26: Portabilidade (`.md`/`.zip` & `.apkg`)
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Zip bomb / exaustão de memória ao importar `.apkg` malicioso** | Denial of Service | Alto | `zipCodec.js` impõe `MAX_ZIP_ENTRIES = 200`, `MAX_ENTRY_BYTES = 100 MB` (validado tanto no header quanto durante leitura em streaming do `DecompressionStream`), rejeita caminhos absolutos/`..` e `ankiApkgImporter.js` limita `MAX_APKG_CARDS = 5000`. |
+| **XSS armazenado via HTML de cartões `.apkg` de terceiros** | Tampering / XSS | Alto | `ankiApkgImporter.js` sanitiza/converte HTML de campos com `DOMPurify` (apenas tags seguras ou texto plano) antes de retornar os cartões para o Vault. |
+| **Path traversal ou injeção YAML na exportação `.md`/`.zip`** | Tampering | Médio | `markdownExport.js` sanitiza nomes de pastas/arquivos removendo separadores/caracteres inválidos/reserved names e escapa strings do frontmatter YAML com `JSON.stringify`. |
+
+---
+
+# Threat Model — Etapa E27: Sincronização Incremental Opt-In E2EE (`BUR-30`)
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Exposição de dados de estudo em nuvem de terceiros (Drive/WebDAV)** | Information Disclosure | Alto | Todo payload sai obrigatoriamente cifrado (`AES-256-GCM` + `PBKDF2-SHA256` `250k` iterações via `backupCrypto.js`); checksum `SHA-256` valida integridade antes do merge. |
+| **Vazamento de credencial WebDAV ou transmissão em texto claro** | Information Disclosure | Alto | URL WebDAV remota exige `https://` (`http://` permitido apenas para loopback `localhost`/`127.0.0.1`/`[::1]`); senha WebDAV cifrada em `secureStorage` (`safeStorage`/AES-GCM); senha E2EE nunca persistida em `localStorage`. |
+| **Escrita/leitura arbitrária via IPC `sync:readFile` / `sync:writeFile`** | Elevation of Privilege / Tampering | Alto | `assertTrustedIpcSender(event)` obrigatório; nome de arquivo restrito a allowlist estrita (`nexomente-sync.json`); caminho confinado via `fs.realpathSync()` dentro de `syncFolder` configurado pelo usuário em `config.json`; limite de `512 MB`. |

@@ -23,6 +23,7 @@ import {
   mergeSqliteDatabases,
   createPreRestoreSafetySnapshot,
 } from '../../lib/storage/backupMerge';
+import { downloadVaultMarkdownZip } from '../../lib/storage/markdownExport';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 
@@ -91,6 +92,25 @@ export default function DataBackupSettings({ onModalOpenChange }) {
     window.addEventListener('keydown', handleEsc, true);
     return () => window.removeEventListener('keydown', handleEsc, true);
   }, [showDeleteModal, onModalOpenChange]);
+
+  const handleExportMarkdownZip = () => {
+    try {
+      const notas = useDBStore.getState().Notas?.getAll?.() || [];
+      const pastas = useDBStore.getState().Pastas?.getAll?.() || [];
+      if (notas.length === 0) {
+        toast.error(t('settings.backup.exportMdEmpty', 'Nenhuma nota disponível para exportar.'));
+        return;
+      }
+      const res = downloadVaultMarkdownZip({ notas, pastas });
+      toast.success(
+        t('settings.backup.exportMdOk', '{count} nota(s) exportada(s) em Markdown (.zip)!', {
+          count: res.fileCount,
+        })
+      );
+    } catch {
+      toast.error(t('settings.backup.exportMdErr', 'Erro ao exportar Vault em Markdown.'));
+    }
+  };
 
   const handleLoadPhilosophySeed = () => {
     const db = getDB();
@@ -396,6 +416,14 @@ export default function DataBackupSettings({ onModalOpenChange }) {
               className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
             >
               <Upload size={14} /> {t('settings.backup.restoreBtn', 'Restaurar Backup')}
+            </button>
+            <button
+              type="button"
+              data-testid="btn-export-markdown-zip"
+              onClick={handleExportMarkdownZip}
+              className="flex items-center gap-2 px-4 py-2.5 bg-nx-surface hover:bg-nx-overlay border border-nx-border rounded-xl text-xs font-bold text-nx-bright transition-all cursor-pointer"
+            >
+              <Download size={14} className="text-nx-secondary" /> {t('settings.backup.exportMdBtn', 'Exportar Vault (.md / .zip)')}
             </button>
             <button
               type="button"

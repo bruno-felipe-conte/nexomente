@@ -92,6 +92,9 @@
         "app/src/lib/ai/aiDiagnostics.js",
         "app/src/lib/reminders/studyReminders.js",
         "app/src/lib/storage/backupMerge.js",
+        "app/src/lib/storage/zipCodec.js",
+        "app/src/lib/storage/markdownExport.js",
+        "app/src/lib/storage/ankiApkgImporter.js",
         "electron/ipc/aiHandlers.js",
         "vite.config.js"
       ],

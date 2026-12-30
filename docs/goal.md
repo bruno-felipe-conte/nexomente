@@ -117,3 +117,29 @@
 ## Contrato da Etapa E25
 - **Entrada (`e24-fechada`):** App com Dashboard/Copiloto `E24`, `philosophySeed.js`, `DataBackupSettings.jsx`, `BasicSettingsView.jsx`, `BottomNav.jsx`, `Sidebar.jsx`, `MermaidViewer.jsx` e `MiniTimerWidget.jsx`.
 - **Saída (`e25-fechada`):** `studyReminders.js`, `backupMerge.js`, `aiDiagnostics.js`, `AIOnboardingCard.jsx`, testes `*E25.test.*`, `docs/adr/0021-confianca-ux-onboarding-e25.md`, `docs/MAPA.md`/`docs/mapa.json` atualizados e tag `e25-fechada`.
+
+---
+
+# Meta da Etapa E26 (PDCA) — Portabilidade Real (`.md`/`.zip` & `.apkg`, `BUR-29`)
+
+## Metas Mensuráveis
+1. **Exportação do Vault para Markdown (`RF-E26-01`, `RF-E26-02`):** 100% das notas ativas exportáveis em `.zip` com frontmatter YAML e `[[wikilinks]]` preservados, sem dependências npm externas e sem path traversal.
+2. **Importação de Decks Anki (`RF-E26-03`, `RF-E26-04`):** arquivos `.apkg` (`collection.anki21`/`collection.anki2`) lidos com `sql.js`, sanitizados contra XSS e importados na aba Flashcards de `ImporterModal`.
+3. **Qualidade (`RNF-E26-01`):** `mapa:check` 100%, `eslint --max-warnings 0`, Vitest completo verde e `vite build` (`index < 600 kB`).
+
+## Contrato da Etapa E26
+- **Entrada (`e25.1-fechada`):** `DataBackupSettings.jsx`, `ImporterModal.jsx`, `sql.js`, `DOMPurify`.
+- **Saída (`e26-fechada`):** `zipCodec.js`, `markdownExport.js`, `ankiApkgImporter.js`, testes `portabilityE26.test.js` + `apkgImporterE26.test.js`, `ADR-0022` e tag `e26-fechada`.
+
+---
+
+# Meta da Etapa E27 (PDCA) — Sync Multi-Dispositivo Incremental Opt-In E2EE (`BUR-30`)
+
+## Metas Mensuráveis
+1. **Envelope E2EE com Integridade (`RF-E27-01`):** criptografia `AES-256-GCM` (`backupCrypto.js`) + checksum `SHA-256` + merge SQLite não-destrutivo (`backupMerge.js`) preservando `copilotThreads`.
+2. **3 Transportes *User-Owned* (`RF-E27-02`, `RF-E27-03`):** arquivo `.nxmsync.json`, pasta sincronizada (Web + IPC Desktop confinado) e WebDAV (`https://` remoto, credencial em `secureStorage`).
+3. **UI Integrada & Qualidade (`RF-E27-04`, `RNF-E27-01`):** `SyncSettings.jsx` no slot `ADVANCED_SECTIONS`, `mapa:check` 100%, `eslint --max-warnings 0`, Vitest completo verde, `vite build` (`index < 600 kB`) e browser ao vivo sem erros.
+
+## Contrato da Etapa E27
+- **Entrada (`e26-fechada`):** `backupCrypto.js`, `backupMerge.js`, `secureStorage.js`, `AdvancedSettingsFocusView.jsx`, `electron/ipc/*`.
+- **Saída (`e27-fechada`):** `syncEngine.js`, `syncHandlers.js`, `SyncSettings.jsx`, testes `syncEngineE27.test.js` + `syncSettingsE27.test.jsx`, `ADR-0023` e tag `e27-fechada`.

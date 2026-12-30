@@ -220,3 +220,37 @@
 
 ## PENDENTES
 - Nenhum `PENDENTE` bloqueante. Etapa `E25` concluída (`e25-fechada`).
+
+---
+
+# Discovery da Etapa E26 — Portabilidade Real: Exportação Vault `.md`/`.zip` & Importação `.apkg` (`BUR-29`)
+
+- **Data:** 2026-12-30
+- **Modo:** `/auto-process` (continuação aprovada pelo usuário para próximas etapas do roadmap)
+- **Sequência:** abre após `e25.1-fechada` (`9f160c3`)
+
+## Requisitos & Matriz de Rastreabilidade (E26)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E26-01** | Codec ZIP client-side zero-dependência (`zipCodec.js`): empacotamento `STORED` + descompactação `STORED`/`DEFLATE` (`DecompressionStream`), `CRC32` e limites anti-zip-bomb / path traversal | `E26` | `portabilityE26.test.js` (`5/5`) | ✅ Concluído |
+| **RF-E26-02** | Exportação em lote do Vault para Markdown (`.md` em `.zip`, `markdownExport.js`): converte HTML TipTap para `.md` preservando `[[wikilinks]]`, frontmatter YAML e pastas sem colisão de nomes | `E26` | `portabilityE26.test.js` (`5/5`) | ✅ Concluído |
+| **RF-E26-03** | Importação de baralhos Anki (`.apkg`, `ankiApkgImporter.js`): lê `collection.anki21`/`collection.anki2` via `sql.js`, mapeia baralhos/campos Basic & Cloze, sanitiza HTML e alerta sobre `.anki21b` não suportado | `E26` | `apkgImporterE26.test.jsx` (`4/4`) | ✅ Concluído |
+| **RF-E26-04** | UI integrada em `DataBackupSettings.jsx` (botão Exportar Vault `.md`/`.zip`) e `ImporterModal.jsx` (seleção de `.apkg` na aba Flashcards) com paridade `i18n` nos 3 idiomas | `E26` | `apkgImporterE26.test.jsx` (`4/4`) + `i18nParity.test.js` (`2/2`) | ✅ Concluído |
+| **RNF-E26-01** | Zero novas dependências npm; `mapa:check` 100%, `eslint --max-warnings 0`, Vitest completo verde e `vite build` (`index < 600 kB`) | `E26` | `mapa:check` (`109`/`22`), `eslint` (`0/0`), `vitest` (`11/11`), `vite build` (`381,87 kB`) | ✅ Concluído |
+
+---
+
+# Discovery da Etapa E27 — Sincronização Multi-Dispositivo Incremental Opt-In E2EE (`BUR-30`)
+
+- **Data:** 2026-12-30
+- **Modo:** `/auto-process`
+- **Sequência:** abre somente após `e26-fechada`
+
+## Requisitos & Matriz de Rastreabilidade (E27)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E27-01** | Motor `syncEngine.js`: gera e aplica envelopes cifrados `nexomente-sync-v1` (AES-256-GCM via `backupCrypto.js` + checksum `SHA-256` + merge SQLite via `backupMerge.js` + `copilotThreads`) | `E27` | `syncEngineE27.test.js` *(a criar)* | ⏳ Planejado |
+| **RF-E27-02** | Transporte 1 (*Arquivo Cifrado `.nxmsync.json`*) + Transporte 2 (*Pasta Sincronizada* via `showDirectoryPicker` Web e IPC `sync:readFile`/`sync:writeFile` no Desktop confinado à pasta escolhida) | `E27` | `syncEngineE27.test.js` + `preloadContract.test.js` | ⏳ Planejado |
+| **RF-E27-03** | Transporte 3 (*WebDAV opt-in*): exige `https://` remoto (`http://` apenas loopback), credencial protegida em `secureStorage`, push/pull de `nexomente-sync.json` | `E27` | `syncEngineE27.test.js` | ⏳ Planejado |
+| **RF-E27-04** | Seção **"Sincronização E2EE"** (`SyncSettings.jsx`) no slot `ADVANCED_SECTIONS` com paridade `i18n` (`pt-BR`/`en-US`/`es-ES`), sem salvar senha E2EE em texto claro | `E27` | `syncSettingsE27.test.jsx` + `i18nParity.test.js` + browser | ⏳ Planejado |
+| **RNF-E27-01** | `mapa:check` 100%, `eslint --max-warnings 0`, Vitest completo verde, `vite build` (`index < 600 kB`) e browser ao vivo sem erros console/CSP | `E27` | `mapa:check`, `eslint`, `vitest`, `vite build`, browser | ⏳ Planejado |

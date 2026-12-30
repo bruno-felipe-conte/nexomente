@@ -199,3 +199,25 @@
 4. **D4 (`RF-E25-03`):** `appDefaults.js` (`getDefaultAIProvider`) + `aiDiagnostics.js` + `AIOnboardingCard.jsx` em `AICopilotDrawer.jsx` + diagnóstico CORS em `AIProviderSettings.jsx` + `aiOnboardingE25.test.jsx`.
 5. **D5 (`RF-E25-05`, `RF-E25-06`):** `BottomNav.jsx` (5 abas `≥ 11px` + `Menu`), `Sidebar.jsx` (touch-safe + toggles), `BasicSettingsView.jsx` (`showDojo`/`showKora`), `Dashboard.jsx` (respeita `showDojo`) + `navigationE25.test.jsx` + `modulesToggleE25.test.jsx`.
 6. **D6 (`RF-E25-07`, `RF-E25-08`):** `MermaidViewer.jsx` e `MiniTimerWidget.jsx` em tokens `--nx-*` nos 2 temas + migração de toasts/strings PT residuais para `i18n.js` (`pt-BR`/`en-US`/`es-ES`).
+
+---
+
+# Plano da Etapa E26 (PDCA) — Portabilidade Real (`.md`/`.zip` & `.apkg`, `BUR-29`)
+
+## Tabela das 5 Fronteiras (`E26`)
+- **Leitura:** lê notas/pastas de `useDBStore` (export) e bytes `.apkg` via `File.arrayBuffer()` (import); nenhuma escrita em disco além do download disparado pelo usuário.
+- **Tempo:** descompactação/compactação assíncrona sob demanda sem bloquear o boot inicial.
+- **Estado:** sem migration SQLite; import `.apkg` reutiliza `createCard` existente com deduplicação opcional.
+- **Módulo:** `app/src/lib/storage/zipCodec.js`, `app/src/lib/storage/markdownExport.js`, `app/src/lib/storage/ankiApkgImporter.js`; integração mínima em `DataBackupSettings.jsx`, `ImporterModal.jsx`, `i18n.js`.
+- **Ciclo:** rollback `git revert --no-commit e25.1-fechada..e26-fechada`; `ADR-0022`.
+
+---
+
+# Plano da Etapa E27 (PDCA) — Sync Incremental Opt-In E2EE (`BUR-30`)
+
+## Tabela das 5 Fronteiras (`E27`)
+- **Leitura:** exporta snapshot SQLite ativo + `copilotThreads`, cifra com senha E2EE; pull valida SHA-256 antes de abrir em `sql.js`.
+- **Tempo:** operações manuais explícitas (Push / Pull) + status da última sincronização; sem polling oculto em background.
+- **Estado:** sem migration SQLite; apenas metadados `nexomente_sync_meta_v1` (nunca senha) em `localStorage`; senha WebDAV em `secureStorage` (`safeStorage`/AES-GCM).
+- **Módulo:** `app/src/lib/storage/syncEngine.js`, `electron/ipc/syncHandlers.js` (2 novos canais: `sync:readFile`, `sync:writeFile`), `app/src/components/settings/SyncSettings.jsx`; integração mínima em `electron/main.js`, `electron/preload.js`, `electron/ipc/windowHandlers.js` (`syncFolder` em `ALLOWED_CONFIG_KEYS`), `AdvancedSettingsFocusView.jsx`, `i18n.js`.
+- **Ciclo:** rollback `git revert --no-commit e26-fechada..e27-fechada`; `ADR-0023`.
