@@ -179,3 +179,44 @@
 | **RF-E23-01** | Eliminar `TypeError: Cannot read properties of null (reading 'notify')` ao desmontar `Graph.jsx` durante layout ativo (ex.: navegação rápida no Tour Completo) via `animate: 'end'` em `forceLayout`, rastreamento de `dragfree` e neutralização pós-`destroy()` em `safeDestroyCy` | `E23` | `cytoscapeLifecycleE17.test.js` (`4/4`) | ✅ Concluído |
 | **RF-E23-02** | Filtrar em `errorCenter.js` (`isTransientViteHmrNoise`) rejeições transitórias exclusivas do `/@vite/client` (`send was called before connect` / `reading 'send'`) preservando 100% da captura de erros reais da aplicação | `E23` | `errorCenter.test.js` (`6/6`) | ✅ Concluído |
 | **RNF-E23-01** | `mapa:check` 100%, `eslint app/src/ electron/ --max-warnings 0` (`0/0`), suíte Vitest completa verde (`63/63` suítes / `543/543` testes), `vite build` limpo e GitHub Actions CI `passing` na `v1.3.2` | `E23` | `mapa:check` (`96`/`22`), `eslint` (`0/0`), `vitest` (`63/63` suítes / `543/543` testes em `35.68s`) | ✅ Concluído |
+
+---
+
+# Discovery da Etapa E25 — Confiança, UX & Onboarding (pós-MiroFish)
+
+- **Data:** 2026-12-30
+- **Origem:** [analise-mirofish.md](analise-mirofish.md) (simulação 360° real no MiroFish sobre a `v1.3.2` / `e23-fechada`)
+- **Modo:** `/discover` (Rodada 1 — todas as opções ⭐ recomendadas aprovadas pelo usuário)
+- **Sequência:** abre somente após `e24-fechada` (E24 = padrões shadcn no Dashboard e Copiloto, `ADR-0020`), conforme decisão do usuário (opção ⭐ a).
+
+## Decisões Aprovadas (opções ⭐ recomendadas)
+- **E25-D1 (`A1: a` ⭐ — Escopo):** Confiança, UX & Onboarding: lembretes reais, merge seguro no backup, saneamento UX/tema/`i18n`, oferta dos *"20 Filósofos"* no 1º acesso e guia inicial de IA. *(Portabilidade fica para `E26` e Sync para `E27`.)*
+- **E25-D2 (`C1: a` ⭐ — Lembretes `nexomente_notif_study`):** Notificação local real (horário configurável + `Notification API` com app aberto) + botão **"Adicionar rotina à Agenda (`.ics`)"** (eliminando o interruptor placebo em `BasicSettingsView.jsx`).
+- **E25-D3 (`C2: a` ⭐ — 1º Acesso & *"20 Filósofos"*):** Card discreto de boas-vindas no Dashboard vazio com *"Carregar 20 Filósofos"* ou *"Começar do zero"*, disparando o Tour Breve só após a escolha.
+- **E25-D4 (`C3: c` ⭐ — IA Híbrida no 1º Uso):** Combinar default por ambiente (`http` no Web SPA, `embedded` no Electron com aviso claro de modelo ausente) + assistente guiado na 1ª abertura do Copiloto/Forja (*Sem IA* · *Nuvem 1-clique* · *IA Local GGUF/Ollama/LM Studio* com diagnóstico de porta/CORS).
+- **E25-D5 (`E1: a` ⭐ — Backup/Restore JSON):** **Mesclar (não destrutivo)** como padrão (insere ausentes, resolve conflitos por `updated_at` mais recente, mantém merge de `copilotThreads`) + opção *Substituir tudo* com snapshot automático de segurança prévio.
+- **E25-D6 (`G1: a` ⭐ — `BottomNav` Mobile, `Sidebar` & Dojo/Kora):** `BottomNav` com **5 abas (`≥ 11px`)** (`Início`, `Notas`, `Cards`, `Grafo`, `Menu` com `Dojo`/`Config`) + `Sidebar` desktop sem depender de hover em touch + **toggles opt-in** em Configurações para mostrar/ocultar **Dojo** e **Tamagotchi Kora** (ativos por padrão).
+- **E25-D7 (`G2: a` ⭐ — Tema Claro & `i18n`):** Corrigir os componentes que quebram o tema claro (`MermaidViewer.jsx`, `MiniTimerWidget.jsx` → tokens `--nx-*` nos 2 temas, WCAG 2.2 AA) + migrar 100% dos toasts/strings PT residuais (`BasicSettingsView`, `Notas`, `Flashcards` e afins) para `i18n.js` (`pt-BR`/`en-US`/`es-ES`).
+- **E25-D8 (`K1: a` ⭐ — Modo de Trabalho & Ferramentas):** Todas as ferramentas locais (terminal + **Browser** ao vivo para prints/validação visual + Research), com portões manuais em cada fase (`/discover` → `/goal` → `/plan` → `/build` → `/check` → `/act` → `/release`).
+
+## Requisitos & Matriz de Rastreabilidade (E25)
+| ID | Requisito | Etapa | Teste / Evidência | Status |
+|---|---|---|---|---|
+| **RF-E25-01** | Lembretes reais: horário configurável + `Notification API` (app aberto, desktop/web) + botão **"Adicionar rotina à Agenda (`.ics`)"**; remove comportamento placebo de `nexomente_notif_study` em `BasicSettingsView.jsx` | `E25` | `remindersE25.test.js` (`4/4`) + browser ao vivo | ✅ Concluído |
+| **RF-E25-02** | 1º acesso acolhedor: card de boas-vindas no Dashboard vazio (*"Carregar 20 Filósofos"* via `philosophySeed.js` / *"Começar do zero"*); Tour Breve dispara somente após a escolha | `E25` | `onboardingE25.test.jsx` (`2/2`) | ✅ Concluído |
+| **RF-E25-03** | IA no 1º uso: default por ambiente (Web SPA → `http`; Electron → `embedded` com aviso de modelo ausente) + assistente guiado (*Sem IA* / *Nuvem 1-clique* / *Local GGUF-Ollama-LM Studio* com diagnóstico de porta/CORS) | `E25` | `aiOnboardingE25.test.jsx` (`3/3`) + browser ao vivo | ✅ Concluído |
+| **RF-E25-04** | Backup não destrutivo: import **"Mesclar"** como padrão (insere ausentes, conflito por `updated_at` mais recente, merge de `copilotThreads` mantido) + **"Substituir tudo"** com snapshot automático prévio | `E25` | `backupMergeE25.test.js` (`2/2`) | ✅ Concluído |
+| **RF-E25-05** | `BottomNav` mobile com **5 abas** (`Início`, `Notas`, `Cards`, `Grafo`, `Menu` com `Dojo`/`Config`), rótulos `≥ 11px`; `Sidebar` desktop sem depender de hover em touch | `E25` | `navigationE25.test.jsx` (`2/2`) + browser `390×844` (screenshot `final_step_24.png`) | ✅ Concluído |
+| **RF-E25-06** | Toggles opt-in em Configurações para mostrar/ocultar **Dojo** e **Tamagotchi Kora** (ativos por padrão), respeitando Diretriz 1 (Fonte Única de Verdade) | `E25` | `modulesToggleE25.test.jsx` (`2/2`) + browser ao vivo | ✅ Concluído |
+| **RF-E25-07** | Tema claro (`Papel & Café`): `MermaidViewer.jsx` e `MiniTimerWidget.jsx` migrados para tokens `--nx-*` nos 2 temas com contraste WCAG 2.2 AA | `E25` | `mermaidViewer.test.jsx` (`19/19`) + browser (`vanilla`/`roasted`) | ✅ Concluído |
+| **RF-E25-08** | `i18n`: toasts/strings PT residuais (`BasicSettingsView.jsx:45,57`, `Notas.jsx:500`, `Flashcards.jsx:467` e afins) migrados para `i18n.js` com paridade `pt-BR`/`en-US`/`es-ES` | `E25` | `i18nParity.test.js` (`2/2`) | ✅ Concluído |
+| **RNF-E25-01** | Qualidade: `mapa:check` 100%, `eslint --max-warnings 0` (`0/0`), Vitest completo verde (`≥ 543` testes), `vite build` (`index < 600 kB`), browser ao vivo desktop `1280×800` e mobile `390×844` em ambos os temas com `0` erros console/CSP | `E25` | `mapa:check` (`106`/`22`), `eslint` (`0/0`), `vitest` (`71/71` suítes / `574/574` testes pós-fix), `vite build` (`index` `379,66 kB`), browser (`0` erros) | ✅ Concluído |
+| **RNF-E25-02** | Zero perda de dados: backups legados (JSON e cifrado AES-256-GCM) continuam restauráveis; migração exclusivamente aditiva | `E25` | `backupMergeE25.test.js` (`2/2`) + `securityE18.test.js` | ✅ Concluído |
+
+## Fora de Escopo (Roadmap Futuro)
+- **Portabilidade (`.md` em lote + import `.apkg`):** adiado para **`E26`** (`BUR-29`).
+- **Sync incremental opt-in E2EE:** adiado para **`E27`** (`BUR-30`).
+- **Refatoração total dos 72 estilos / 34 `rounded-[...]` restantes, modularização/plugins e mobile nativo:** adiado para **`v2.0`** (`BUR-31`).
+
+## PENDENTES
+- Nenhum `PENDENTE` bloqueante. Etapa `E25` concluída (`e25-fechada`).

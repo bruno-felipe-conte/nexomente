@@ -497,7 +497,9 @@ export default function NotasPage() {
             setNotaSelecionada(lastCreated);
             setEditando(true);
           }
-          toast.success(`${parsedNotes.length} nota(s) Markdown importada(s) no Vault!`);
+          toast.success(
+            t('notes.import.notesOk', '{count} nota(s) Markdown importada(s) no Vault!', { count: parsedNotes.length })
+          );
           setShowImporter(false);
         }}
         onImportCards={(validCards) => {
@@ -509,7 +511,9 @@ export default function NotasPage() {
               nota_id: notaSelecionada?.id || null,
             });
           });
-          toast.success(`${validCards.length} flashcard(s) importado(s) com sucesso!`);
+          toast.success(
+            t('notes.import.cardsOk', '{count} flashcard(s) importado(s) com sucesso!', { count: validCards.length })
+          );
           setShowImporter(false);
         }}
       />

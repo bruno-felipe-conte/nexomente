@@ -452,7 +452,9 @@ export default function FlashcardsPage() {
                 materia_id: (c.deck || 'geral').toLowerCase(),
               });
             });
-            toast.success(`${validCards.length} flashcard(s) importado(s) com sucesso!`);
+            toast.success(
+              t('notes.import.cardsOk', '{count} flashcard(s) importado(s) com sucesso!', { count: validCards.length })
+            );
             setShowImporter(false);
           }}
           onImportNotes={(parsedNotes) => {
@@ -464,7 +466,9 @@ export default function FlashcardsPage() {
                 pasta_id: 'pasta_raiz',
               });
             });
-            toast.success(`${parsedNotes.length} nota(s) Markdown importada(s)!`);
+            toast.success(
+              t('notes.import.notesOk', '{count} nota(s) Markdown importada(s) no Vault!', { count: parsedNotes.length })
+            );
             setShowImporter(false);
           }}
         />

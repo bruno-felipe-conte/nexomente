@@ -9,6 +9,7 @@ import AIPerformancePanel from '../ai/AIPerformancePanel';
 import { httpProvider } from '../../lib/ai/httpProvider';
 import { setActiveProvider } from '../../lib/ai/aiProvider';
 import { getSecretSync, hydrateSecret, setSecret } from '../../lib/storage/secureStorage';
+import { diagnoseLocalEndpointError } from '../../lib/ai/aiDiagnostics';
 import { useTranslation } from '../../lib/i18n';
 
 const PRESET_OPTIONS = [
@@ -58,6 +59,7 @@ export default function AIProviderSettings() {
   });
   const [testingConnection, setTestingConnection] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState(null);
+  const [connectionDiag, setConnectionDiag] = useState(null);
 
   const handleProviderChange = (mode) => {
     setAiProviderMode(mode);
@@ -87,8 +89,10 @@ export default function AIProviderSettings() {
   const handleTestConnection = async () => {
     setTestingConnection(true);
     setConnectionStatus(null);
+    setConnectionDiag(null);
+    const targetUrl = httpUrl.trim() || 'http://localhost:1234/v1';
     try {
-      localStorage.setItem('nexomente_ai_http_url', httpUrl.trim() || 'http://localhost:1234/v1');
+      localStorage.setItem('nexomente_ai_http_url', targetUrl);
       await setSecret('nexomente_ai_http_api_key', httpApiKey.trim());
       if (httpModel.trim()) {
         localStorage.setItem('nexomente_ai_http_model', httpModel.trim());
@@ -99,11 +103,13 @@ export default function AIProviderSettings() {
       if (res.status === 'online') {
         toast.success(t('settings.ai.connOk', 'Conexão estabelecida com sucesso! ({count} modelos detectados)', { count: res.models?.length || 0 }));
       } else {
+        setConnectionDiag(diagnoseLocalEndpointError(targetUrl, res.error));
         toast.error(t('settings.ai.connFail', 'Falha ao conectar: {error}', { error: res.error || t('settings.ai.serverUnreachable', 'Servidor inacessível') }));
       }
     } catch (err) {
       const errObj = { status: 'offline', error: err.message || 'Erro desconhecido' };
       setConnectionStatus(errObj);
+      setConnectionDiag(diagnoseLocalEndpointError(targetUrl, err));
       toast.error(t('settings.ai.connErr', 'Erro ao testar conexão: {error}', { error: err.message }));
     } finally {
       setTestingConnection(false);
@@ -416,6 +422,20 @@ export default function AIProviderSettings() {
               </div>
             )}
           </div>
+          {connectionDiag && connectionStatus?.status !== 'online' && (
+            <div
+              data-testid="ai-connection-diag"
+              className="p-3 rounded-xl bg-nx-warning-bg border border-nx-warning/30 text-xs space-y-1"
+            >
+              <p className="font-bold text-nx-bright flex items-center gap-1.5">
+                <AlertTriangle size={13} className="text-nx-warning shrink-0" />
+                <span>{t(connectionDiag.titleKey, connectionDiag.titleFallback)}</span>
+              </p>
+              <p className="text-nx-dim leading-relaxed">
+                {t(connectionDiag.hintKey, connectionDiag.hintFallback)}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

@@ -14,6 +14,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import DOMPurify from 'dompurify';
+import { useUIStore } from '../../store/useUIStore';
+import { useTranslation } from '../../lib/i18n';
 import {
   ZoomIn,
   ZoomOut,
@@ -27,59 +29,92 @@ import {
 } from 'lucide-react';
 
 let mermaidPromise = null;
-let isInitialized = false;
+let initializedTheme = null;
 
 /**
  * Reseta o estado global do Mermaid para testes unitários
  */
 export function resetMermaidState() {
   mermaidPromise = null;
-  isInitialized = false;
+  initializedTheme = null;
+}
+
+function getMermaidThemeConfig(appTheme) {
+  const isDark = appTheme === 'roasted';
+  if (isDark) {
+    return {
+      startOnLoad: false,
+      theme: 'dark',
+      themeVariables: {
+        darkMode: true,
+        background: '#1E1A18',
+        mainBkg: '#27211D',
+        nodeBorder: '#B85D3B',
+        clusterBkg: '#2F2722',
+        clusterBorder: '#473B34',
+        defaultLinkColor: '#C7B8AA',
+        titleColor: '#F5EDE4',
+        primaryColor: '#2F2722',
+        primaryTextColor: '#F5EDE4',
+        primaryBorderColor: '#B85D3B',
+        secondaryColor: '#3A302A',
+        secondaryTextColor: '#F5EDE4',
+        secondaryBorderColor: '#5C4D43',
+        tertiaryColor: '#27211D',
+        tertiaryTextColor: '#F5EDE4',
+        tertiaryBorderColor: '#473B34',
+        lineColor: '#C7B8AA',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+        fontSize: '13px',
+      },
+      securityLevel: 'strict',
+      suppressErrorRendering: true,
+    };
+  }
+  return {
+    startOnLoad: false,
+    theme: 'base',
+    themeVariables: {
+      darkMode: false,
+      background: '#FDFBF7',
+      mainBkg: '#F4EFE6',
+      nodeBorder: '#9A4A2E',
+      clusterBkg: '#EFE8DC',
+      clusterBorder: '#D6CBB8',
+      defaultLinkColor: '#5E534B',
+      titleColor: '#2C2623',
+      primaryColor: '#F4EFE6',
+      primaryTextColor: '#2C2623',
+      primaryBorderColor: '#9A4A2E',
+      secondaryColor: '#E8DFD1',
+      secondaryTextColor: '#2C2623',
+      secondaryBorderColor: '#C4B59E',
+      tertiaryColor: '#FDFBF7',
+      tertiaryTextColor: '#2C2623',
+      tertiaryBorderColor: '#D6CBB8',
+      lineColor: '#5E534B',
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+      fontSize: '13px',
+    },
+    securityLevel: 'strict',
+    suppressErrorRendering: true,
+  };
 }
 
 /**
  * Obtém ou inicializa a instância do Mermaid via dynamic import
  */
-export async function getMermaidInstance() {
+export async function getMermaidInstance(appTheme = 'vanilla') {
+  const normalizedTheme = appTheme === 'roasted' ? 'roasted' : 'vanilla';
   if (!mermaidPromise) {
-    mermaidPromise = import('mermaid').then((mod) => {
-      const mermaid = mod.default || mod;
-      if (!isInitialized && typeof mermaid.initialize === 'function') {
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: 'dark',
-          themeVariables: {
-            darkMode: true,
-            background: '#0f172a',
-            mainBkg: '#0f172a',
-            nodeBorder: '#6366f1',
-            clusterBkg: '#1e293b',
-            clusterBorder: '#334155',
-            defaultLinkColor: '#94a3b8',
-            titleColor: '#f8fafc',
-            primaryColor: '#1e293b',
-            primaryTextColor: '#f8fafc',
-            primaryBorderColor: '#6366f1',
-            secondaryColor: '#334155',
-            secondaryTextColor: '#f8fafc',
-            secondaryBorderColor: '#475569',
-            tertiaryColor: '#0f172a',
-            tertiaryTextColor: '#f8fafc',
-            tertiaryBorderColor: '#334155',
-            lineColor: '#94a3b8',
-            fontFamily:
-              'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-            fontSize: '13px',
-          },
-          securityLevel: 'strict',
-          suppressErrorRendering: true,
-        });
-        isInitialized = true;
-      }
-      return mermaid;
-    });
+    mermaidPromise = import('mermaid').then((mod) => mod.default || mod);
   }
-  return mermaidPromise;
+  const mermaid = await mermaidPromise;
+  if (initializedTheme !== normalizedTheme && typeof mermaid.initialize === 'function') {
+    mermaid.initialize(getMermaidThemeConfig(normalizedTheme));
+    initializedTheme = normalizedTheme;
+  }
+  return mermaid;
 }
 
 /**
@@ -148,7 +183,9 @@ CodeSnippet.propTypes = {
  * Componente Principal MermaidViewer
  */
 export default function MermaidViewer({ code }) {
-  const [renderState, setRenderState] = useState({ code: '', svg: '', error: null });
+  const { t } = useTranslation();
+  const appTheme = useUIStore((s) => s.theme);
+  const [renderState, setRenderState] = useState({ code: '', theme: '', svg: '', error: null });
   const [showRawCode, setShowRawCode] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -160,11 +197,12 @@ export default function MermaidViewer({ code }) {
   const viewportRef = useRef(null);
 
   const cleanCode = (code || '').trim();
-  const isLoading = Boolean(cleanCode) && renderState.code !== cleanCode;
-  const svgContent = cleanCode && renderState.code === cleanCode ? renderState.svg : '';
+  const isCurrent = renderState.code === cleanCode && renderState.theme === appTheme;
+  const isLoading = Boolean(cleanCode) && !isCurrent;
+  const svgContent = cleanCode && isCurrent ? renderState.svg : '';
   const renderError = !cleanCode
-    ? 'Código Mermaid vazio.'
-    : renderState.code === cleanCode
+    ? t('mermaid.emptyCode', 'Código Mermaid vazio.')
+    : isCurrent
       ? renderState.error
       : null;
 
@@ -180,7 +218,7 @@ export default function MermaidViewer({ code }) {
       const renderId = `mermaid_${Math.random().toString(36).substring(2, 9)}`;
 
       try {
-        const mermaid = await getMermaidInstance();
+        const mermaid = await getMermaidInstance(appTheme);
         const { svg } = await mermaid.render(renderId, cleanCode);
 
         if (!isMounted) return;
@@ -190,7 +228,7 @@ export default function MermaidViewer({ code }) {
           USE_PROFILES: { svg: true },
         });
 
-        setRenderState({ code: cleanCode, svg: sanitized, error: null });
+        setRenderState({ code: cleanCode, theme: appTheme, svg: sanitized, error: null });
       } catch (err) {
         if (!isMounted) return;
 
@@ -209,8 +247,9 @@ export default function MermaidViewer({ code }) {
 
         setRenderState({
           code: cleanCode,
+          theme: appTheme,
           svg: '',
-          error: err?.message || 'Erro de sintaxe Mermaid',
+          error: err?.message || t('mermaid.syntaxError', 'Erro de sintaxe Mermaid'),
         });
       }
     };
@@ -220,7 +259,7 @@ export default function MermaidViewer({ code }) {
     return () => {
       isMounted = false;
     };
-  }, [cleanCode]);
+  }, [cleanCode, appTheme, t]);
 
   // Controles de Zoom (0.5x até 2.5x)
   const handleZoomIn = useCallback(() => {
@@ -309,7 +348,7 @@ export default function MermaidViewer({ code }) {
         <CodeSnippet
           code={cleanCode}
           language="mermaid"
-          errorBadge="Erro de sintaxe Mermaid (visualização degradada para código)"
+          errorBadge={t('mermaid.syntaxDegraded', 'Erro de sintaxe Mermaid (visualização degradada para código)')}
         />
       </div>
     );
@@ -318,55 +357,55 @@ export default function MermaidViewer({ code }) {
   return (
     <div
       data-testid="mermaid-viewer"
-      className="my-3 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden shadow-md flex flex-col font-mono text-xs"
+      className="my-3 rounded-xl border border-nx-border bg-nx-surface overflow-hidden shadow-sm flex flex-col font-mono text-xs"
     >
       {/* Barra de Ferramentas Superior */}
-      <div className="flex items-center justify-between px-3 py-2 bg-slate-900/90 border-b border-slate-800 text-[11px] text-slate-300 select-none">
+      <div className="flex items-center justify-between px-3 py-2 bg-nx-depth border-b border-nx-border text-[11px] text-nx-dim select-none">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-          <span className="font-semibold text-slate-200">Diagrama Conceitual</span>
-          <span className="text-[10px] text-slate-500 font-mono">Mermaid.js</span>
+          <span className="w-2 h-2 rounded-full bg-nx-primary" />
+          <span className="font-semibold text-nx-bright">{t('mermaid.title', 'Diagrama Conceitual')}</span>
+          <span className="text-[10px] text-nx-subtle font-mono">Mermaid.js</span>
         </div>
 
         {/* Ações e Controles */}
         <div className="flex items-center gap-1.5">
           {/* Zoom Controls */}
-          <div className="flex items-center bg-slate-800/80 rounded-lg p-0.5 border border-slate-700/60 mr-1">
+          <div className="flex items-center bg-nx-surface rounded-lg p-0.5 border border-nx-border mr-1">
             <button
               type="button"
               data-testid="zoom-out-btn"
-              aria-label="Diminuir zoom"
-              title="Diminuir zoom (mín 0.5x)"
+              aria-label={t('mermaid.zoomOut', 'Diminuir zoom')}
+              title={t('mermaid.zoomOutTitle', 'Diminuir zoom (mín 0.5x)')}
               onClick={handleZoomOut}
               disabled={scale <= 0.5}
-              className="p-1 rounded text-slate-400 hover:text-slate-100 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              className="p-1 rounded text-nx-dim hover:text-nx-bright hover:bg-nx-overlay disabled:opacity-30 disabled:cursor-not-allowed transition-all"
             >
               <ZoomOut size={13} />
             </button>
             <span
               data-testid="zoom-level-indicator"
-              className="px-1.5 text-[10px] font-semibold text-indigo-300 min-w-[36px] text-center"
+              className="px-1.5 text-[10px] font-semibold text-nx-primary min-w-[36px] text-center"
             >
               {Math.round(scale * 100)}%
             </span>
             <button
               type="button"
               data-testid="zoom-in-btn"
-              aria-label="Aumentar zoom"
-              title="Aumentar zoom (máx 2.5x)"
+              aria-label={t('mermaid.zoomIn', 'Aumentar zoom')}
+              title={t('mermaid.zoomInTitle', 'Aumentar zoom (máx 2.5x)')}
               onClick={handleZoomIn}
               disabled={scale >= 2.5}
-              className="p-1 rounded text-slate-400 hover:text-slate-100 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              className="p-1 rounded text-nx-dim hover:text-nx-bright hover:bg-nx-overlay disabled:opacity-30 disabled:cursor-not-allowed transition-all"
             >
               <ZoomIn size={13} />
             </button>
             <button
               type="button"
               data-testid="zoom-reset-btn"
-              aria-label="Redefinir zoom"
-              title="Redefinir zoom (100%)"
+              aria-label={t('mermaid.zoomReset', 'Redefinir zoom')}
+              title={t('mermaid.zoomResetTitle', 'Redefinir zoom (100%)')}
               onClick={handleResetZoom}
-              className="p-1 ml-0.5 rounded text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition-all"
+              className="p-1 ml-0.5 rounded text-nx-dim hover:text-nx-bright hover:bg-nx-overlay transition-all"
             >
               <RotateCcw size={12} />
             </button>
@@ -376,37 +415,37 @@ export default function MermaidViewer({ code }) {
           <button
             type="button"
             data-testid="toggle-code-btn"
-            aria-label="Alternar código fonte"
-            title={showRawCode ? 'Ver diagrama visual' : 'Ver código-fonte Mermaid'}
+            aria-label={t('mermaid.toggleCode', 'Alternar código fonte')}
+            title={showRawCode ? t('mermaid.showDiagramTitle', 'Ver diagrama visual') : t('mermaid.showCodeTitle', 'Ver código-fonte Mermaid')}
             onClick={() => setShowRawCode((prev) => !prev)}
             className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium border transition-all ${
               showRawCode
-                ? 'bg-indigo-600/30 text-indigo-200 border-indigo-500/50'
-                : 'bg-slate-800 text-slate-300 border-slate-700/60 hover:bg-slate-700 hover:text-white'
+                ? 'bg-nx-primary-bg text-nx-primary border-nx-primary/50'
+                : 'bg-nx-surface text-nx-bright border-nx-border hover:bg-nx-overlay'
             }`}
           >
             {showRawCode ? <Eye size={12} /> : <Code size={12} />}
-            <span>{showRawCode ? 'Diagrama' : 'Código'}</span>
+            <span>{showRawCode ? t('mermaid.diagramBtn', 'Diagrama') : t('mermaid.codeBtn', 'Código')}</span>
           </button>
 
           {/* Copiar Código */}
           <button
             type="button"
             data-testid="copy-code-btn"
-            aria-label="Copiar código Mermaid"
-            title="Copiar código Mermaid"
+            aria-label={t('mermaid.copyCode', 'Copiar código Mermaid')}
+            title={t('mermaid.copyCode', 'Copiar código Mermaid')}
             onClick={handleCopyCode}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700/60 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-nx-surface text-nx-bright border border-nx-border hover:bg-nx-overlay transition-all cursor-pointer"
           >
-            {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-            <span>{copied ? 'Copiado!' : 'Copiar'}</span>
+            {copied ? <Check size={12} className="text-nx-success" /> : <Copy size={12} />}
+            <span>{copied ? t('mermaid.copied', 'Copiado!') : t('mermaid.copy', 'Copiar')}</span>
           </button>
         </div>
       </div>
 
       {/* Área de Visualização do Diagrama ou Código */}
       {showRawCode ? (
-        <pre className="p-4 bg-slate-950 overflow-x-auto text-emerald-300 text-xs leading-relaxed font-mono select-text">
+        <pre className="p-4 bg-nx-void overflow-x-auto text-nx-bright text-xs leading-relaxed font-mono select-text">
           <code data-testid="raw-code-block">{cleanCode}</code>
         </pre>
       ) : (
@@ -421,14 +460,14 @@ export default function MermaidViewer({ code }) {
           onMouseMove={handlePointerMove}
           onMouseUp={handlePointerUp}
           onDoubleClick={handleResetZoom}
-          className={`relative w-full h-[280px] bg-[#0f172a] overflow-hidden select-none flex items-center justify-center ${
+          className={`relative w-full h-[280px] bg-nx-surface overflow-hidden select-none flex items-center justify-center ${
             isPanning ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
           {isLoading ? (
-            <div className="flex flex-col items-center gap-2 text-slate-400 text-xs">
-              <span className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-              <span>Renderizando fluxograma...</span>
+            <div className="flex flex-col items-center gap-2 text-nx-dim text-xs">
+              <span className="w-5 h-5 border-2 border-nx-primary border-t-transparent rounded-full animate-spin" />
+              <span>{t('mermaid.loading', 'Renderizando fluxograma...')}</span>
             </div>
           ) : (
             <div
@@ -444,8 +483,8 @@ export default function MermaidViewer({ code }) {
           )}
 
           {/* Dica de interação sutil */}
-          <div className="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-slate-900/70 border border-slate-800 text-[9px] text-slate-400 pointer-events-none">
-            Arraste para mover · Duplo clique para resetar
+          <div className="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-nx-depth/90 border border-nx-border text-[10px] text-nx-dim pointer-events-none">
+            {t('mermaid.panHint', 'Arraste para mover · Duplo clique para resetar')}
           </div>
         </div>
       )}

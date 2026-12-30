@@ -19,6 +19,10 @@ import { useTranslation } from "./lib/i18n";
 import { initAppDefaults } from "./lib/bootstrap/appDefaults";
 import { useDBStore } from "./store/useDBStore";
 import {
+  getReminderConfig,
+  checkAndNotifyDueCards,
+} from "./lib/reminders/studyReminders";
+import {
   ingestExternalError,
   setErrorToastHandler,
   syncElectronDiagnostics,
@@ -87,11 +91,13 @@ function App() {
   const advancedSettingsOpen = useUIStore((s) => s.advancedSettingsOpen);
   const isImmersiveSettingsFocus = currentPage === "settings" && advancedSettingsOpen;
   const onboardingCompleted = useUIStore((s) => s.onboardingCompleted);
+  const onboardingChoice = useUIStore((s) => s.onboardingChoice);
+  const dbVersion = useDBStore((s) => s.version);
   const tourStatus = useUIStore((s) => s.tourStatus);
   const tourActive = useUIStore((s) => s.tourActive);
   const startTour = useUIStore((s) => s.startTour);
 
-  // Dispara automaticamente o Tour Breve apenas no 1º acesso após estabilização do boot
+  // Dispara automaticamente o Tour Breve apenas no 1º acesso após escolha inicial (ou se já houver conteúdo no cofre)
   useEffect(() => {
     if (
       loadingGlobal ||
@@ -102,6 +108,13 @@ function App() {
     ) {
       return undefined;
     }
+    const dbState = useDBStore.getState();
+    const hasContent =
+      (dbState.Notas?.getAll?.()?.length || 0) > 0 ||
+      (dbState.Flashcards?.getAll?.()?.length || 0) > 0;
+    if (!onboardingChoice && !hasContent) {
+      return undefined;
+    }
     const timer = setTimeout(() => {
       const ui = useUIStore.getState();
       if (!ui.loadingGlobal && !ui.onboardingCompleted && ui.tourStatus === "pending" && !ui.tourActive) {
@@ -109,7 +122,28 @@ function App() {
       }
     }, 650);
     return () => clearTimeout(timer);
-  }, [loadingGlobal, isImmersiveSettingsFocus, onboardingCompleted, tourStatus, tourActive, startTour]);
+  }, [loadingGlobal, isImmersiveSettingsFocus, onboardingCompleted, onboardingChoice, dbVersion, tourStatus, tourActive, startTour]);
+
+  // Agendador leve de lembretes locais (RF-E25-01)
+  useEffect(() => {
+    const tick = () => {
+      const cfg = getReminderConfig();
+      if (!cfg.enabled) return;
+      const cards = useDBStore.getState().Flashcards?.getAll?.() || [];
+      const nowIso = new Date().toISOString();
+      const dueCount = cards.filter((c) => !c.next_review || c.next_review <= nowIso).length;
+      checkAndNotifyDueCards({
+        dueCount,
+        config: cfg,
+        title: t("settings.reminders.notifTitle", "NexoMente — Revisões Pendentes"),
+        bodyBuilder: (count) =>
+          t("settings.reminders.notifBody", "Você tem {count} flashcard(s) aguardando revisão hoje.", { count }),
+      });
+    };
+    tick();
+    const intervalId = setInterval(tick, 60000);
+    return () => clearInterval(intervalId);
+  }, [t]);
 
   // Pré-aquecimento silencioso dos chunks de navegação em período ocioso após o boot
   useEffect(() => {

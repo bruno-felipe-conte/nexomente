@@ -193,6 +193,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
   const openAdvancedSettings = useUIStore((s) => s.openAdvancedSettings);
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
   const showAIOnboardingCard = useMemo(() => {
     if (aiOnboardingDismissed) return false;
     const hasKey = Boolean(localStorage.getItem('nexomente_ai_http_api_key'));

@@ -5,6 +5,13 @@
 import { DEFAULT_COPILOT_SYSTEM_PROMPT } from "../ai/aiProvider.js";
 import { hydrateSecret } from "../storage/secureStorage.js";
 
+export function getDefaultAIProvider() {
+  if (typeof window !== 'undefined' && typeof window.electronAPI?.embeddedChat === 'function') {
+    return 'embedded';
+  }
+  return 'http';
+}
+
 export const APP_DEFAULTS = {
   nexomente_ai_provider: "embedded",
   nexomente_ai_language: "Português Brasileiro",
@@ -18,7 +25,12 @@ export const APP_DEFAULTS = {
 export function initAppDefaults() {
   if (typeof window === "undefined") return;
 
+  if (!localStorage.getItem("nexomente_ai_provider")) {
+    localStorage.setItem("nexomente_ai_provider", getDefaultAIProvider());
+  }
+
   Object.entries(APP_DEFAULTS).forEach(([key, val]) => {
+    if (key === "nexomente_ai_provider") return;
     if (!localStorage.getItem(key)) {
       localStorage.setItem(key, val);
     }

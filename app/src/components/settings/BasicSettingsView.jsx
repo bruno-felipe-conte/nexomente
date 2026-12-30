@@ -1,12 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import {
-  User, Palette, Globe, Bell, Check, SlidersHorizontal, ChevronRight, Sparkles, Compass, BookOpen
+  User, Palette, Globe, Bell, Check, SlidersHorizontal, ChevronRight, Sparkles, Compass, BookOpen, Calendar, Layers
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useUIStore } from '../../store/useUIStore';
 import { useTranslation } from '../../lib/i18n';
 import { getErrorStats, subscribeErrorHistory } from '../../core/errorCenter';
+import {
+  getReminderConfig,
+  saveReminderConfig,
+  downloadStudyReminderIcs,
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+} from '../../lib/reminders/studyReminders';
 
 const LANGUAGES = [
   { id: 'pt-BR', label: 'Português (Brasil)', flag: '🇧🇷', desc: 'Interface e prompts em português' },
@@ -22,12 +29,18 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
     toggleTheme,
     chatResponseAnimation,
     toggleChatResponseAnimation,
+    showDojo,
+    toggleShowDojo,
+    showKora,
+    toggleShowKora,
     startTour,
   } = useUIStore();
   const { locale, setLocale, t } = useTranslation();
 
   const [userName, setUserName] = useState(() => globalUserName);
-  const [notifStudy, setNotifStudy] = useState(() => localStorage.getItem('nexomente_notif_study') === 'true');
+  const [notifStudy, setNotifStudy] = useState(() => getReminderConfig().enabled);
+  const [notifTime, setNotifTime] = useState(() => getReminderConfig().time);
+  const [notifPermission, setNotifPermission] = useState(() => getNotificationPermissionStatus());
   const [errorCount, setErrorCount] = useState(() => {
     const s = getErrorStats();
     return s.critical + s.error;
@@ -42,7 +55,7 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
 
   const handleSaveProfile = () => {
     setGlobalUserName(userName);
-    toast.success('Perfil atualizado com sucesso');
+    toast.success(t('settings.profile.updated', 'Perfil atualizado com sucesso'));
   };
 
   const handleSelectLanguage = (langId) => {
@@ -50,11 +63,30 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
     toast.success(`${LANGUAGES.find((l) => l.id === langId)?.label || langId}`);
   };
 
-  const handleToggleNotif = () => {
+  const handleToggleNotif = async () => {
     const next = !notifStudy;
+    if (next) {
+      const perm = await requestNotificationPermission();
+      setNotifPermission(perm);
+    }
     setNotifStudy(next);
-    localStorage.setItem('nexomente_notif_study', String(next));
-    toast.success('Configuração salva');
+    saveReminderConfig({ enabled: next, time: notifTime });
+    toast.success(t('settings.saved', 'Configuração salva'));
+  };
+
+  const handleReminderTimeChange = (e) => {
+    const val = e.target.value;
+    setNotifTime(val);
+    saveReminderConfig({ enabled: notifStudy, time: val });
+  };
+
+  const handleDownloadIcs = () => {
+    downloadStudyReminderIcs({
+      time: notifTime,
+      title: t('settings.reminders.icsEventTitle', 'NexoMente — Revisão Diária'),
+      description: t('settings.reminders.icsEventDesc', 'Hora da sua revisão espaçada (FSRS) e leitura de notas no NexoMente.'),
+    });
+    toast.success(t('settings.reminders.icsDownloaded', 'Rotina exportada para Agenda (.ics)!'));
   };
 
   return (
@@ -160,32 +192,69 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
           </div>
         </section>
 
-        {/* 4. Notificações */}
+        {/* 4. Notificações & Experiência */}
         <section className="p-3.5 bg-nx-surface border border-nx-border rounded-2xl shadow-sm space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
-                <Bell size={16} className="text-nx-accent" /> {t('settings.reminders.title', 'Lembretes de Revisão')}
-              </span>
-              <span className="text-xs text-nx-dim">
-                {t('settings.reminders.desc', 'Notificar na barra quando houver flashcards pendentes.')}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleToggleNotif}
-              aria-label={t('settings.reminders.label', 'Alternar lembretes de revisão')}
-              aria-pressed={notifStudy}
-              className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
-                notifStudy ? 'bg-nx-primary' : 'bg-nx-border'
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-full transition-transform ${
-                  notifStudy ? 'translate-x-5' : 'translate-x-0'
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-bold text-nx-bright flex items-center gap-2">
+                  <Bell size={16} className="text-nx-accent" /> {t('settings.reminders.title', 'Lembretes de Revisão')}
+                </span>
+                <span className="text-xs text-nx-dim">
+                  {t('settings.reminders.desc', 'Notifica localmente com o app aberto no horário escolhido quando houver flashcards pendentes.')}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="toggle-reminders"
+                onClick={handleToggleNotif}
+                aria-label={t('settings.reminders.label', 'Alternar lembretes de revisão')}
+                aria-pressed={notifStudy}
+                className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                  notifStudy ? 'bg-nx-primary' : 'bg-nx-border'
                 }`}
-              />
-            </button>
+              >
+                <div
+                  className={`w-4 h-4 bg-white rounded-full transition-transform ${
+                    notifStudy ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pl-0 sm:pl-6">
+              {notifStudy && (
+                <label className="inline-flex items-center gap-2 text-xs text-nx-dim">
+                  <span>{t('settings.reminders.timeLabel', 'Horário diário:')}</span>
+                  <input
+                    type="time"
+                    data-testid="reminder-time-input"
+                    value={notifTime}
+                    onChange={handleReminderTimeChange}
+                    className="bg-nx-depth border border-nx-border rounded-lg px-2 py-1 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
+                  />
+                </label>
+              )}
+              <button
+                type="button"
+                data-testid="btn-download-ics"
+                onClick={handleDownloadIcs}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nx-depth border border-nx-border hover:border-nx-primary/50 text-xs font-semibold text-nx-bright transition-colors cursor-pointer"
+              >
+                <Calendar size={13} className="text-nx-primary" />
+                <span>{t('settings.reminders.icsBtn', 'Adicionar rotina à Agenda (.ics)')}</span>
+              </button>
+              {notifStudy && notifPermission === 'denied' && (
+                <span className="text-[11px] text-nx-warning">
+                  {t('settings.reminders.permDenied', 'Permissão de notificação bloqueada no navegador; use o arquivo .ics.')}
+                </span>
+              )}
+              {notifStudy && notifPermission === 'unsupported' && (
+                <span className="text-[11px] text-nx-dim">
+                  {t('settings.reminders.permUnsupported', 'Notificações indisponíveis neste navegador; use o arquivo .ics.')}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="pt-3 border-t border-nx-border/60 flex items-center justify-between gap-4">
@@ -213,6 +282,49 @@ export default function BasicSettingsView({ onOpenAdvanced }) {
                 }`}
               />
             </button>
+          </div>
+
+          <div className="pt-3 border-t border-nx-border/60 space-y-2.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-nx-dim flex items-center gap-1.5">
+              <Layers size={13} className="text-nx-secondary" />
+              {t('settings.modules.title', 'Módulos Opcionais')}
+            </span>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-bold text-nx-bright">{t('settings.modules.dojoTitle', 'Dojo de Poesia & Oratória')}</span>
+                <span className="text-xs text-nx-dim">{t('settings.modules.dojoDesc', 'Exibir o Dojo na navegação e no painel inicial.')}</span>
+              </div>
+              <button
+                type="button"
+                data-testid="toggle-show-dojo"
+                onClick={toggleShowDojo}
+                aria-label={t('settings.modules.dojoLabel', 'Alternar exibição do Dojo')}
+                aria-pressed={showDojo}
+                className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                  showDojo ? 'bg-nx-primary' : 'bg-nx-border'
+                }`}
+              >
+                <div className={`w-4 h-4 bg-white rounded-full transition-transform ${showDojo ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-bold text-nx-bright">{t('settings.modules.koraTitle', 'Companheiro Kora (Gamificação)')}</span>
+                <span className="text-xs text-nx-dim">{t('settings.modules.koraDesc', 'Exibir o card da Kora (nível e XP) na barra lateral.')}</span>
+              </div>
+              <button
+                type="button"
+                data-testid="toggle-show-kora"
+                onClick={toggleShowKora}
+                aria-label={t('settings.modules.koraLabel', 'Alternar exibição da Kora')}
+                aria-pressed={showKora}
+                className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                  showKora ? 'bg-nx-primary' : 'bg-nx-border'
+                }`}
+              >
+                <div className={`w-4 h-4 bg-white rounded-full transition-transform ${showKora ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
           </div>
         </section>
 

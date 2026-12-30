@@ -25,7 +25,8 @@
   - `página: Graph` (`app/src/pages/Graph.jsx`)
   - `componente: Editor & Notas` (`NotaLista.jsx`, `EditorToolbar.jsx`, `EditorContextMenus.jsx`, `AIBar.jsx`, `BibliotecaPanel.jsx`, `NoteMetadata.jsx`, `TagPickerModal.jsx`, `CategoriaSelector.jsx`)
   - `componente: Flashcards & Forja IA` (`FlashcardViewer.jsx`, `GeradorForjaTab.jsx`, `GeradorBancoTab.jsx`, `GeradorStatsTab.jsx`, `GeradorGestaoTab.jsx`, `ImporterModal.jsx`)
-  - `componente: Copiloto Neural` (`AICopilotDrawer.jsx`, `CopilotMessageContent.jsx`, `AIMemoryIndicator.jsx`, `CopilotReasoning.jsx`, `CopilotSources.jsx`, `NoteAttachPopover.jsx`, `ModelSelectorPopover.jsx`, `AIFallbackModal.jsx`, `AIPerformancePanel.jsx`)
+  - `componente: Copiloto Neural` (`AICopilotDrawer.jsx`, `CopilotMessageContent.jsx`, `AIMemoryIndicator.jsx`, `CopilotReasoning.jsx`, `CopilotSources.jsx`, `AIOnboardingCard.jsx`, `MermaidViewer.jsx`, `NoteAttachPopover.jsx`, `ModelSelectorPopover.jsx`, `AIFallbackModal.jsx`, `AIPerformancePanel.jsx`)
+  - `componente: Timer` (`MiniTimerWidget.jsx`)
   - `componente: Gamificação & Dashboard` (`ActivityHeatmap.jsx`, `GoalRingsCard.jsx`)
   - `componente: Dojo de Poemas` (`PoemaRecitacao.jsx`, `PoemasGerenciador.jsx`, `PoemasListaTab.jsx`, `PoemaLeitura.jsx`)
   - `componente: Configurações` (`BasicSettingsView.jsx`, `AdvancedSettingsFocusView.jsx`, `AIProviderSettings.jsx`, `DataBackupSettings.jsx`, `FSRSSettings.jsx`)
@@ -46,7 +47,7 @@
 
 ### HUB: ai-provider (Motor Híbrido de IA GGUF & HTTP com Fallback Resiliente)
 - **Arquivo**: `app/src/lib/ai/aiProvider.js:29`
-- **Implementação**: `app/src/lib/ai/embeddedService.js`, `app/src/lib/ai/httpProvider.js`, `app/src/lib/ai/socraticPrompts.js`, `electron/ipc/aiHandlers.js`, `vite.config.js`
+- **Implementação**: `app/src/lib/ai/embeddedService.js`, `app/src/lib/ai/httpProvider.js`, `app/src/lib/ai/socraticPrompts.js`, `app/src/lib/ai/aiDiagnostics.js`, `electron/ipc/aiHandlers.js`, `vite.config.js`
 - **Descrição**: Roteador do motor de inteligência artificial híbrido, unificado e resiliente. Suporta inferência local embutida (`node-llama-cpp@3.22.1` nativo apontando para `electron/models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf` via IPC `ai:embeddedChat` no Electron ou middleware `/api/embedded/chat` no Vite) e provedores remotos HTTP compatíveis com OpenAI/OpenRouter (`httpProvider.js`) com autenticação Bearer, chaveamento transparente e fallback automático para a LLM local embutida em caso de falha de conexão ou erro HTTP. Contém a máquina pedagógica socrática (`socraticPrompts.js`) para aprendizado dedutivo.
 - **Usado por**:
   - `store: useAIStore` (`app/src/store/useAIStore.js`)
@@ -407,6 +408,12 @@
 |---|---|
 | **`wasmEngine.js` / `DatabaseAdapter.js`** *(Schema SQLite / IndexedDB / `saveDB`)* | `useDBStore.js`, todos os 7 repositórios em `app/src/lib/db/repositories/`, `useNotes.js`, `useFlashcards.js`, `useMaterias.js`, testes `resilienceEdgeCases.test.js`, `useDBStore.test.js`, `integration.test.js`, `smoke.test.jsx`. |
 | **`aiProvider.js` / `copilotThreads.js` / `copilotInsights.js`** *(Contratos `chat`, `generate`, `getModel`, Threads E19 e Insights E24)* | `useAIStore.js`, `useAIModel.js`, `embeddedService.js`, `AICopilotDrawer.jsx`, `AIMemoryIndicator.jsx`, `CopilotReasoning.jsx`, `CopilotSources.jsx`, `DataBackupSettings.jsx`, `AIChat.jsx`, `parser.js`, `useGerador.js`, `AIBar.jsx`, `Notas.jsx`, testes `aiService.test.js`, `copilotE19.test.js`, `copilotShadcnE24.test.jsx`. |
+### NOVOS MÓDULOS E25 — Confiança, UX & Onboarding (`ADR-0021`)
+- **`app/src/lib/reminders/studyReminders.js`** *(Lembretes locais `Notification API` + `.ics` RFC 5545)* → usado por `App.jsx`, `BasicSettingsView.jsx`, teste `remindersE25.test.js`.
+- **`app/src/lib/storage/backupMerge.js`** *(Merge SQLite transacional não-destrutivo + snapshot prévio)* → usado por `DataBackupSettings.jsx`, teste `backupMergeE25.test.js`.
+- **`app/src/lib/ai/aiDiagnostics.js`** *(Diagnóstico CORS/porta/auth sem expor chaves)* → usado por `AIProviderSettings.jsx`, `AIOnboardingCard.jsx`, `AICopilotDrawer.jsx`, teste `aiOnboardingE25.test.jsx`.
+- **`app/src/components/ai/AIOnboardingCard.jsx`** *(Assistente guiado de 1º uso da IA no Copiloto)* → usado por `AICopilotDrawer.jsx`, teste `aiOnboardingE25.test.jsx`.
+
 | **`dashboardMetrics.js`** *(Níveis do Heatmap e Geometria dos Anéis E24)* | `ActivityHeatmap.jsx`, `GoalRingsCard.jsx`, `Dashboard.jsx`, teste `dashboardShadcnE24.test.jsx`. |
 | **`eventBus.js` (`@core/events`)** *(Eventos de Domínio)* | `useFlashcards.js`, `useTamagotchiStore.js`, teste `aiService.test.js`. |
 | **`useTamagotchiStore.js`** *(Níveis, XP, HP e Passivas)* | `TamagotchiWidget.jsx`, `LevelCard.jsx`, `Header.jsx`, `Dashboard.jsx`, `Statistics.jsx`, `useStudyTimerStore.js`, `eventBus.js`, teste `resilienceEdgeCases.test.js`. |

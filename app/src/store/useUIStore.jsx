@@ -18,6 +18,25 @@ const getInitialTourStatus = () => {
   return 'pending';
 };
 
+const getInitialOnboardingChoice = () => {
+  if (initialUrlTab) return 'scratch';
+  if (typeof localStorage === 'undefined') return null;
+  const raw = localStorage.getItem('nexomente_onboarding_choice');
+  if (raw === 'philosophy' || raw === 'scratch') return raw;
+  if (localStorage.getItem('nexomente_onboarding_done') === 'true') return 'scratch';
+  return null;
+};
+
+const getInitialShowDojo = () => {
+  if (typeof localStorage === 'undefined') return true;
+  return localStorage.getItem('nexomente_show_dojo') !== 'false';
+};
+
+const getInitialShowKora = () => {
+  if (typeof localStorage === 'undefined') return true;
+  return localStorage.getItem('nexomente_show_kora') !== 'false';
+};
+
 const getInitialChatAnimation = () => {
   if (typeof localStorage === 'undefined') return true;
   return localStorage.getItem('nexomente_chat_animation') !== 'false';
@@ -49,13 +68,18 @@ export const useUIStore = create((set) => ({
   advancedSettingsOpen: false,
   advancedSettingsSection: null,
 
-  // Onboarding & Tour Guiado (E22)
+  // Onboarding & Tour Guiado (E22 / E25)
   onboardingCompleted: Boolean(initialUrlTab) || (typeof localStorage !== 'undefined' && localStorage.getItem('nexomente_onboarding_done') === 'true'),
+  onboardingChoice: getInitialOnboardingChoice(),
   tourStatus: getInitialTourStatus(),
   tourActive: false,
   tourMode: 'brief',
   tourStepIndex: 0,
   chatResponseAnimation: getInitialChatAnimation(),
+
+  // Módulos Opcionais (E25 — RF-E25-06)
+  showDojo: getInitialShowDojo(),
+  showKora: getInitialShowKora(),
 
   // Identidade do Usuário
   userName: (typeof localStorage !== 'undefined' && localStorage.getItem('nexomente_user_name')) || 'Visitante',
@@ -134,6 +158,49 @@ export const useUIStore = create((set) => ({
     recordBreadcrumb({ category: 'navigation', message: 'Abriu Diagnóstico & Histórico de Erros' });
     set({ activeTab: 'settings', advancedSettingsOpen: true, advancedSettingsSection: 'diagnostics' });
   },
+
+  setOnboardingChoice: (choice) => {
+    const valid = choice === 'philosophy' || choice === 'scratch' ? choice : null;
+    if (typeof localStorage !== 'undefined') {
+      if (valid) localStorage.setItem('nexomente_onboarding_choice', valid);
+      else localStorage.removeItem('nexomente_onboarding_choice');
+    }
+    set({ onboardingChoice: valid });
+  },
+
+  setShowDojo: (enabled) => {
+    const resolved = Boolean(enabled);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nexomente_show_dojo', String(resolved));
+    }
+    set({ showDojo: resolved });
+  },
+
+  toggleShowDojo: () =>
+    set((state) => {
+      const next = !state.showDojo;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('nexomente_show_dojo', String(next));
+      }
+      return { showDojo: next };
+    }),
+
+  setShowKora: (enabled) => {
+    const resolved = Boolean(enabled);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('nexomente_show_kora', String(resolved));
+    }
+    set({ showKora: resolved });
+  },
+
+  toggleShowKora: () =>
+    set((state) => {
+      const next = !state.showKora;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('nexomente_show_kora', String(next));
+      }
+      return { showKora: next };
+    }),
 
   completeOnboarding: () => {
     if (typeof localStorage !== 'undefined') {

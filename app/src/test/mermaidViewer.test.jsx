@@ -104,10 +104,10 @@ describe('MermaidViewer & Socratic Deductive Flowcharts Test Suite (M2 / R2)', (
   });
 
   // ---------------------------------------------------------------------------
-  // 2. Tema Escuro e Estilo Consistente com NexoMente (#0f172a)
+  // 2. Contrato Visual por Tokens (--nx-*) e Temas Papel & Café / Café Torrado (E25)
   // ---------------------------------------------------------------------------
   describe('2. Dark Theme Visual Contract', () => {
-    it('applies dark theme background (#0f172a), border and font-mono styles', async () => {
+    it('applies semantic nx-* tokens, border and font-mono styles', async () => {
       render(<MermaidViewer code="flowchart TD\n A-->B" />);
 
       await waitFor(() => {
@@ -115,20 +115,33 @@ describe('MermaidViewer & Socratic Deductive Flowcharts Test Suite (M2 / R2)', (
       });
 
       const viewer = screen.getByTestId('mermaid-viewer');
-      expect(viewer.className).toContain('bg-[#0f172a]');
-      expect(viewer.className).toContain('border-slate-800');
+      expect(viewer.className).toContain('bg-nx-surface');
+      expect(viewer.className).toContain('border-nx-border');
       expect(viewer.className).toContain('font-mono');
     });
 
-    it('initializes Mermaid with dark theme configuration and suppressErrorRendering: true', async () => {
-      await getMermaidInstance();
+    it('initializes Mermaid with theme configuration and suppressErrorRendering: true', async () => {
+      await getMermaidInstance('vanilla');
+
+      expect(mockInitialize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          theme: 'base',
+          themeVariables: expect.objectContaining({
+            darkMode: false,
+            background: '#FDFBF7',
+          }),
+          suppressErrorRendering: true,
+        })
+      );
+
+      await getMermaidInstance('roasted');
 
       expect(mockInitialize).toHaveBeenCalledWith(
         expect.objectContaining({
           theme: 'dark',
           themeVariables: expect.objectContaining({
             darkMode: true,
-            background: '#0f172a',
+            background: '#1E1A18',
           }),
           suppressErrorRendering: true,
         })

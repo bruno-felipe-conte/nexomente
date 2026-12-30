@@ -22,8 +22,9 @@ import {
 import { useNotes } from '../hooks/useNotes';
 import { usePoemas } from '../hooks/useMaterias';
 import { useFlashcards } from '../hooks/useFlashcards';
-import { useDBStore } from '../store/useDBStore';
+import { useDBStore, getDB, saveDB } from '../store/useDBStore';
 import { useUIStore } from '../store/useUIStore';
+import { seedPhilosophyPack, PHILOSOPHY_SEED_FLAG } from '../lib/db/philosophySeed';
 import { useTranslation } from '../lib/i18n';
 import ActivityHeatmap from '../components/gamification/ActivityHeatmap';
 import GoalRingsCard from '../components/gamification/GoalRingsCard';
@@ -38,7 +39,40 @@ export default function Dashboard() {
   const SessoesEstudo = useDBStore((s) => s.SessoesEstudo);
   const setActiveTab = useUIStore((s) => s.setActiveTab);
   const setPendingNoteAction = useUIStore((s) => s.setPendingNoteAction);
+  const onboardingChoice = useUIStore((s) => s.onboardingChoice);
+  const onboardingCompleted = useUIStore((s) => s.onboardingCompleted);
+  const setOnboardingChoice = useUIStore((s) => s.setOnboardingChoice);
+  const showDojoToggle = useUIStore((s) => s.showDojo);
   const { t } = useTranslation();
+
+  const isEmptyVault = (notas || []).length === 0 && (cards || []).length === 0;
+  const showWelcomeCard = isEmptyVault && !onboardingChoice && !onboardingCompleted;
+
+  const handleLoadWelcomePhilosophy = () => {
+    const db = getDB();
+    if (!db) {
+      toast.error(t('settings.backup.dbNotReady', 'Banco de dados ainda não inicializado'));
+      return;
+    }
+    const summary = seedPhilosophyPack(db);
+    saveDB();
+    try {
+      localStorage.setItem(PHILOSOPHY_SEED_FLAG, 'applied');
+    } catch { /* ignore */ }
+    useDBStore.getState().incrementVersion?.();
+    setOnboardingChoice('philosophy');
+    toast.success(
+      t('settings.backup.seedPhilosophyLoaded', 'Pacote carregado: {notas} notas, {cards} cards e {poemas} textos de filósofos!', {
+        notas: summary.notas,
+        cards: summary.flashcards,
+        poemas: summary.poemas,
+      })
+    );
+  };
+
+  const handleStartFromScratch = () => {
+    setOnboardingChoice('scratch');
+  };
 
   const [showAnual, setShowAnual] = useState(() => {
     const pedido = sessionStorage.getItem('nexomente_dashboard_anual') === '1';
@@ -287,6 +321,47 @@ export default function Dashboard() {
           }}
           onClose={() => setShowDojo(false)}
         />
+      )}
+
+      {/* Card de Boas-Vindas no 1º acesso com vault vazio (RF-E25-02) */}
+      {showWelcomeCard && (
+        <section
+          data-testid="welcome-empty-card"
+          className="nx-sheet p-6 border border-nx-primary/40 flex flex-col md:flex-row md:items-center justify-between gap-4"
+        >
+          <div className="space-y-1 min-w-0">
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-widest text-nx-primary">
+              {t('dash.welcome.tag', 'Primeiro Acesso')}
+            </span>
+            <h2 className="text-lg font-display font-bold text-nx-bright">
+              {t('dash.welcome.title', 'Seu segundo cérebro está pronto para começar')}
+            </h2>
+            <p className="text-xs text-nx-dim leading-relaxed">
+              {t(
+                'dash.welcome.desc',
+                'Explore o app com 20 notas interligadas de filósofos, flashcards e poemas de exemplo — ou comece com o cofre vazio.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              data-testid="btn-welcome-philosophy"
+              onClick={handleLoadWelcomePhilosophy}
+              className="nx-btn-primary px-4 py-2.5 text-xs font-bold cursor-pointer"
+            >
+              {t('dash.welcome.loadPhilosophy', 'Carregar 20 Filósofos')}
+            </button>
+            <button
+              type="button"
+              data-testid="btn-welcome-scratch"
+              onClick={handleStartFromScratch}
+              className="nx-btn-secondary px-4 py-2.5 text-xs font-semibold cursor-pointer"
+            >
+              {t('dash.welcome.startScratch', 'Começar do zero')}
+            </button>
+          </div>
+        </section>
       )}
 
       {/* ── PASSO 1: SUMÁRIO DO DIA ("POR ONDE COMEÇAR AGORA") ── */}
@@ -563,6 +638,7 @@ export default function Dashboard() {
 
       {/* ── PASSO 3: LEITURA POÉTICA (DOJO) & CONSISTÊNCIA ANUAL SOB DEMANDA ── */}
       <section className="nx-sheet p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 nx-stagger-3">
+        {showDojoToggle ? (
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
             <BookOpen size={14} className="text-nx-secondary" />
@@ -601,6 +677,16 @@ export default function Dashboard() {
               : 'Cadastre seus poemas, citações ou discursos favoritos para leitura contemplativa e treino de dicção.'}
           </blockquote>
         </div>
+        ) : (
+        <div className="flex-1 min-w-0">
+          <span className="text-[11px] font-mono font-semibold uppercase tracking-widest text-nx-secondary">
+            {t('dash.annual.title', 'Consistência Anual & Metas')}
+          </span>
+          <p className="text-xs text-nx-dim mt-1">
+            {t('dash.annual.collapsedHint', 'Acompanhe seu heatmap de estudo e anéis de progresso semanal.')}
+          </p>
+        </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <button
@@ -612,12 +698,14 @@ export default function Dashboard() {
             <span>{showAnual ? 'Ocultar Consistência Anual' : t('dash.annual.toggleOpen')}</span>
           </button>
 
+          {showDojoToggle && (
           <button
             onClick={() => (poemaVigente ? setShowDojo(true) : setActiveTab('poemas'))}
             className="nx-btn-primary px-5 py-2.5 text-xs cursor-pointer"
           >
             {poemaVigente ? t('dash.dojo.cta') : 'Abrir Antologia'}
           </button>
+          )}
         </div>
       </section>
 

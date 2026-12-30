@@ -19,6 +19,10 @@ import {
   saveThreads as saveCopilotThreads,
   mergeImportedThreads as mergeCopilotThreads,
 } from '../../lib/ai/copilotThreads';
+import {
+  mergeSqliteDatabases,
+  createPreRestoreSafetySnapshot,
+} from '../../lib/storage/backupMerge';
 
 const SQLITE_HEADER = 'SQLite format 3\u0000';
 
@@ -58,6 +62,7 @@ export default function DataBackupSettings({ onModalOpenChange }) {
   const [backupPassword, setBackupPassword] = useState('');
   const [pendingEncryptedEnvelope, setPendingEncryptedEnvelope] = useState(null);
   const [restorePassword, setRestorePassword] = useState('');
+  const [restoreMode, setRestoreMode] = useState('merge');
   const fileInputRef = useRef(null);
 
   const openModal = (type) => {
@@ -173,6 +178,8 @@ export default function DataBackupSettings({ onModalOpenChange }) {
   };
 
   const applyRestoredPayload = async (parsed) => {
+    let mergeSummary = null;
+
     if (parsed?.sqliteBase64) {
       const bytes = base64ToBytes(String(parsed.sqliteBase64).trim());
 
@@ -180,8 +187,32 @@ export default function DataBackupSettings({ onModalOpenChange }) {
         throw new Error('Arquivo de backup nao contem um banco SQLite valido');
       }
 
-      await saveSnapshotToIndexedDB(bytes, { updatedAt: Date.now() + 5000 });
-      await saveSnapshotToVault(bytes);
+      const currentDb = getDB();
+      if (restoreMode === 'merge' && currentDb && typeof window !== 'undefined' && typeof window.initSqlJs === 'function') {
+        const SQL = await window.initSqlJs({ locateFile: (file) => `./${file}` });
+        const incomingDb = new SQL.Database(bytes);
+        try {
+          mergeSummary = mergeSqliteDatabases(currentDb, incomingDb);
+        } finally {
+          incomingDb.close?.();
+        }
+        saveDB();
+        useDBStore.getState().incrementVersion?.();
+      } else {
+        if (currentDb && typeof currentDb.export === 'function') {
+          try {
+            const safetyBytes = new Uint8Array(currentDb.export());
+            await createPreRestoreSafetySnapshot(safetyBytes, {
+              saveIndexedDB: saveSnapshotToIndexedDB,
+              saveVault: saveSnapshotToVault,
+            });
+          } catch {
+            // best-effort safety snapshot
+          }
+        }
+        await saveSnapshotToIndexedDB(bytes, { updatedAt: Date.now() + 5000 });
+        await saveSnapshotToVault(bytes);
+      }
     } else if (Array.isArray(parsed?.notas)) {
       localStorage.setItem('nexomente_notas', JSON.stringify(parsed.notas));
     } else {
@@ -191,6 +222,13 @@ export default function DataBackupSettings({ onModalOpenChange }) {
     if (Array.isArray(parsed?.copilotThreads) && parsed.copilotThreads.length > 0) {
       const mergedThreads = mergeCopilotThreads(loadCopilotThreads(), parsed.copilotThreads);
       saveCopilotThreads(mergedThreads);
+    }
+
+    if (mergeSummary) {
+      toast.success(
+        t('settings.backup.mergeOk', 'Backup mesclado: {inserted} novo(s), {updated} atualizado(s), {skipped} mantido(s).', mergeSummary)
+      );
+      return;
     }
 
     toast.success(t('settings.backup.restoreOk', 'Backup restaurado com sucesso! Reiniciando ecossistema...'));
@@ -307,6 +345,42 @@ export default function DataBackupSettings({ onModalOpenChange }) {
                 className="w-full bg-nx-depth border border-nx-border rounded-xl px-3.5 py-2 text-xs font-mono text-nx-bright focus:border-nx-primary focus:outline-none"
               />
             )}
+            <div className="pt-1 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-nx-dim block">
+                {t('settings.backup.restoreModeLabel', 'Modo de restauração')}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="restore-mode-merge"
+                  onClick={() => setRestoreMode('merge')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    restoreMode === 'merge'
+                      ? 'bg-nx-primary-bg border-nx-primary text-nx-primary'
+                      : 'bg-nx-surface border-nx-border text-nx-dim hover:text-nx-bright'
+                  }`}
+                >
+                  {t('settings.backup.modeMerge', 'Mesclar (seguro)')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="restore-mode-replace"
+                  onClick={() => setRestoreMode('replace')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    restoreMode === 'replace'
+                      ? 'bg-nx-error-bg border-nx-error/50 text-nx-error'
+                      : 'bg-nx-surface border-nx-border text-nx-dim hover:text-nx-bright'
+                  }`}
+                >
+                  {t('settings.backup.modeReplace', 'Substituir tudo')}
+                </button>
+              </div>
+              <p className="text-[10px] text-nx-dim">
+                {restoreMode === 'merge'
+                  ? t('settings.backup.modeMergeHint', 'Adiciona registros ausentes e mantém a versão mais recente em conflitos.')
+                  : t('settings.backup.modeReplaceHint', 'Cria uma cópia automática de segurança antes de substituir o banco atual.')}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button

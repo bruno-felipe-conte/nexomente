@@ -24,7 +24,23 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
   const [koraModalOpen, setKoraModalOpen] = useState(false);
   const sidebarPinned = useUIStore((s) => s.sidebarPinned);
   const toggleSidebarPinned = useUIStore((s) => s.toggleSidebarPinned);
+  const showDojo = useUIStore((s) => s.showDojo);
+  const showKora = useUIStore((s) => s.showKora);
   const isPinned = Boolean(sidebarPinned);
+
+  const [isTouchDevice, setIsTouchDevice] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return Boolean(window.matchMedia('(hover: none), (pointer: coarse)')?.matches);
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia('(hover: none), (pointer: coarse)');
+    if (!mq || typeof mq.addEventListener !== 'function') return undefined;
+    const onChange = (e) => setIsTouchDevice(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const status = useAIStore((s) => s.status);
   const player = useTamagotchiStore((s) => s.player);
@@ -56,8 +72,8 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
     return () => mq.removeEventListener('change', update);
   }, [isOpen, onCloseMobile]);
 
-  // A barra é considerada expandida no desktop apenas por hover/pin; no mobile quando aberta como drawer
-  const isExpandedDesktop = isHovered || isPinned;
+  // A barra é considerada expandida no desktop apenas por hover/pin (em touch não depende de hover)
+  const isExpandedDesktop = isTouchDevice ? isPinned : isHovered || isPinned;
   const isExpanded = isDesktop ? isExpandedDesktop : isOpen;
 
   const PRIMARY_MODULES = [
@@ -65,7 +81,7 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
     { id: 'notes',      label: t('nav.notes'),      icon: FileText,   badge: null },
     { id: 'graph',      label: t('nav.graph'),      icon: GitBranch,  badge: totalNodes > 999 ? `${(totalNodes / 1000).toFixed(1)}k` : String(totalNodes) },
     { id: 'flashcards', label: t('nav.flashcards'), icon: Layers,     badge: String(dueCardsCount || 0) },
-    { id: 'poemas',     label: t('nav.poemas'),     icon: Mic,        badge: 'AI' },
+    ...(showDojo ? [{ id: 'poemas', label: t('nav.poemas'), icon: Mic, badge: 'AI' }] : []),
     { id: 'settings',   label: t('nav.settings'),   icon: Settings,   badge: null },
   ];
 
@@ -105,8 +121,8 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
 
       {/* Aside com Auto-Hide Flutuante no Hover para desktop e Drawer deslizante para telas < 1024px */}
       <aside
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        onMouseEnter={() => { if (!isTouchDevice) setIsHovered(true); }}
+        onMouseLeave={() => { if (!isTouchDevice) setIsHovered(false); }}
         className={`fixed inset-y-0 left-0 z-[100] flex flex-col border-r border-nx-border/80 bg-nx-depth select-none transition-all duration-300 ease-out ${
           isOpen ? 'translate-x-0 w-64 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         } ${
@@ -284,6 +300,7 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
           </div>
 
           {/* Card da Kora */}
+          {showKora && (
           <button
             type="button"
             data-testid="kora-sidebar-card"
@@ -341,6 +358,7 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
               </div>
             </div>
           </button>
+          )}
         </div>
       </aside>
 
