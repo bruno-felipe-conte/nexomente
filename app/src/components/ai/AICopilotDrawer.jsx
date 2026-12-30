@@ -46,6 +46,12 @@ import * as aiProvider from '../../lib/ai/aiProvider';
 import { SOCRATIC_SYSTEM_PROMPT, getGenerateMapAndPracticePrompt } from '../../lib/ai/socraticPrompts';
 import CopilotMessageContent from './CopilotMessageContent';
 import AnimatedCopilotText from './AnimatedCopilotText';
+import AIMemoryIndicator from './AIMemoryIndicator';
+import CopilotReasoning from './CopilotReasoning';
+import CopilotSources from './CopilotSources';
+import AIOnboardingCard from './AIOnboardingCard';
+import { shouldShowAIOnboarding } from '../../lib/ai/aiDiagnostics';
+import { computeContextBreakdown, extractThinkBlock, buildSourcesFromNotes } from '../../lib/ai/copilotInsights';
 import toast from 'react-hot-toast';
 import { useTranslation } from '../../lib/i18n';
 import {
@@ -181,7 +187,23 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
   const [continuingGroupId, setContinuingGroupId] = useState(null);
   const continuationAbortRef = useRef(false);
   const [activeProvider, setActiveProviderState] = useState(() => aiProvider.getActiveProvider());
+  const [aiOnboardingDismissed, setAiOnboardingDismissed] = useState(
+    () => typeof localStorage !== 'undefined' && localStorage.getItem('nexomente_ai_onboarding_done') === 'true'
+  );
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+
+  const openAdvancedSettings = useUIStore((s) => s.openAdvancedSettings);
+  const showAIOnboardingCard = useMemo(() => {
+    if (aiOnboardingDismissed) return false;
+    const hasKey = Boolean(localStorage.getItem('nexomente_ai_http_api_key'));
+    const hasPath = Boolean(localStorage.getItem('nexomente_embedded_path'));
+    const providerStatus = activeProvider === 'http' && hasKey ? 'online' : 'offline';
+    return shouldShowAIOnboarding({
+      status: providerStatus,
+      hasApiKey: hasKey,
+      hasEmbeddedPath: hasPath,
+    });
+  }, [aiOnboardingDismissed, activeProvider]);
 
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
@@ -494,10 +516,11 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
           });
         }
 
-        const cleanResposta =
+        const rawClean =
           resposta && resposta !== 'Sem resposta do modelo.'
             ? resposta
             : streamedAccumulator.trim();
+        const { reasoning: thinkReasoning, answer: cleanResposta } = extractThinkBlock(rawClean);
 
         const rawFull =
           rawResult?.rawFullText ||
@@ -570,6 +593,8 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   lengthChoicePending: isLongCandidate,
                   remainingBuffer,
                   originalPrompt: texto,
+                  sources: buildSourcesFromNotes(attachedNotes),
+                  reasoning: thinkReasoning || undefined,
                 }
               : m
           )
@@ -603,7 +628,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
         setLoading(false);
       }
     },
-    [input, loading, getContextSnippet, notas, activeTab, pendingNoteAction, ttsEnabled, speakText, stopSpeaking, copilotMode, messages, createFlashcard, activeProvider, modelBadgeLabel, t]
+    [input, loading, getContextSnippet, attachedNotes, notas, activeTab, pendingNoteAction, ttsEnabled, speakText, stopSpeaking, copilotMode, messages, createFlashcard, activeProvider, modelBadgeLabel, t]
   );
 
   useEffect(() => {
@@ -1143,6 +1168,23 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
       .slice(0, 10);
   }, [clipSearch, notas]);
 
+  const handleOpenSourceNote = useCallback((noteId) => {
+    const ui = useUIStore.getState();
+    ui.setPendingNoteAction({ noteId });
+    ui.setActiveTab('notes');
+  }, []);
+
+  const contextBreakdown = useMemo(
+    () => computeContextBreakdown({ messages, attachedNotes, draft: input }),
+    [messages, attachedNotes, input]
+  );
+
+  const handleInputKeyDown = (e) => {
+    if (e.key === 'Enter' && (e.nativeEvent?.isComposing || e.keyCode === 229)) {
+      e.preventDefault();
+    }
+  };
+
   const handleFormSubmit = (e) => {
     e?.preventDefault();
     setMentionQuery(null);
@@ -1567,8 +1609,22 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
 
             {/* Mensagens */}
             <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 space-y-3.5 scrollbar-thin">
+              {showAIOnboardingCard && (
+                <AIOnboardingCard
+                  onUseWithoutAI={() => setAiOnboardingDismissed(true)}
+                  onOpenAISettings={() => {
+                    setAiOnboardingDismissed(true);
+                    onClose?.();
+                    setActiveTab('settings');
+                    openAdvancedSettings?.('ai');
+                  }}
+                />
+              )}
               {messages.map((m) => {
                 const isUser = m.role === 'user';
+                const thinkParsed = isUser
+                  ? { reasoning: '', answer: m.text, isOpen: false }
+                  : extractThinkBlock(m.text);
                 const isSpeakingThis = speakingMessageId === m.id;
                 const groupMessages = !isUser && m.groupId ? getLinkedGroupMessages(m.id, messages) : [m];
                 const totalParts = groupMessages.length;
@@ -1612,11 +1668,18 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                         </div>
                       )}
 
+                      {!isUser && (m.reasoning || thinkParsed.reasoning) && (
+                        <CopilotReasoning
+                          text={m.reasoning || thinkParsed.reasoning}
+                          running={Boolean(m.isStreaming) && thinkParsed.isOpen}
+                        />
+                      )}
+
                       {isUser ? (
                         <CopilotMessageContent content={m.text} isUser={isUser} onOpenWikiLink={handleOpenWikiLink} />
                       ) : (
                         <AnimatedCopilotText
-                          text={m.text}
+                          text={thinkParsed.answer}
                           isStreaming={Boolean(m.isStreaming)}
                           animate={Boolean(m.animate)}
                           enabled={chatResponseAnimation}
@@ -1625,6 +1688,10 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                           onComplete={() => handleFinishMsgAnimation(m.id)}
                           onAnimatingChange={handleBubbleAnimatingChange}
                         />
+                      )}
+
+                      {!isUser && !m.isStreaming && (
+                        <CopilotSources sources={m.sources} onOpenNote={handleOpenSourceNote} />
                       )}
 
                       {!isUser && !m.isStreaming && m.lengthChoicePending && (
@@ -1950,6 +2017,10 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                 </div>
               )}
 
+              <div className="px-3 pt-2 flex items-center">
+                <AIMemoryIndicator breakdown={contextBreakdown} />
+              </div>
+
               <form
                 onSubmit={handleFormSubmit}
                 className="p-3 border-t border-nx-border bg-nx-surface/40 flex items-center gap-1.5"
@@ -2007,6 +2078,7 @@ export default function AICopilotDrawer({ isOpen, onClose, onExpandFullScreen, i
                   type="text"
                   value={input}
                   onChange={handleInputChange}
+                  onKeyDown={handleInputKeyDown}
                   placeholder={
                     isListening
                       ? t('copilot.inputListening', 'Ouvindo sua voz... fale ou digite...')

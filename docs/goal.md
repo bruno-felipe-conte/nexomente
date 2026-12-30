@@ -91,3 +91,29 @@
 1. **Zero Exceções `reading 'notify'` no Desmonte Rápido do Grafo (`RF-E23-01`):** Mesmo desmontando `Graph.jsx` em `< 50ms` após montar o motor Clássico (Cytoscape) ou invocando `cy.endBatch()` em frame residual pós-`safeDestroyCy`, nenhuma exceção é lançada.
 2. **Zero Flood de HMR no Histórico Diagnóstico (`RF-E23-02`):** Reconexões de WebSocket do `/@vite/client` em ambiente dev são descartadas por `isTransientViteHmrNoise`, enquanto erros reais com qualquer mensagem fora de `/@vite/client` continuam 100% capturados.
 3. **Qualidade & CI 100% Verde (`RNF-E23-01`):** `mapa:check` (`96`/`22`), `eslint` (`0/0`), todas as `63` suítes Vitest verdes, `vite build` limpo e workflow GitHub Actions `passing` na release `v1.3.2`.
+
+---
+
+# Meta da Etapa E24 (PDCA) — Padrões shadcn.io Nativos (Dashboard & Copiloto, `ADR-0020`)
+
+## Metas Mensuráveis
+1. **Dashboard Analítico Nativo:** `ActivityHeatmap.jsx` com tokens `nx-*`, tooltip e sincronização legenda↔células + `GoalRingsCard.jsx` SVG com centro dinâmico (`dashboardMetrics.js`).
+2. **Copiloto com Contexto, Raciocínio e Fontes:** `AIMemoryIndicator.jsx` com breakdown de tokens (`>= 80%` alerta), `CopilotReasoning.jsx` (`open ?? running`), `CopilotSources.jsx` clicável para abrir nota no TipTap e proteção IME no compositor (`copilotInsights.js`, `copilotThreads.js`).
+3. **Zero Dependências Novas & Qualidade:** paridade `i18n` nos 3 idiomas, `mapa:check` 100%, `eslint --max-warnings 0`, suítes `dashboardShadcnE24` + `copilotShadcnE24` verdes e rollback `git revert --no-commit e23-fechada..e24-fechada`.
+
+---
+
+# Meta da Etapa E25 (PDCA) — Confiança, UX & Onboarding (pós-MiroFish)
+
+## Metas Mensuráveis
+1. **Lembretes Reais + Agenda `.ics` (`RF-E25-01`):** 100% livre do comportamento placebo de `nexomente_notif_study`; disparo real via `Notification API` com horário configurável + download `.ics` (RFC 5545 sanitizado).
+2. **1º Acesso Acolhedor (`RF-E25-02`):** Vault vazio exibe card de boas-vindas (*"Carregar 20 Filósofos"* / *"Começar do zero"*); Tour Breve dispara somente após a escolha.
+3. **IA Híbrida Guiada (`RF-E25-03`):** Default por ambiente (`http` Web SPA / `embedded` Electron com aviso de modelo ausente) + card `AIOnboardingCard` no Copiloto + diagnóstico de porta/CORS em `AIProviderSettings`.
+4. **Backup Não-Destrutivo (`RF-E25-04`, `RNF-E25-02`):** Modo **Mesclar** como padrão (preserva mais recentes por `atualizado_em`/`updated_at` e `copilotThreads`) + **Substituir tudo** com snapshot automático prévio; compatível com backups JSON e cifrados AES-256-GCM.
+5. **Ergonomia Mobile & Toggles Opt-In (`RF-E25-05`, `RF-E25-06`):** `BottomNav` com 5 abas (`≥ 11px`) + menu (`Dojo`/`Config`), `Sidebar` adaptada a touch e toggles `showDojo`/`showKora` (ativos por padrão).
+6. **Tema Claro & `i18n` (`RF-E25-07`, `RF-E25-08`):** `MermaidViewer` e `MiniTimerWidget` em tokens `--nx-*` nos 2 temas (WCAG 2.2 AA) e 100% dos toasts/strings PT residuais migrados para `i18n.js` (`pt-BR`/`en-US`/`es-ES`).
+7. **Qualidade & Regressão Zero (`RNF-E25-01`):** `mapa:check` 100%, `eslint --max-warnings 0` (`0/0`), Vitest completo verde, `vite build` (`index < 600 kB`) e browser ao vivo `1280×800` + `390×844` nos 2 temas com `0` erros de console/CSP.
+
+## Contrato da Etapa E25
+- **Entrada (`e24-fechada`):** App com Dashboard/Copiloto `E24`, `philosophySeed.js`, `DataBackupSettings.jsx`, `BasicSettingsView.jsx`, `BottomNav.jsx`, `Sidebar.jsx`, `MermaidViewer.jsx` e `MiniTimerWidget.jsx`.
+- **Saída (`e25-fechada`):** `studyReminders.js`, `backupMerge.js`, `aiDiagnostics.js`, `AIOnboardingCard.jsx`, testes `*E25.test.*`, `docs/adr/0021-confianca-ux-onboarding-e25.md`, `docs/MAPA.md`/`docs/mapa.json` atualizados e tag `e25-fechada`.

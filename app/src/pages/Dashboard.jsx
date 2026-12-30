@@ -26,6 +26,7 @@ import { useDBStore } from '../store/useDBStore';
 import { useUIStore } from '../store/useUIStore';
 import { useTranslation } from '../lib/i18n';
 import ActivityHeatmap from '../components/gamification/ActivityHeatmap';
+import GoalRingsCard from '../components/gamification/GoalRingsCard';
 import PoemaRecitacao from '../components/poemas/PoemaRecitacao';
 import { toast } from 'react-hot-toast';
 
@@ -644,29 +645,13 @@ export default function Dashboard() {
                 <Target size={16} className="text-nx-primary" />
                 <h3 className="text-base font-display font-bold text-nx-bright">{t('dash.annual.monthlyFocus')}</h3>
               </div>
-              <div className="space-y-4">
-                <DashboardGoalProgress
-                  label="Tempo de Foco"
-                  current={minutosEsteMes}
-                  target={500}
-                  unit="min"
-                  color="var(--nx-secondary)"
-                />
-                <DashboardGoalProgress
-                  label="Notas na Semana"
-                  current={notasEstaSemana}
-                  target={10}
-                  unit="notas"
-                  color="var(--nx-primary)"
-                />
-                <DashboardGoalProgress
-                  label={t('dash.annual.masteredCards')}
-                  current={dominadosCount}
-                  target={Math.max(totalCards, 10)}
-                  unit="cards"
-                  color="var(--nx-accent)"
-                />
-              </div>
+              <GoalRingsCard
+                goals={[
+                  { key: 'focus', label: t('rings.focus'), current: minutosEsteMes, target: 500, unit: 'min', color: 'rgb(var(--nx-secondary-rgb))' },
+                  { key: 'notes', label: t('rings.notesWeek'), current: notasEstaSemana, target: 10, unit: 'notas', color: 'rgb(var(--nx-primary-rgb))' },
+                  { key: 'cards', label: t('dash.annual.masteredCards'), current: dominadosCount, target: Math.max(totalCards, 10), unit: 'cards', color: 'rgb(var(--nx-accent-rgb))' },
+                ]}
+              />
             </div>
 
             <div className="pt-4 border-t border-nx-border/70">
@@ -686,22 +671,3 @@ export default function Dashboard() {
   );
 }
 
-function DashboardGoalProgress({ label, current, target, unit, color }) {
-  const percent = Math.min((current / target) * 100, 100);
-  return (
-    <div className="space-y-1.5">
-      <div className="flex justify-between text-xs font-medium">
-        <span className="text-nx-dim">{label}</span>
-        <span className="text-nx-bright font-mono">
-          {current} / {target} {unit}
-        </span>
-      </div>
-      <div className="h-2 w-full bg-nx-overlay rounded-full overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all"
-          style={{ width: `${percent}%`, backgroundColor: color }}
-        />
-      </div>
-    </div>
-  );
-}

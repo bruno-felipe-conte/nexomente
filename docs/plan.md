@@ -162,3 +162,40 @@
 - **Estado:** `cy._private.batchNotifications` é esvaziado e `cy._private.batchCount = 0` após `cy.destroy()` para não reter referências a elementos do grafo na memória.
 - **Módulo:** Fronteira estrita em `app/src/components/graph/cyLifecycle.js`, `app/src/pages/Graph.jsx`, `app/src/core/errorCenter.js` e testes `cytoscapeLifecycleE17.test.js` + `errorCenter.test.js`.
 - **Ciclo:** Nenhuma migration SQLite; rollback via `git revert --no-commit e22.1-fechada..e23-fechada`.
+
+
+---
+
+# Plano da Etapa E24 (PDCA) — Padrões shadcn.io Nativos: Dashboard (Heatmap + Anéis) & Copiloto (Contexto, Raciocínio, Fontes)
+
+## Tabela das 5 Fronteiras (`E24`)
+- **Leitura:** componentes recebem props derivadas de `useDBStore`/`useNotes`/`useFlashcards`; tokens estimados por `ceil(chars/4)`; `sources`/`reasoning` lidos de mensagens com sanitização de schema.
+- **Tempo:** animações respeitam `prefers-reduced-motion`; `CopilotReasoning` segue `isStreaming` sem timers.
+- **Estado:** sem migration SQLite; `copilotThreads.sanitizeMessage` preserva aditivamente `sources` (≤10) e `reasoning` (≤4000 chars).
+- **Módulo:** `lib/dashboardMetrics.js`, `lib/ai/copilotInsights.js`, `GoalRingsCard.jsx`, `ActivityHeatmap.jsx`, `AIMemoryIndicator.jsx`, `CopilotReasoning.jsx`, `CopilotSources.jsx`, `AICopilotDrawer.jsx`, `Dashboard.jsx`, `i18n.js`.
+- **Ciclo:** rollback `git revert --no-commit e23-fechada..e24-fechada`; ADR-0020.
+
+## Fatias
+1. P0: ADR-0020, plan, threat model.
+2. D1 (Dashboard): heatmap temático + `GoalRingsCard` + i18n + testes.
+3. D2 (Copiloto): ContextMeter, Reasoning, Sources, IME + i18n + testes.
+4. D3: MAPA.md/mapa.json, `mapa:check`, eslint, vitest, build, `/check`.
+
+---
+
+# Plano da Etapa E25 (PDCA) — Confiança, UX & Onboarding (pós-MiroFish)
+
+## Tabela das 5 Fronteiras (`E25`)
+- **Leitura:** lembretes leem `nexomente_notif_study`, `nexomente_notif_time`, `nexomente_notif_last_sent` e `dueCount`; merge lê SQLite binário em memória (`sql.js`) ou JSON legado/cifrado; onboarding lê contagem de notas/cards + `nexomente_onboarding_choice`; UI lê `showDojo`/`showKora`/`theme` de `useUIStore`.
+- **Tempo:** `setInterval` de 60s em `App.jsx` com cleanup no desmonte e deduplicação diária (`nexomente_notif_last_sent`); Tour Breve aguarda escolha do vault vazio antes de disparar.
+- **Estado:** sem migration de schema SQLite; novas chaves `localStorage` exclusivamente aditivas (`nexomente_notif_time`, `nexomente_notif_last_sent`, `nexomente_onboarding_choice`, `nexomente_ai_onboarding_done`, `nexomente_show_dojo`, `nexomente_show_kora`); merge SQLite transacional (`BEGIN`/`COMMIT`/`ROLLBACK`).
+- **Módulo:** novos módulos puros `app/src/lib/reminders/studyReminders.js`, `app/src/lib/storage/backupMerge.js`, `app/src/lib/ai/aiDiagnostics.js` e componente `app/src/components/ai/AIOnboardingCard.jsx`; integração mínima em `App.jsx`, `Dashboard.jsx`, `BasicSettingsView.jsx`, `DataBackupSettings.jsx`, `AICopilotDrawer.jsx`, `AIProviderSettings.jsx`, `Sidebar.jsx`, `BottomNav.jsx`, `MermaidViewer.jsx`, `MiniTimerWidget.jsx`, `useUIStore.jsx`, `appDefaults.js`, `Notas.jsx`, `Flashcards.jsx`, `i18n.js`.
+- **Ciclo:** rollback `git revert --no-commit e24-fechada..e25-fechada`; `ADR-0021`.
+
+## Fatias Atômicas (`D1..D6`)
+1. **D1 (`RF-E25-01`):** `studyReminders.js` + `BasicSettingsView.jsx` (horário, `Notification API`, `.ics`) + timer em `App.jsx` + `remindersE25.test.js`.
+2. **D2 (`RF-E25-04`, `RNF-E25-02`):** `backupMerge.js` + `DataBackupSettings.jsx` (Mesclar padrão / Substituir c/ snapshot prévio) + `backupMergeE25.test.js`.
+3. **D3 (`RF-E25-02`):** `useUIStore.jsx` (`onboardingChoice`) + card de boas-vindas em `Dashboard.jsx` (*"Carregar 20 Filósofos"* / *"Começar do zero"*) + gate do Tour em `App.jsx` + `onboardingE25.test.jsx`.
+4. **D4 (`RF-E25-03`):** `appDefaults.js` (`getDefaultAIProvider`) + `aiDiagnostics.js` + `AIOnboardingCard.jsx` em `AICopilotDrawer.jsx` + diagnóstico CORS em `AIProviderSettings.jsx` + `aiOnboardingE25.test.jsx`.
+5. **D5 (`RF-E25-05`, `RF-E25-06`):** `BottomNav.jsx` (5 abas `≥ 11px` + `Menu`), `Sidebar.jsx` (touch-safe + toggles), `BasicSettingsView.jsx` (`showDojo`/`showKora`), `Dashboard.jsx` (respeita `showDojo`) + `navigationE25.test.jsx` + `modulesToggleE25.test.jsx`.
+6. **D6 (`RF-E25-07`, `RF-E25-08`):** `MermaidViewer.jsx` e `MiniTimerWidget.jsx` em tokens `--nx-*` nos 2 temas + migração de toasts/strings PT residuais para `i18n.js` (`pt-BR`/`en-US`/`es-ES`).

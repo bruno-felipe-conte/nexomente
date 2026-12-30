@@ -25,7 +25,8 @@
   - `página: Graph` (`app/src/pages/Graph.jsx`)
   - `componente: Editor & Notas` (`NotaLista.jsx`, `EditorToolbar.jsx`, `EditorContextMenus.jsx`, `AIBar.jsx`, `BibliotecaPanel.jsx`, `NoteMetadata.jsx`, `TagPickerModal.jsx`, `CategoriaSelector.jsx`)
   - `componente: Flashcards & Forja IA` (`FlashcardViewer.jsx`, `GeradorForjaTab.jsx`, `GeradorBancoTab.jsx`, `GeradorStatsTab.jsx`, `GeradorGestaoTab.jsx`, `ImporterModal.jsx`)
-  - `componente: Copiloto Neural` (`AICopilotDrawer.jsx`, `CopilotMessageContent.jsx`, `NoteAttachPopover.jsx`, `ModelSelectorPopover.jsx`, `AIFallbackModal.jsx`, `AIPerformancePanel.jsx`)
+  - `componente: Copiloto Neural` (`AICopilotDrawer.jsx`, `CopilotMessageContent.jsx`, `AIMemoryIndicator.jsx`, `CopilotReasoning.jsx`, `CopilotSources.jsx`, `NoteAttachPopover.jsx`, `ModelSelectorPopover.jsx`, `AIFallbackModal.jsx`, `AIPerformancePanel.jsx`)
+  - `componente: Gamificação & Dashboard` (`ActivityHeatmap.jsx`, `GoalRingsCard.jsx`)
   - `componente: Dojo de Poemas` (`PoemaRecitacao.jsx`, `PoemasGerenciador.jsx`, `PoemasListaTab.jsx`, `PoemaLeitura.jsx`)
   - `componente: Configurações` (`BasicSettingsView.jsx`, `AdvancedSettingsFocusView.jsx`, `AIProviderSettings.jsx`, `DataBackupSettings.jsx`, `FSRSSettings.jsx`)
 - **Se quebrar**: As chaves de tradução não são resolvidas na interface e o seletor de idiomas deixa de atualizar os textos.
@@ -339,6 +340,18 @@
 - **Usa**: `ui-store`, `i18n-engine`, `Sidebar.jsx`, `Header.jsx`, `BasicSettingsView.jsx`
 - **Afeta**: Descoberta guiada de funcionalidades sem bloquear a interface (`Esc` / Pular sempre disponíveis).
 
+### NÓ: Dashboard - Heatmap Temático & Anéis de Metas (`E24`)
+- **Arquivo**: `app/src/components/gamification/ActivityHeatmap.jsx` (`app/src/components/gamification/GoalRingsCard.jsx`, `app/src/lib/dashboardMetrics.js`)
+- **Fluxo**: Seção colapsável "Consistência Anual & Metas" de `Dashboard.jsx` → `ActivityHeatmap` renderiza grade em tokens `--nx-secondary-rgb` / `--nx-primary-rgb` com tooltip posicionado, sincronização hover/teclado entre legenda e células; `GoalRingsCard` renderiza anéis concêntricos SVG com centro dinâmico (progresso geral em repouso, detalhe do anel no hover/foco).
+- **Usa**: `i18n-engine`, `dashboardMetrics.js`
+- **Afeta**: `Dashboard.jsx`, consistência visual nos temas `vanilla` e `roasted`.
+
+### NÓ: Copiloto Neural - ContextMeter, Raciocínio Dobrável, Fontes RAG & IME (`E24`)
+- **Arquivo**: `app/src/components/ai/AIMemoryIndicator.jsx` (`app/src/components/ai/CopilotReasoning.jsx`, `app/src/components/ai/CopilotSources.jsx`, `app/src/lib/ai/copilotInsights.js`)
+- **Fluxo**: `AICopilotDrawer.jsx` calcula breakdown estimado de tokens (`computeContextBreakdown`) exibido em `AIMemoryIndicator` (alerta >= 80% + popover), extrai blocos `<think>...</think>` via `extractThinkBlock` para `CopilotReasoning` (`open ?? running`), persiste aditivamente `sources` e `reasoning` em `copilotThreads.js`, renderiza `CopilotSources` clicável para abrir a nota no Editor TipTap e protege o compositor contra submissão durante composição IME.
+- **Usa**: `i18n-engine`, `ui-store`, `copilotInsights.js`, `copilotThreads.js`
+- **Afeta**: `AICopilotDrawer.jsx`, `copilotThreads.js`, experiência de estudo assistido por IA/RAG.
+
 ### NÓ: Configurações - Motor Interno GGUF & Provedor IA
 - **Arquivo**: `app/src/components/settings/AIProviderSettings.jsx`
 - **Fluxo**: Acessível dentro do Modo Foco Avançado (`AdvancedSettingsFocusView.jsx`); configura provedor ativo (`embedded`/`http`), presets, endpoint, API key (sempre resetada para mascarada ao sair) e caminho `nexomente_embedded_path` (`gemma-4-E2B-it-GGUF`).
@@ -393,7 +406,8 @@
 | Se alterar... | Componentes e Arquivos Afetados que Devem Ser Verificados |
 |---|---|
 | **`wasmEngine.js` / `DatabaseAdapter.js`** *(Schema SQLite / IndexedDB / `saveDB`)* | `useDBStore.js`, todos os 7 repositórios em `app/src/lib/db/repositories/`, `useNotes.js`, `useFlashcards.js`, `useMaterias.js`, testes `resilienceEdgeCases.test.js`, `useDBStore.test.js`, `integration.test.js`, `smoke.test.jsx`. |
-| **`aiProvider.js` / `copilotThreads.js`** *(Contratos `chat`, `generate`, `getModel` e Threads E19)* | `useAIStore.js`, `useAIModel.js`, `embeddedService.js`, `AICopilotDrawer.jsx`, `DataBackupSettings.jsx`, `AIChat.jsx`, `parser.js`, `useGerador.js`, `AIBar.jsx`, `Notas.jsx`, testes `aiService.test.js`, `copilotE19.test.js`. |
+| **`aiProvider.js` / `copilotThreads.js` / `copilotInsights.js`** *(Contratos `chat`, `generate`, `getModel`, Threads E19 e Insights E24)* | `useAIStore.js`, `useAIModel.js`, `embeddedService.js`, `AICopilotDrawer.jsx`, `AIMemoryIndicator.jsx`, `CopilotReasoning.jsx`, `CopilotSources.jsx`, `DataBackupSettings.jsx`, `AIChat.jsx`, `parser.js`, `useGerador.js`, `AIBar.jsx`, `Notas.jsx`, testes `aiService.test.js`, `copilotE19.test.js`, `copilotShadcnE24.test.jsx`. |
+| **`dashboardMetrics.js`** *(Níveis do Heatmap e Geometria dos Anéis E24)* | `ActivityHeatmap.jsx`, `GoalRingsCard.jsx`, `Dashboard.jsx`, teste `dashboardShadcnE24.test.jsx`. |
 | **`eventBus.js` (`@core/events`)** *(Eventos de Domínio)* | `useFlashcards.js`, `useTamagotchiStore.js`, teste `aiService.test.js`. |
 | **`useTamagotchiStore.js`** *(Níveis, XP, HP e Passivas)* | `TamagotchiWidget.jsx`, `LevelCard.jsx`, `Header.jsx`, `Dashboard.jsx`, `Statistics.jsx`, `useStudyTimerStore.js`, `eventBus.js`, teste `resilienceEdgeCases.test.js`. |
 | **`useStudyTimerStore.js`** *(Timer, Estados de Estudo e Sessões)* | `Study.jsx`, `MiniTimerWidget.jsx`, `CircularTimer.jsx`, `App.jsx`, `Statistics.jsx`, teste `resilienceEdgeCases.test.js`, `miniTimer.test.jsx`, `behavioralScreen.test.jsx`. |

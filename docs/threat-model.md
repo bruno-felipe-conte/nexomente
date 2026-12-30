@@ -108,3 +108,25 @@
 | **Exaustão/flood de `localStorage` e mascaramento de erros reais por centenas de milhares de rejeições de HMR (`298k` ocorrências)** | Denial of Service (Diagnóstico) | Médio | `isTransientViteHmrNoise` descarta apenas eventos cuja stack/filename contenha explicitamente `/@vite/client` combinados às mensagens transitórias de WebSocket HMR (`send was called before connect` / `reading 'send'`). |
 | **Falso-negativo suprimindo erros reais de rede ou WebSocket da aplicação** | Repudiation / Blind Spot | Médio | O filtro exige obrigatoriamente a assinatura de origem `/@vite/client` (inexistente em builds de produção Vite/Electron); teste unitário garante que a mesma mensagem sem `/@vite/client` continua registrada normalmente. |
 | **Vazamento de memória ao colocar stub pós-`destroy()` na instância Cytoscape** | Denial of Service | Baixo | `NOOP_RENDERER` é um singleton `Object.freeze` sem closures sobre o DOM, e `batchNotifications` é limpo (`{}`) no momento da destruição. |
+
+
+---
+
+# Threat Model — Etapa E24: Padrões shadcn.io Nativos (Dashboard & Copiloto)
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **XSS via `<think>`, títulos ou trechos de notas em `CopilotReasoning`/`CopilotSources`** | Tampering / XSS | Médio | Renderização apenas como nós de texto React (sem `dangerouslySetInnerHTML`); `sanitizeMessage` valida tipos e limites. |
+| **DoS de UI por histórico/resposta gigante** | Denial of Service | Baixo | Limite de 10 fontes por mensagem e 4000 chars de raciocínio; cálculo de tokens em `useMemo`. |
+| **Vazamento de token pessoal do shadcn.io** | Information Disclosure | Médio | Implementação 100% nativa; nenhum token/URL autenticada em código, docs ou logs. |
+
+---
+
+# Threat Model — Etapa E25: Confiança, UX & Onboarding (pós-MiroFish)
+
+| Ameaça / Risco | Categoria STRIDE | Impacto | Mitigação |
+| :--- | :--- | :---: | :--- |
+| **Injeção CRLF/propriedade em arquivo de calendário `.ics` (`studyReminders.js`)** | Tampering | Baixo | `sanitizeIcsText` remove `\r`/`\n`/caracteres de controle e escapa `\`, `;`, `,` conforme RFC 5545; horário validado por regex estrita `/^([01]\d|2[0-3]):[0-5]\d$/`. |
+| **Corrupção do SQLite local durante merge de backup malformado (`backupMerge.js`)** | Tampering / DoS | Alto | Validação de cabeçalho `"SQLite format 3"`, queries 100% parametrizadas, transação `BEGIN`/`COMMIT` com `ROLLBACK` automático em qualquer erro, e snapshot de segurança prévio antes de *Substituir tudo*. |
+| **Vazamento de dados sensíveis em `Notification` do SO ou em diagnóstico CORS** | Information Disclosure | Médio | Notificação exibe apenas contagem agregada de flashcards pendentes (nunca conteúdo de notas/cards); `diagnoseLocalEndpointError` sanitiza URL/mensagem e nunca expõe chaves de API ou headers `Authorization`. |
+| **Estado inválido em novas chaves de `localStorage` (`showDojo`, `showKora`, `onboardingChoice`)** | Tampering | Baixo | Whitelist estrita na leitura (`'philosophy' | 'scratch'`, booleanos `!== 'false'`), falhando de forma segura sem quebrar boot. |

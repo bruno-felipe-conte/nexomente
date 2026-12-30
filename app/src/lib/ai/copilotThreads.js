@@ -4,6 +4,8 @@
  * compactação determinística de contexto para o motor local e exportação como Nota Markdown.
  */
 
+import { sanitizeSources, sanitizeReasoning } from './copilotInsights';
+
 export const COPILOT_THREADS_STORAGE_KEY = 'nexomente_copilot_threads_v1';
 export const MAX_COPILOT_THREADS = 50;
 export const MAX_MESSAGES_PER_THREAD = 120;
@@ -30,6 +32,8 @@ function sanitizeMessage(msg, idx = 0) {
     partIndex: typeof msg.partIndex === 'number' ? msg.partIndex : undefined,
     totalParts: typeof msg.totalParts === 'number' ? msg.totalParts : undefined,
     createdAt: typeof msg.createdAt === 'string' ? msg.createdAt : undefined,
+    sources: sanitizeSources(msg.sources),
+    reasoning: sanitizeReasoning(msg.reasoning),
   };
 }
 
