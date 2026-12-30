@@ -46,6 +46,15 @@
 | `E25.1` | Build/Check/Act | 2026-12-30 | ✅ Concluída | `e25.1-fechada` — Remoção do botão redundante `Abrir Menu Lateral` no `Header.jsx`, `Sidebar.jsx` exclusiva para desktop (`hidden lg:flex`) e atalho `Kora` movido para o popover `Menu` da `BottomNav.jsx` (respeitando `showKora`). `/check`: `mapa:check` (`106`/`22`), `eslint` (`0/0`), Vitest (`navigationE25` 3/3, `modulesToggleE25` 2/2, `settingsFocusMode` 4/4), `vite build` (`index` `379,67 kB`) |
 | `E26` | `/auto-process` (`P → D → C → A`) | 2026-12-30 | ✅ Concluída | `e26-fechada` — Portabilidade real (`BUR-29`, `ADR-0022`; relatório: `docs/retro/etapa-26.md`): `zipCodec.js` (zero-dep, anti-zip-bomb/traversal), `markdownExport.js` (Vault `.md`/`.zip` preservando `[[wikilinks]]`), `ankiApkgImporter.js` (Basic/Cloze via `sql.js`, sanitização XSS, aviso `.anki21b`), UI em `DataBackupSettings.jsx`/`ImporterModal.jsx` e `+11` chaves `i18n`/idioma. `/check`: `mapa:check` (`109`/`22`), `eslint` (`0/0`), Vitest (`3/3` / `11/11`), `vite build` (`index` `381,87 kB`) |
 | `E27` | `/auto-process` (`P → D → C → A`) | 2026-12-30 | ✅ Concluída | `e27-fechada` — Sincronização multi-dispositivo incremental opt-in E2EE (`BUR-30`, `ADR-0023`; relatório: `docs/retro/etapa-27.md`): `syncEngine.js` (AES-256-GCM + SHA-256 + merge SQLite/threads), `SyncSettings.jsx` (3 modos: arquivo/pasta/WebDAV sem persistir senha E2EE), `electron/ipc/syncHandlers.js` (`sync:readFile`/`sync:writeFile` confinados + escrita atômica) e `+28` chaves `i18n`/idioma. `/check`: `mapa:check` (`112`/`24`), `node --check`, `eslint` (`0/0`), Vitest completo (`75/75` suítes / `593/593` testes), `vite build` (`index` `387,61 kB`), browser ao vivo (`1280×800`, `0` erros console/CSP/rede) |
+| `Release v1.4.0` | `/auto-process` (`/release` pré-voo) | 2026-12-30 | ⏳ Pré-voo concluído — aguardando aprovação para push/publicação | Bump SemVer `1.4.0`, tag local `v1.4.0`, `docs/release-v1.4.0.md` consolidando `E24..E27` |
+
+## Evidências de Pré-voo — `Release v1.4.0` (2026-12-30)
+- Paridade SemVer `1.4.0`: `OK` em `package.json`, `package-lock.json`, `errorCenter.js`, `errorExport.js`, `docs/mapa.json` e `README.md`.
+- `npm run mapa:check`: `exit code 0` — `112` arquivos e `24` canais IPC `100%` sincronizados.
+- `npx eslint app/src/ electron/ --max-warnings 0`: `exit code 0` — `0` erros e `0` warnings.
+- `npm audit --omit=dev --audit-level=critical`: `exit code 0` — `0` críticas (`7` residuais: `1` high, `4` moderate, `2` low).
+- `npx vitest run --maxWorkers=2`: `exit code 0` — `75 passed (75)` suítes / `593 passed (593)` testes em `85.60s`.
+- `npx vite build`: `exit code 0` — `dist/assets/index-DvV1vpZs.js` = `387.61 kB` (`gzip: 123.95 kB`, `5.90s`).
 
 ## Evidências de Check — `E27` (2026-12-30)
 - `npm run mapa:check`: `exit code 0` — `112` arquivos e `24` canais IPC (`sync:readFile`, `sync:writeFile` adicionados) `100%` sincronizados (`docs/MAPA.md` e `docs/mapa.json`).

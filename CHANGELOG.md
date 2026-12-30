@@ -9,6 +9,25 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
 ---
 
+## [1.4.0] — 2026-12-30
+
+### Adicionado & Melhorado (`E24`..`E27` — tags `e24-fechada`..`e27-fechada`)
+- **Padrões shadcn.io Nativos no Dashboard e Copiloto (`E24`, `ADR-0020`, `e24-fechada`):** `ActivityHeatmap` em tokens `--nx-*` com tooltip e sincronização legenda↔células, `GoalRingsCard` SVG com centro dinâmico (`dashboardMetrics.js`), `AIMemoryIndicator` (% contexto + popover), `CopilotReasoning` (`open ?? running` + `<think>`), `CopilotSources` clicável para abrir nota no TipTap e proteção IME no compositor.
+- **Confiança, UX & Onboarding pós-MiroFish (`E25`, `ADR-0021`, `e25-fechada`) e Ajuste Mobile (`E25.1`, `e25.1-fechada`):**
+  - Lembretes locais reais via `Notification API` com horário configurável + exportação `.ics` RFC 5545 (`studyReminders.js`).
+  - Merge SQLite transacional não-destrutivo como padrão na restauração de backup + snapshot automático prévio (`backupMerge.js`).
+  - Card de boas-vindas no Dashboard vazio (*"Carregar 20 Filósofos"* / *"Começar do zero"*), `AIOnboardingCard` no Copiloto e diagnóstico de porta/CORS/401 sem expor chaves (`aiDiagnostics.js`).
+  - `BottomNav` com 5 abas (`≥ 11px`) + atalho `Kora` integrado no popover `Menu`, remoção do botão redundante `Abrir Menu Lateral` no `Header.jsx` mobile (`Sidebar` exclusiva para `lg+`), e toggles opt-in `showDojo`/`showKora`.
+  - `MermaidViewer` e `MiniTimerWidget` migrados para tokens `--nx-*` nos temas `vanilla` e `roasted`, e paridade `i18n` em `pt-BR`/`en-US`/`es-ES`.
+- **Portabilidade Real (`E26`, `ADR-0022`, `e26-fechada`, `BUR-29`):** codec ZIP zero-dependência com limites anti-zip-bomb/traversal (`zipCodec.js`), exportação do Vault em lote para `.md`/`.zip` preservando `[[wikilinks]]` (`markdownExport.js`) e importador de baralhos Anki `.apkg` Basic/Cloze via `sql.js` com sanitização HTML e aviso `.anki21b` (`ankiApkgImporter.js`), integrados em `DataBackupSettings.jsx` e `ImporterModal.jsx`.
+- **Sincronização Multi-Dispositivo Opt-In E2EE (`E27`, `ADR-0023`, `e27-fechada`, `BUR-30`):**
+  - `syncEngine.js` (envelope `nexomente-sync-v1` com AES-256-GCM + PBKDF2-SHA256, checksum `SHA-256`, merge SQLite + `copilotThreads`, sem persistir senha E2EE).
+  - `SyncSettings.jsx` no slot `ADVANCED_SECTIONS` (`id: 'sync'`) com 3 modos (*Arquivo Cifrado*, *Pasta Sincronizada* e *WebDAV HTTPS/loopback* via `secureStorage`).
+  - `electron/ipc/syncHandlers.js` registrando os canais `sync:readFile` e `sync:writeFile` (`24` canais IPC totais) com `assertTrustedIpcSender`, allowlist `nexomente-sync.json`, `fs.realpathSync()` e escrita atômica.
+- **Qualidade & testes (`593/593`):** **593 testes verdes em 75 suítes**, `112` arquivos / `24` canais IPC sincronizados no mapa, `0` erros/warnings ESLint e build de produção `< 600 kB`.
+
+---
+
 ## [1.3.2] — 2026-12-16
 
 ### Corrigido (`E23` — Blindagem Pós-Destroy do Cytoscape & Higiene HMR Dev)

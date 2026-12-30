@@ -1,5 +1,5 @@
 {
-  "versao": "1.3.2",
+  "versao": "1.4.0",
   "data_atualizacao": "2026-12-30",
   "descricao": "Grafo estruturado de conexões, dependências e canais IPC do NexoMente",
   "hubs": [
