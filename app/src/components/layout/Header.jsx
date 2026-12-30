@@ -7,10 +7,9 @@
  * - Pílula de Streak (🔥 18 Dias)
  * - Botão Copiloto Neural (abre AICopilotDrawer lateral ou Ctrl+J)
  * - Central de Alertas e Notificações
- * - Botão de toggle da barra lateral
  */
 import {
-  Menu, Search, Minus, Square, X, Bell, Edit2, FileText, Brain, Flame, Check,
+  Search, Minus, Square, X, Bell, Edit2, FileText, Brain, Flame, Check,
   Clock, Play, Pause, Sparkles, Sun, Moon
 } from 'lucide-react';
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -24,7 +23,7 @@ import { useFlashcards } from '../../hooks/useFlashcards';
 import { useTranslation } from '../../lib/i18n';
 import { toast } from 'react-hot-toast';
 
-export default function Header({ title, onToggleSidebar, onNavigate, onToggleCopilot }) {
+export default function Header({ title, onNavigate, onToggleCopilot }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isPomodoroOpen, setIsPomodoroOpen] = useState(false);
@@ -167,17 +166,8 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
         className="w-full h-full flex items-center justify-between px-4 md:px-6 gap-3"
         style={{ WebkitAppRegion: 'no-drag' }}
       >
-        {/* Left: Mobile Menu Toggle + Screen Title & Subtitle */}
+        {/* Left: Screen Title & Subtitle */}
         <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
-          <button
-            onClick={onToggleSidebar}
-            className="lg:hidden p-1.5 -ml-1 rounded-xl text-nx-dim hover:text-nx-bright hover:bg-nx-overlay/60 transition-colors cursor-pointer shrink-0"
-            title="Abrir Menu Lateral"
-            aria-label="Abrir Menu Lateral"
-          >
-            <Menu size={20} />
-          </button>
-
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               {title === 'dashboard' ? (
@@ -545,7 +535,6 @@ export default function Header({ title, onToggleSidebar, onNavigate, onToggleCop
 
 Header.propTypes = {
   title: PropTypes.string,
-  onToggleSidebar: PropTypes.func,
   onNavigate: PropTypes.func,
   onToggleCopilot: PropTypes.func,
 };

@@ -392,7 +392,6 @@ function App() {
         {!isImmersiveSettingsFocus && (
           <Header
             title={currentPage}
-            onToggleSidebar={toggleSidebar}
             onNavigate={setCurrentPage}
             onToggleCopilot={handleToggleCopilot}
           />

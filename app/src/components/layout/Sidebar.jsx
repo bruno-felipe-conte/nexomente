@@ -103,15 +103,6 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
 
   return (
     <>
-      {/* Backdrop Mobile: aparece quando a sidebar é aberta no mobile */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[95] lg:hidden"
-          onClick={onCloseMobile}
-          aria-hidden="true"
-        />
-      )}
-
       {/* Espaçador estático no fluxo para desktop: w-64 quando fixada com Pin, w-16 no modo auto-hide recolhido */}
       <div
         className={`hidden lg:block shrink-0 h-full pointer-events-none transition-[width] duration-300 ease-out ${
@@ -119,13 +110,11 @@ export default function Sidebar({ isOpen = false, currentPage, onNavigate, onPre
         }`}
       />
 
-      {/* Aside com Auto-Hide Flutuante no Hover para desktop e Drawer deslizante para telas < 1024px */}
+      {/* Aside visível apenas no desktop (>= 1024px); no mobile a navegação ocorre exclusivamente pela BottomNav */}
       <aside
         onMouseEnter={() => { if (!isTouchDevice) setIsHovered(true); }}
         onMouseLeave={() => { if (!isTouchDevice) setIsHovered(false); }}
-        className={`fixed inset-y-0 left-0 z-[100] flex flex-col border-r border-nx-border/80 bg-nx-depth select-none transition-all duration-300 ease-out ${
-          isOpen ? 'translate-x-0 w-64 shadow-2xl' : '-translate-x-full lg:translate-x-0'
-        } ${
+        className={`hidden lg:flex fixed inset-y-0 left-0 z-[100] flex-col border-r border-nx-border/80 bg-nx-depth select-none transition-all duration-300 ease-out ${
           isExpandedDesktop
             ? isPinned
               ? 'lg:w-64 lg:shadow-none'

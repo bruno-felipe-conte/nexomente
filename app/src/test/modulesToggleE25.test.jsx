@@ -43,6 +43,7 @@ describe('E25 — Toggles opt-in Dojo/Kora & Agenda .ics (RF-E25-01 / RF-E25-06)
 
     fireEvent.click(screen.getByTestId('bottom-nav-menu'));
     expect(screen.queryByTestId('bottom-nav-menu-dojo')).toBeNull();
+    expect(screen.queryByTestId('bottom-nav-menu-kora')).toBeNull();
     expect(screen.getByTestId('bottom-nav-menu-settings')).toBeTruthy();
   });
 });

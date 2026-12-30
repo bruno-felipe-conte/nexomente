@@ -1,14 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { Home, FileText, Layers, GitBranch, Menu, Mic, Settings } from 'lucide-react';
+import { Home, FileText, Layers, GitBranch, Menu, Mic, Settings, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUIStore } from '../../store/useUIStore';
 import { useTranslation } from '../../lib/i18n';
+import KoraProfileModal from '../gamification/KoraProfileModal';
 
 export default function BottomNav({ currentPage, onNavigate }) {
   const { t } = useTranslation();
   const showDojo = useUIStore((s) => s.showDojo);
+  const showKora = useUIStore((s) => s.showKora);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [koraModalOpen, setKoraModalOpen] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -44,6 +47,7 @@ export default function BottomNav({ currentPage, onNavigate }) {
   };
 
   return (
+    <>
     <nav
       ref={menuRef}
       aria-label={t('bottom.nav.aria', 'Navegação Inferior Mobile')}
@@ -74,6 +78,21 @@ export default function BottomNav({ currentPage, onNavigate }) {
               >
                 <Mic size={16} />
                 <span>{t('nav.bottom.dojo', 'Dojo')}</span>
+              </button>
+            )}
+            {showKora && (
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="bottom-nav-menu-kora"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setKoraModalOpen(true);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-nx-bright hover:bg-nx-overlay/70 transition-colors cursor-pointer"
+              >
+                <Sparkles size={16} className="text-nx-secondary" />
+                <span>Kora</span>
               </button>
             )}
             <button
@@ -173,6 +192,12 @@ export default function BottomNav({ currentPage, onNavigate }) {
         </button>
       </div>
     </nav>
+    <KoraProfileModal
+      isOpen={koraModalOpen}
+      onClose={() => setKoraModalOpen(false)}
+      onNavigate={handleSelect}
+    />
+    </>
   );
 }
 
