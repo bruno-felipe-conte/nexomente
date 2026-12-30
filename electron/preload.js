@@ -67,4 +67,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   secretsGet: (key) => ipcRenderer.invoke('secrets:get', key),
   secretsSet: (key, value) => ipcRenderer.invoke('secrets:set', key, value),
   secretsDelete: (key) => ipcRenderer.invoke('secrets:delete', key),
+
+  // Sync E2EE user-owned (E27 / BUR-30)
+  syncReadFile: () => ipcRenderer.invoke('sync:readFile'),
+  syncWriteFile: (content) => ipcRenderer.invoke('sync:writeFile', content),
 });

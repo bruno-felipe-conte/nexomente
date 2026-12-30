@@ -10,6 +10,7 @@ const ALLOWED_CONFIG_KEYS = new Set([
   "theme",
   "locale",
   "vaultPath",
+  "syncFolder",
   "aiProvider",
   "aiModel",
   "windowBounds",

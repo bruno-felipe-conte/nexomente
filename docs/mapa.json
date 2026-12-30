@@ -16,6 +16,7 @@
         "app/src/components/settings/AdvancedSettingsFocusView.jsx",
         "app/src/components/settings/AIProviderSettings.jsx",
         "app/src/components/settings/DataBackupSettings.jsx",
+        "app/src/components/settings/SyncSettings.jsx",
         "app/src/components/settings/FSRSSettings.jsx",
         "app/src/components/editor/NotaLista.jsx",
         "app/src/components/editor/EditorToolbar.jsx",
@@ -95,6 +96,7 @@
         "app/src/lib/storage/zipCodec.js",
         "app/src/lib/storage/markdownExport.js",
         "app/src/lib/storage/ankiApkgImporter.js",
+        "app/src/lib/storage/syncEngine.js",
         "electron/ipc/aiHandlers.js",
         "vite.config.js"
       ],
@@ -174,6 +176,7 @@
         "electron/ipc/vaultStorage.js",
         "electron/ipc/secretsHandlers.js",
         "electron/ipc/secretsStorage.js",
+        "electron/ipc/syncHandlers.js",
         "electron/ipc/windowHandlers.js"
       ],
       "usado_por": [
@@ -650,7 +653,9 @@
     { "canal": "config:get", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "any" },
     { "canal": "config:set", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "boolean" },
     { "canal": "dialog:selectFolder", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string | null" },
-    { "canal": "app:getPath", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string" }
+    { "canal": "app:getPath", "chama": "electron/preload.js", "trata": "electron/ipc/windowHandlers.js", "retorno": "string" },
+    { "canal": "sync:readFile", "chama": "electron/preload.js", "trata": "electron/ipc/syncHandlers.js", "retorno": "{ success: boolean, data?: { content: string | null, found: boolean }, error?: string }" },
+    { "canal": "sync:writeFile", "chama": "electron/preload.js", "trata": "electron/ipc/syncHandlers.js", "retorno": "{ success: boolean, data?: { path: string, sizeBytes: number }, error?: string }" }
   ],
   "pontos_orfaos": []
 }

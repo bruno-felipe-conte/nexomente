@@ -29,7 +29,7 @@
   - `componente: Timer` (`MiniTimerWidget.jsx`)
   - `componente: Gamificação & Dashboard` (`ActivityHeatmap.jsx`, `GoalRingsCard.jsx`)
   - `componente: Dojo de Poemas` (`PoemaRecitacao.jsx`, `PoemasGerenciador.jsx`, `PoemasListaTab.jsx`, `PoemaLeitura.jsx`)
-  - `componente: Configurações` (`BasicSettingsView.jsx`, `AdvancedSettingsFocusView.jsx`, `AIProviderSettings.jsx`, `DataBackupSettings.jsx`, `FSRSSettings.jsx`)
+  - `componente: Configurações` (`BasicSettingsView.jsx`, `AdvancedSettingsFocusView.jsx`, `AIProviderSettings.jsx`, `DataBackupSettings.jsx`, `SyncSettings.jsx`, `FSRSSettings.jsx`)
 - **Se quebrar**: As chaves de tradução não são resolvidas na interface e o seletor de idiomas deixa de atualizar os textos.
 
 ### HUB: db-store (WASM Engine, DatabaseAdapter & Repositórios Zustand)
@@ -399,6 +399,8 @@
 | `config:set` | `electron/preload.js:12` *(Interface nativa)* | `electron/ipc/windowHandlers.js:42` | `boolean` |
 | `dialog:selectFolder`| `electron/preload.js:15` *(Interface nativa)* | `electron/ipc/windowHandlers.js:59` | `string \| null` (caminho da pasta selecionada) |
 | `app:getPath` | `electron/preload.js:58` *(Interface nativa)* | `electron/ipc/windowHandlers.js:73` | `string` (caminho especial do SO) |
+| `sync:readFile` | `electron/preload.js` (`syncEngine.js`) | `electron/ipc/syncHandlers.js` | `{ success: boolean, data?: { content: string \| null, found: boolean }, error?: string }` |
+| `sync:writeFile` | `electron/preload.js` (`syncEngine.js`) | `electron/ipc/syncHandlers.js` | `{ success: boolean, data?: { path: string, sizeBytes: number }, error?: string }` |
 
 ---
 
@@ -417,7 +419,12 @@
 ### NOVOS MÓDULOS E26 — Portabilidade Real (`ADR-0022`)
 - **`app/src/lib/storage/zipCodec.js`** *(Codec ZIP client-side zero-dependência com anti-zip-bomb e anti-traversal)* → usado por `markdownExport.js`, `ankiApkgImporter.js`, teste `portabilityE26.test.js`.
 - **`app/src/lib/storage/markdownExport.js`** *(Exportação em lote do Vault para `.md` em `.zip` preservando `[[wikilinks]]` e YAML)* → usado por `DataBackupSettings.jsx`, teste `portabilityE26.test.js`.
-- **`app/src/lib/storage/ankiApkgImporter.js`** *(Importação de baralhos Anki `.apkg` via `sql.js` com sanitização HTML)* → usado por `ImporterModal.jsx`, teste `apkgImporterE26.test.js`.
+- **`app/src/lib/storage/ankiApkgImporter.js`** *(Importação de baralhos Anki `.apkg` via `sql.js` com sanitização HTML)* → usado por `ImporterModal.jsx`, teste `apkgImporterE26.test.jsx`.
+
+### NOVOS MÓDULOS E27 — Sincronização Multi-Dispositivo Opt-In E2EE (`ADR-0023`)
+- **`app/src/lib/storage/syncEngine.js`** *(Envelope cifrado AES-256-GCM + SHA-256, merge SQLite/threads e transportes arquivo/pasta/WebDAV)* → usado por `SyncSettings.jsx`, teste `syncEngineE27.test.js`.
+- **`app/src/components/settings/SyncSettings.jsx`** *(Painel de sync E2EE com 3 modos sem persistir senha E2EE)* → usado por `AdvancedSettingsFocusView.jsx`, teste `syncSettingsE27.test.jsx`.
+- **`electron/ipc/syncHandlers.js`** *(Handlers IPC `sync:readFile`/`sync:writeFile` confinados à pasta configurada com escrita atômica)* → registrado em `electron/main.js`, exposto em `electron/preload.js`, teste `syncEngineE27.test.js`.
 
 | **`dashboardMetrics.js`** *(Níveis do Heatmap e Geometria dos Anéis E24)* | `ActivityHeatmap.jsx`, `GoalRingsCard.jsx`, `Dashboard.jsx`, teste `dashboardShadcnE24.test.jsx`. |
 | **`eventBus.js` (`@core/events`)** *(Eventos de Domínio)* | `useFlashcards.js`, `useTamagotchiStore.js`, teste `aiService.test.js`. |

@@ -9,6 +9,7 @@ import { registerAudioHandlers } from './ipc/audioHandlers.js';
 import { registerVaultHandlers } from './ipc/vaultHandlers.js';
 import { registerDiagnosticsHandlers, recordMainError } from './ipc/diagnosticsHandlers.js';
 import { registerSecretsHandlers } from './ipc/secretsHandlers.js';
+import { registerSyncHandlers } from './ipc/syncHandlers.js';
 import {
   isAllowedNavigationUrl,
   isAllowedExternalUrl,
@@ -198,6 +199,7 @@ async function bootstrap() {
     registerAudioHandlers();
     registerVaultHandlers();
     registerSecretsHandlers();
+    registerSyncHandlers();
     createWindow();
   } catch (error) {
     electronLog.error('[BOOTSTRAP] Falha critica na inicializacao:', error);

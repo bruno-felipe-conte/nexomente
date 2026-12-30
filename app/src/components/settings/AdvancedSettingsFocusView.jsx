@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import {
-  ArrowLeft, Cpu, Layers, Database, Activity, Keyboard, ChevronDown
+  ArrowLeft, Cpu, Layers, Database, FolderSync, Activity, Keyboard, ChevronDown
 } from 'lucide-react';
 import AIProviderSettings from './AIProviderSettings';
 import FSRSSettings from './FSRSSettings';
 import DataBackupSettings from './DataBackupSettings';
+import SyncSettings from './SyncSettings';
 import DiagnosticsSettings from './DiagnosticsSettings';
 import ShortcutsReference from './ShortcutsReference';
 import { useTranslation } from '../../lib/i18n';
@@ -38,6 +39,14 @@ export const ADVANCED_SECTIONS = [
     icon: Database,
   },
   {
+    id: 'sync',
+    titleKey: 'settings.sections.syncTitle',
+    title: 'Sincronização E2EE',
+    subtitleKey: 'settings.sections.syncSub',
+    subtitle: 'Arquivo cifrado, pasta sincronizada ou WebDAV (opt-in)',
+    icon: FolderSync,
+  },
+  {
     id: 'diagnostics',
     titleKey: 'settings.sections.diagTitle',
     title: 'Diagnóstico & Histórico de Erros',
@@ -62,6 +71,7 @@ export default function AdvancedSettingsFocusView({ onClose }) {
     ai: requestedSection ? requestedSection === 'ai' : true,
     fsrs: requestedSection === 'fsrs',
     data: requestedSection === 'data',
+    sync: requestedSection === 'sync',
     diagnostics: requestedSection === 'diagnostics',
     shortcuts: requestedSection === 'shortcuts',
   }));
@@ -102,6 +112,7 @@ export default function AdvancedSettingsFocusView({ onClose }) {
     if (id === 'ai') return <AIProviderSettings />;
     if (id === 'fsrs') return <FSRSSettings />;
     if (id === 'data') return <DataBackupSettings onModalOpenChange={handleModalOpenChange} />;
+    if (id === 'sync') return <SyncSettings />;
     if (id === 'diagnostics') return <DiagnosticsSettings />;
     if (id === 'shortcuts') return <ShortcutsReference />;
     return null;
